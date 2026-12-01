@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WeldScope — pre-weld geometry check (OCT Detect)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* page-local layout; the site palette lives in style.css */
+  #profile { height: 340px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-end;
+              margin: 1rem 0; }
+  .controls label { display: flex; flex-direction: column; gap: .3rem; min-width: 170px;
+                    font-size: .85rem; color: #9fb2cc; }
+  .controls label b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .controls input[type=range] { width: 100%; }
+  .result { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: baseline;
+            padding: .75rem 1rem; margin: 1rem 0 0;
+            background: #151a24; border: 1px solid #22283a; border-radius: 8px; }
+  .chip { font-weight: 700; letter-spacing: .08em; padding: .2rem .8rem;
+          border-radius: 999px; }
+  .chip.OK { background: #123524; color: #4ade80; }
+  .chip.ADJUST { background: #3a2f08; color: #fbbf24; }
+  .chip.NOK { background: #3f1214; color: #f87171; }
+  .metric { color: #9fb2cc; font-size: .95rem; }
+  .metric b { color: var(--acc); font-variant-numeric: tabular-nums; }
+  #explanation { margin-top: .5rem; }
+  .hint { color: #9fb2cc; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pre-weld geometry check — OCT Detect</h1>
+  <p>Position and height of the weld partners before the laser starts, and the
+     focus correction the scanner applies. Analysis runs in your browser
+     through the same Rust code as the native system (WASM).</p>
+  <nav><a href="index.html">← demo</a> ·
+       <a href="docs-pipeline.html">pipeline &amp; architecture</a> ·
+       <a href="docs-fft.html">FFT</a> ·
+       <a href="docs-defects.html">defects</a></nav>
+</header>
+<main class="prose">
+  <h2>What OCT Detect does on a production sensor</h2>
+  <p>Before the weld, the OCT sensor takes a lateral height profile across the
+     joint — one measuring line, the same modality used for seam tracking
+     ahead of the process zone (Stadter et&nbsp;al., <i>J.&nbsp;Laser&nbsp;Appl.</i>
+     2019, <a href="https://doi.org/10.2351/1.5096103">doi:10.2351/1.5096103</a>).
+     From that profile the machine learns where the part is and how high it
+     stands: the <b>step</b> between the hairpin end and the sheet, the
+     <b>gap</b> between the weld partners, and the residual <b>tilt</b> of the
+     part. The scanner then corrects its <b>focus</b> by the height difference
+     to the programmed geometry, so the weld spot lands on the surface it was
+     taught for. Production sensors of this class (Precitec&nbsp;IDM, IPG —
+     see <a href="docs-defects.html">docs/literature.md</a>) expose such a
+     pre-process check; WeldScope implements the idea in
+     <code>crates/detect</code>.</p>
+  <p class="hint">The profile below is <b>synthetic</b>: the browser builds it
+     from four parameters, so you can drive the geometry out of tolerance on
+     purpose. No sensor data is involved.</p>
+
+  <h2>Synthetic height profile</h2>
+  <p>The scan crosses the bare sheet (lower level), the end of the hairpin
+     (upper level, standing a step above the sheet), the gap, and the
+     neighbouring weld partner (upper level) before it ends on the sheet
+     again. Micrometres on both axes; the faint dashed line is the geometry
+     the recipe programmes (800&nbsp;µm step, 300&nbsp;µm gap, no tilt).</p>
+  <canvas id="profile" width="900" height="340"></canvas>
+  <div class="controls">
+    <label>step (µm) <input id="step" type="range" min="0" max="1500" value="800" step="10">
+      <b id="step-label">800</b></label>
+    <label>gap (µm) <input id="gap" type="range" min="0" max="800" value="300" step="10">
+      <b id="gap-label">300</b></label>
+    <label>tilt (°) <input id="tilt" type="range" min="-5" max="5" value="1.5" step="0.1">
+      <b id="tilt-label">+1.5</b></label>
+    <label>noise (µm) <input id="noise" type="range" min="0" max="50" value="10" step="1">
+      <b id="noise-label">10</b></label>
+    <button id="rescan">rescan (new noise)</button>
+  </div>
+
+  <div id="result" class="result" aria-live="polite">
+    <span id="verdict" class="chip">…</span>
+    <span class="metric">step <b id="step-value">…</b></span>
+    <span class="metric">gap <b id="gap-value">…</b></span>
+    <span class="metric">tilt <b id="tilt-value">…</b></span>
+    <span class="metric">focus offset <b id="focus-value">…</b></span>
+  </div>
+  <p id="explanation">loading wasm…</p>
+  <p class="hint" id="status">sending [[x_um, z_um], …] to wasm.detect_result_json …</p>
+
+  <h2>Verdicts</h2>
+  <ul>
+    <li><b>OK</b> — step, gap and tilt within tolerance: weld as programmed.</li>
+    <li><b>ADJUST</b> — part found, geometry off: shift the focus by the
+        measured offset, then weld.</li>
+    <li><b>NOK</b> — part missing or geometry outside tolerance: do not weld.</li>
+  </ul>
+</main>
+<script type="module" src="docs-detect.js"></script>
+</body>
+</html>
