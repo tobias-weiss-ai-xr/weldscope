@@ -11,10 +11,17 @@ literature = read("docs/literature.md")
 for marker in ("VisionLine", "250 kHz", "trumpf.com"):
     need(marker in literature, f"docs/literature.md must contain '{marker}' (product reference section)")
 
-for page in ("web/index.html", "web/docs-fft.html", "web/docs-pipeline.html",
-             "web/docs-defects.html", "web/docs-detect.html"):
+# Every page links to the OTHER docs pages in its nav (no self-links).
+pages = {
+    "web/index.html": ["docs-defects.html", "docs-detect.html"],
+    "web/docs-fft.html": ["docs-defects.html", "docs-detect.html"],
+    "web/docs-pipeline.html": ["docs-defects.html", "docs-detect.html"],
+    "web/docs-defects.html": ["docs-detect.html"],
+    "web/docs-detect.html": ["docs-defects.html"],
+}
+for page, targets in pages.items():
     nav = read(page)
-    for target in ("docs-defects.html", "docs-detect.html"):
+    for target in targets:
         need(target in nav, f"{page}: nav link to {target} missing")
 
 cargo("test", "--workspace")
