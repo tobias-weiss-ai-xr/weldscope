@@ -17,6 +17,9 @@ import threading
 from pathlib import Path
 
 REPO = Path.cwd()
+# Gate output may contain file text (DOIs, units); never die on a console code page.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 WEB = REPO / "web"
 E2E = WEB / "e2e"
 KNOWN_DEFECTS = {"spatter", "pore", "incomplete", "humping"}
