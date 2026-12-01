@@ -101,6 +101,38 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
 - Kim et al., *IEEE Access*, 2018. doi:10.1109/access.2018.2882527 (OA) —
   860 nm SD-OCT for weld-boundary + porosity in laser transmission welding.
 
+## Product reference: TRUMPF VisionLine OCT Check
+
+The simulator has no sensor of its own, so the `trumpf-visionline-oct-check`
+preset borrows the published figures of a commercial coaxial OCT weld-depth
+sensor: the **TRUMPF VisionLine OCT Check**. These are the vendor's public
+figures, quoted as published; nothing below is a WeldScope measurement or a
+WeldScope derivation.
+
+| Quantity | Published figure |
+|---|---|
+| Measuring rate | 250 kHz |
+| Axial resolution | 12 µm |
+| Typical measuring range for welding depth monitoring | 0.5–5 mm |
+| OCT wavelength | 820–860 nm |
+| Axial measuring range | ±5 mm |
+
+Sources (both public TRUMPF pages):
+
+- TRUMPF product page, VisionLine for welding:
+  <https://www.trumpf.com/en_US/products/lasers/sensor-systems/visionline-for-welding/>
+- TRUMPF VisionLine OCT Check flyer (EN, PDF):
+  <https://www.trumpf.com/filestorage/TRUMPF_Master/Products/Lasers/02_Brochures/TRUMPF-VisionLine-OCT-Check-flyer-EN.pdf>
+
+The presets use these figures as the time base and length scale of the
+simulation: `config/presets/trumpf-visionline-oct-check.json` carries
+250 kHz, 12 µm, 0.5–5 mm and 820–860 nm in its `physics` block (with that
+product-page URL as `physics.source`) and rescales the reference recipe of
+`config/sim.json` onto them, and the three scenarios in
+`config/presets/scenarios/` reuse the same block — while `depth_bin_um`
+(5 µm, and 2 µm in the scenarios) is a WeldScope model choice, not a datasheet
+figure, and every record produced with these presets remains synthetic data.
+
 ## Knowledge graph → WeldScope mapping
 
 The `oct-research` concept graph (59 concepts, 113 co-occurrence edges) was

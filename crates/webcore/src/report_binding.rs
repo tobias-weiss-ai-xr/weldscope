@@ -176,7 +176,11 @@ mod tests {
 
     #[test]
     fn physics_block_converts_bins_to_micrometres() {
-        let json = recipe(
+        // The scale check needs a defect-free run: at 250 kHz the shared
+        // [0, 0.5 ms] window would cover almost all 128 A-scans (0-125) and
+        // drag the median into the defect band instead of proving the um scale.
+        let json = recipe_with(
+            "[]",
             ",\"physics\":{\"name\":\"trumpf-vd50\",\"source\":\"x\",\
               \"ascan_rate_hz\":250000.0,\"depth_bin_um\":2.0}",
         );
