@@ -6,7 +6,7 @@ mod tests {
         SimConfig {
             seed, noise_amp: 0.0, dc_level: 0.0, peak_amp: 100.0,
             peak_width_bins: 4.0, depth0_bins: 300.0, osc_amp_bins: 10.0,
-            osc_hz: 100.0, defects: vec![],
+            osc_hz: 100.0, defects: vec![], physics: None,
         }
     }
 
@@ -140,6 +140,54 @@ use serde::{Deserialize, Serialize};
 
 pub const SPEC_BINS: usize = 2048;
 
+/// A-scan rate of the legacy time base (`1 / 80_000` s per A-scan), used by
+/// every recipe without a `physics` block.
+pub const LEGACY_ASCAN_RATE_HZ: f32 = 80_000.0;
+
+/// Optional physical units of the sensor a recipe emulates (`physics` block).
+///
+/// The model itself works in bins and frames; this block is the only place
+/// where micrometres, milliseconds and an A-scan rate exist. `ascan_rate_hz`
+/// drives the time base (`KeyholeModel` steps `1 / ascan_rate_hz` s per
+/// A-scan) and `depth_bin_um` scales `depth()` to micrometres.
+///
+/// Every number attributed to a datasheet or a paper names its source in
+/// `source`. The three datasheet figures may be omitted (or left at `0`)
+/// when the cited source does not state them; the preset's `name` then says
+/// so. No figure is interpolated or invented.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Physics {
+    /// What the sensor is, including what the source does not state.
+    pub name: String,
+    /// Provenance of the figures: vendor URL or DOI.
+    pub source: String,
+    /// A-scans per second; the model's time step is `1 / ascan_rate_hz`.
+    pub ascan_rate_hz: f32,
+    /// Axial resolution in µm; `0` when the source does not state it.
+    #[serde(default)]
+    pub axial_resolution_um: f32,
+    /// Measuring depth range `[min, max]` in mm; `[0, 0]` when not stated.
+    #[serde(default)]
+    pub depth_range_mm: [f32; 2],
+    /// Light-source wavelength range `[min, max]` in nm; `[0, 0]` when not stated.
+    #[serde(default)]
+    pub wavelength_nm: [f32; 2],
+    /// Micrometres per depth bin: `depth_um = depth_bins * depth_bin_um`.
+    pub depth_bin_um: f32,
+}
+
+impl Physics {
+    /// Depth in micrometres for a depth measured in bins.
+    pub fn depth_um(&self, bins: f32) -> f32 {
+        bins * self.depth_bin_um
+    }
+
+    /// Simulated time in seconds of A-scan number `frame` (0-based).
+    pub fn time_s(&self, frame: usize) -> f32 {
+        frame as f32 / self.ascan_rate_hz
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Defect {
@@ -161,12 +209,26 @@ pub struct SimConfig {
     pub osc_amp_bins: f32,     // keyhole oscillation amplitude
     pub osc_hz: f64,           // keyhole oscillation frequency
     pub defects: Vec<(f64, f64, Defect)>, // (start_s, end_s, kind)
+    /// Physical units of the sensor; `None` = legacy behaviour (bins, 80 kHz).
+    #[serde(default)]
+    pub physics: Option<Physics>,
+}
+
+/// A-scan rate that drives a recipe's time base: `physics.ascan_rate_hz` when
+/// it is a usable rate, otherwise the legacy 80 kHz.
+fn ascan_rate_hz_of(cfg: &SimConfig) -> f64 {
+    cfg.physics
+        .as_ref()
+        .map(|p| p.ascan_rate_hz)
+        .filter(|r| r.is_finite() && *r > 0.0)
+        .map(f64::from)
+        .unwrap_or(f64::from(LEGACY_ASCAN_RATE_HZ))
 }
 
 pub struct KeyholeModel {
     cfg: SimConfig,
     t: f64,       // simulated time (s)
-    dt: f64,      // seconds per A-scan (1/80_000 s)
+    dt: f64,      // seconds per A-scan: 1/ascan_rate_hz, else 1/80_000
     rng: StdRng,
     c2c: std::sync::Arc<dyn rustfft::Fft<f32>>,
     tmp: Vec<Complex32>,
@@ -175,7 +237,7 @@ pub struct KeyholeModel {
 
 impl KeyholeModel {
     pub fn new(cfg: SimConfig) -> Self {
-        let dt = 1.0 / 80_000.0;
+        let dt = 1.0 / ascan_rate_hz_of(&cfg);
         let rng = StdRng::seed_from_u64(cfg.seed);
         let noise = Normal::new(0.0, cfg.noise_amp.max(1e-6)).unwrap();
         let mut planner = FftPlanner::<f32>::new();
@@ -186,6 +248,28 @@ impl KeyholeModel {
 
     fn frame(&self) -> u64 {
         (self.t / self.dt) as u64
+    }
+
+    /// Seconds per A-scan: `1 / physics.ascan_rate_hz`, else `1 / 80_000`.
+    pub fn dt_s(&self) -> f64 {
+        self.dt
+    }
+
+    /// A-scan rate of the model's time base in Hz (`physics.ascan_rate_hz`,
+    /// else the legacy 80 kHz).
+    pub fn ascan_rate_hz(&self) -> f64 {
+        ascan_rate_hz_of(&self.cfg)
+    }
+
+    /// Simulated time in seconds of the next A-scan the model will produce
+    /// (0.0 before the first `advance()`; frame `i` is at `i / ascan_rate_hz`).
+    pub fn time_s(&self) -> f64 {
+        self.t
+    }
+
+    /// The recipe's `physics` block, when it carries one.
+    pub fn physics(&self) -> Option<&Physics> {
+        self.cfg.physics.as_ref()
     }
 
     /// Deterministic [0,1) per-frame value (LCG), mirror of train_model.py hash01.
@@ -220,6 +304,17 @@ impl KeyholeModel {
             };
         }
         z.clamp(1.0, SPEC_BINS as f32 * 0.45)
+    }
+
+    /// Current keyhole depth in **micrometres** when the recipe carries a
+    /// `physics` block: `depth() * physics.depth_bin_um`. Without one there is
+    /// no length scale and the legacy value is returned unchanged: the raw
+    /// depth in bins (one bin = one unit).
+    pub fn depth_um(&self) -> f32 {
+        match &self.cfg.physics {
+            Some(ph) => ph.depth_um(self.depth()),
+            None => self.depth(),
+        }
     }
 
     /// Generate the next interferometric spectrum and advance simulated time.
