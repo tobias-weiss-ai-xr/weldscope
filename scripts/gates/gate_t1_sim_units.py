@@ -3,13 +3,26 @@ import re
 
 from _common import *
 
-trumpf = load("config/presets/trumpf-visionline-oct-check.json")
-ph = check_recipe(trumpf, "trumpf-visionline-oct-check.json")
-need(float(ph["ascan_rate_hz"]) == 250000, "TRUMPF preset: ascan_rate_hz must be 250000 (published measuring rate)")
-need(float(ph["axial_resolution_um"]) == 12, "TRUMPF preset: axial_resolution_um must be 12")
-need([float(x) for x in ph["depth_range_mm"]] == [0.5, 5.0], "TRUMPF preset: depth_range_mm must be [0.5, 5.0]")
-need([float(x) for x in ph["wavelength_nm"]] == [820, 860], "TRUMPF preset: wavelength_nm must be [820, 860]")
-need("trumpf.com" in ph["source"], "TRUMPF preset: physics.source must be the TRUMPF product URL")
+coaxial = load("config/presets/coaxial-oct-250khz.json")
+ph = check_recipe(coaxial, "coaxial-oct-250khz.json")
+need(float(ph["ascan_rate_hz"]) == 250000, "coaxial preset: ascan_rate_hz must be 250000 (reference measuring rate)")
+need(float(ph["axial_resolution_um"]) == 12, "coaxial preset: axial_resolution_um must be 12")
+need([float(x) for x in ph["depth_range_mm"]] == [0.5, 5.0], "coaxial preset: depth_range_mm must be [0.5, 5.0]")
+need([float(x) for x in ph["wavelength_nm"]] == [820, 860], "coaxial preset: wavelength_nm must be [820, 860]")
+need("docs/literature.md" in ph["source"], "coaxial preset: physics.source must point to docs/literature.md")
+
+# vendor-neutrality: no brand name in the reference presets
+leak = grep_leaks(
+    "config/presets/coaxial-oct-250khz.json",
+    "config/presets/literature-generic.json",
+    "config/presets/scenarios/hairpin.json",
+    "config/presets/scenarios/busbar.json",
+    "config/presets/scenarios/battery-tab.json",
+)
+need(
+    leak is None,
+    "vendor leak in presets: " + (f"{leak[0]}:{leak[1]}" if leak else "?"),
+)
 
 generic = load("config/presets/literature-generic.json")
 gph = check_recipe(generic, "literature-generic.json")
@@ -24,7 +37,7 @@ need(count(r"\bfn preset_", *rs_files("crates/sim")) >= 3,
      "crates/sim needs at least 3 unit tests named `preset_*`")
 stub = read("crates/webcore/src/presets.rs")
 need("include_str!" in stub, "crates/webcore/src/presets.rs must embed the presets with include_str!")
-for name in ("trumpf-visionline-oct-check.json", "literature-generic.json"):
+for name in ("coaxial-oct-250khz.json", "literature-generic.json"):
     need(name in stub, f"crates/webcore/src/presets.rs does not embed {name}")
 
 cargo("test", "-p", "sim")

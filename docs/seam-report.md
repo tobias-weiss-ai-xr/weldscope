@@ -4,9 +4,9 @@ One immutable JSON document per simulated seam: depth statistics in
 micrometres, the defect events with their time windows, a verdict and a
 stable record hash. It is WeldScope's answer to the traceability claim of
 commercial coaxial-OCT systems — the vendor documents the welding depth for
-100 % of every seam and stores the result in its quality data suite (TRUMPF
-VisionLine OCT Check / Quality Data System; the vendor URL is carried by the
-`trumpf-visionline-oct-check` preset's `physics.source`). WeldScope produces
+100 % of every seam and stores the result in its quality data suite (a
+coaxial-OCT weld-depth sensor class; the reference is carried by the
+`coaxial-oct-250khz` preset's `physics.source`). WeldScope produces
 the same *kind* of artefact from simulated data, and the browser demo lets you
 download it.
 

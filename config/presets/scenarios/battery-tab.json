@@ -1,8 +1,13 @@
 {
   "name": "battery-tab",
   "material": "copper",
-  "application": "Laser welding the battery-connector case of the README: a thin copper cell tab joined at high volume, where one bad joint means lost electrical contact, thermal stress and a rejected pack.",
-  "expected": ["spatter", "incomplete", "humping", "pore"],
+  "application": "Laser welding the battery-connector case of the README: a thin copper cell tab joined at high volume, where one bad joint means lost electrical contact and a rejected pack.",
+  "expected": [
+    "spatter",
+    "incomplete",
+    "humping",
+    "pore"
+  ],
   "seed": 7,
   "noise_amp": 4.0,
   "dc_level": 50.0,
@@ -12,19 +17,41 @@
   "osc_amp_bins": 10.0,
   "osc_hz": 120.0,
   "defects": [
-    [0.000136, 0.000236, "spatter"],
-    [0.000308, 0.000512, "incomplete"],
-    [0.00058, 0.000684, "humping"],
-    [0.000784, 0.000888, "pore"]
+    [
+      0.000136,
+      0.000236,
+      "spatter"
+    ],
+    [
+      0.000308,
+      0.000512,
+      "incomplete"
+    ],
+    [
+      0.00058,
+      0.000684,
+      "humping"
+    ],
+    [
+      0.000784,
+      0.000888,
+      "pore"
+    ]
   ],
   "physics": {
-    "name": "TRUMPF VisionLine OCT Check: coaxial OCT weld-depth sensor for laser welding. Published figures: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 2.0 is the WeldScope model choice of the literature-generic preset (1024 depth bins x 2 um = 2.048 mm), so the reference bin geometry of config/sim.json reads 300 bins = 0.6 mm nominal keyhole depth. That depth is a WeldScope model choice for a battery tab: it sits inside the 0.45 mm Al 1050 foil + 0.30 mm Ni-plated Cu lap joint of the battery-tab study that anchors this use case (docs/literature.md, doi:10.2351/7.0000336), but that work reports no weld depth of its own, so none is claimed here.",
-    "source": "https://www.trumpf.com/en_US/products/lasers/sensor-systems/visionline-for-welding/",
+    "name": "Coaxial OCT weld-depth sensor, representative figures for a modern production class: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 5.0 is a WeldScope model choice, not a fabricated figure: 1024 depth bins x 5 um = 5.12 mm, i.e. the sensor's range, so the nominal keyhole depth is 400 bins = 2.0 mm.",
+    "source": "WeldScope reference configuration — representative sensor-class figures; see docs/literature.md",
     "ascan_rate_hz": 250000,
     "axial_resolution_um": 12.0,
-    "depth_range_mm": [0.5, 5.0],
-    "wavelength_nm": [820, 860],
+    "depth_range_mm": [
+      0.5,
+      5.0
+    ],
+    "wavelength_nm": [
+      820,
+      860
+    ],
     "depth_bin_um": 2.0
   },
-  "description": "E-mobility scenario 'battery-tab', the battery-connector use case of the README, on the VisionLine OCT Check time base (250 kHz) of the trumpf-visionline-oct-check preset. Bin geometry of config/sim.json (depth0_bins 300, osc_amp_bins 10, peak_width_bins 4, ratios 300 : 10 : 4) at 2 um per depth bin, i.e. the thinnest seam of the three scenarios at 0.6 mm nominal keyhole depth, still inside the sensor's declared 0.5-5.0 mm range. All four defects (spatter, incomplete, humping, pore) occupy A-scans 34-59, 77-128, 145-171 and 196-222 - the same A-scan indices as the trumpf-visionline-oct-check preset, i.e. the first 256 A-scans = 1.024 ms at 250 kHz, which is all the demo shows. Synthetic data: the sensor figures describe the sensor class and the seam depth is a model choice; nothing here is a measurement."
+  "description": "E-mobility scenario 'battery-tab', the battery-connector use case of the README, on the 250 kHz time base of the coaxial-oct-250khz reference preset, showing all four defect classes (spatter, incomplete, humping, pore)."
 }

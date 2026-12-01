@@ -181,7 +181,7 @@ mod tests {
         // drag the median into the defect band instead of proving the um scale.
         let json = recipe_with(
             "[]",
-            ",\"physics\":{\"name\":\"trumpf-vd50\",\"source\":\"x\",\
+            ",\"physics\":{\"name\":\"coaxial-vd50\",\"source\":\"x\",\
               \"ascan_rate_hz\":250000.0,\"depth_bin_um\":2.0}",
         );
         let profiles = run_profiles(&json, 128);

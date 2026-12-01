@@ -38,7 +38,7 @@ test('docs-defects: four defect sections, title, grounded DOIs, clean console', 
   }
 
   // literature source + production sensor mapping are present
-  await expect(page.locator('body')).toContainText('VisionLine');
+  await expect(page.locator('body')).toContainText('coaxial-OCT');
   await expect(page.locator('body')).toContainText('250 kHz');
   await expect(page.locator('nav a[href="index.html"]')).toHaveCount(1);
 

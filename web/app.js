@@ -85,7 +85,7 @@ function fillSelects() {
   }
 }
 
-// "trumpf-visionline-oct-check — 250 kHz" / "hairpin — copper"
+// "coaxial-oct-250khz — 250 kHz" / "hairpin — copper"
 function optionLabel(entry) {
   try {
     const recipe = JSON.parse(entry.json);
@@ -113,7 +113,7 @@ function physicsOf(recipe) {
   };
 }
 
-// "TRUMPF VisionLine OCT Check: coaxial OCT …" -> "TRUMPF VisionLine OCT Check"
+// "Coaxial OCT weld-depth sensor, representative …" -> "Coaxial OCT weld-depth sensor"
 function shortSensorName(physics) {
   const head = String(physics.name || "").split(/[:(]/)[0].trim();
   if (!head) return "sensor";

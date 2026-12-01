@@ -1,7 +1,7 @@
 //! E-mobility weld scenarios (`config/presets/scenarios/*.json`): the three
-//! markets TRUMPF names for OCT Check — busbar, hairpin, battery tab — as
-//! complete `SimConfig` recipes on the 250 kHz time base of the
-//! `trumpf-visionline-oct-check` preset.
+//! markets a coaxial-OCT depth sensor serves — busbar, hairpin, battery
+//! tab — as complete `SimConfig` recipes on the 250 kHz time base of the
+//! `coaxial-oct-250khz` reference preset.
 //!
 //! Like `tests/presets.rs`, every test loads the real recipe files from the
 //! repository, so a scenario that drifts from the contract fails here and not
@@ -15,7 +15,8 @@ use std::path::PathBuf;
 
 /// The demo shows 256 A-scans; every defect window must lie inside that span.
 const DEMO_ASCANS: usize = 256;
-/// A-scans/s of the TRUMPF VisionLine OCT Check preset the scenarios inherit.
+/// A-scans/s of the `coaxial-oct-250khz` reference preset the scenarios
+/// inherit.
 const SCENARIO_RATE_HZ: f64 = 250_000.0;
 /// Seeds the signature comparison runs over.
 const SEEDS: u64 = 8;
@@ -175,15 +176,15 @@ fn assert_declared_signatures(name: &str) {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn scenario_files_are_complete_recipes_on_the_trumpf_time_base() {
-    let trumpf: SimConfig =
-        serde_json::from_str(&text("config/presets/trumpf-visionline-oct-check.json")).unwrap();
-    let trumpf_ph = trumpf.physics.as_ref().unwrap();
-    let trumpf_rate = f64::from(trumpf_ph.ascan_rate_hz);
-    let trumpf_windows: Vec<(f64, f64)> = trumpf
+fn scenario_files_are_complete_recipes_on_the_250khz_time_base() {
+    let reference: SimConfig =
+        serde_json::from_str(&text("config/presets/coaxial-oct-250khz.json")).unwrap();
+    let reference_ph = reference.physics.as_ref().unwrap();
+    let reference_rate = f64::from(reference_ph.ascan_rate_hz);
+    let reference_windows: Vec<(f64, f64)> = reference
         .defects
         .iter()
-        .map(|&(t0, t1, _)| (t0 * trumpf_rate, t1 * trumpf_rate))
+        .map(|&(t0, t1, _)| (t0 * reference_rate, t1 * reference_rate))
         .collect();
 
     let mut nominal_mm = Vec::new();
@@ -237,7 +238,7 @@ fn scenario_files_are_complete_recipes_on_the_trumpf_time_base() {
             );
         }
 
-        // the physics block is the TRUMPF preset's, with its published figures
+        // the physics block is the reference preset's, with its sensor-class figures
         assert_eq!(ph.ascan_rate_hz, 250_000.0, "{rel}: rate");
         assert_eq!(
             f64::from(ph.ascan_rate_hz),
@@ -247,7 +248,7 @@ fn scenario_files_are_complete_recipes_on_the_trumpf_time_base() {
         assert_eq!(ph.axial_resolution_um, 12.0, "{rel}: axial resolution");
         assert_eq!(ph.depth_range_mm, [0.5, 5.0], "{rel}: measuring range");
         assert_eq!(ph.wavelength_nm, [820.0, 860.0], "{rel}: wavelength");
-        assert_eq!(ph.source, trumpf_ph.source, "{rel}: source");
+        assert_eq!(ph.source, reference_ph.source, "{rel}: source");
         assert!(
             !ph.name.is_empty() && !ph.source.is_empty(),
             "{rel}: physics provenance"
@@ -305,11 +306,11 @@ fn scenario_files_are_complete_recipes_on_the_trumpf_time_base() {
                     "{rel}: {t} s is not an A-scan boundary"
                 );
             }
-            // same A-scan indices as the TRUMPF preset the scenario inherits
+            // same A-scan indices as the reference preset the scenario inherits
             let pair = (t0 * SCENARIO_RATE_HZ, t1 * SCENARIO_RATE_HZ);
             assert!(
-                trumpf_windows.contains(&pair),
-                "{rel}: window {pair:?} A-scans ({kind:?}) is not one of the preset's {trumpf_windows:?}"
+                reference_windows.contains(&pair),
+                "{rel}: window {pair:?} A-scans ({kind:?}) is not one of the preset's {reference_windows:?}"
             );
         }
     }

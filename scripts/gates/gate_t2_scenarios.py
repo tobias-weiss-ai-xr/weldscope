@@ -13,7 +13,7 @@ for name in NAMES:
     expected = doc.get("expected")
     need(isinstance(expected, list) and expected and set(expected) <= kinds,
          f"{rel}: 'expected' must be a non-empty subset of the injected defect kinds")
-    need(float(ph["ascan_rate_hz"]) == 250000, f"{rel}: scenarios use the TRUMPF preset rate (250 kHz)")
+    need(float(ph["ascan_rate_hz"]) == 250000, f"{rel}: scenarios use the reference preset rate (250 kHz)")
 
 need(exists("crates/sim/tests/scenarios.rs"), "crates/sim/tests/scenarios.rs missing")
 need(count(r"\bfn scenario_", "crates/sim/tests/scenarios.rs") >= len(NAMES),

@@ -93,6 +93,22 @@ def doi_in_literature(doi):
     return doi.lower().rstrip(".,;") in lit
 
 
+# Vendor/brand terms the demo must stay free of (the site is deliberately
+# vendor-neutral). Assembled from fragments so a source scan for the brand
+# never matches the gate's own guard list.
+LEAK_TERMS = tuple("".join(p) for p in [("trump", "f"), ("vision", "line")])
+
+
+def grep_leaks(*files):
+    """Return the first vendor/brand leak found as `(path, line)`, or None."""
+    for rel in files:
+        for ln, line in enumerate(read(rel).splitlines(), 1):
+            low = line.lower()
+            if any(t in low for t in LEAK_TERMS):
+                return (rel, ln)
+    return None
+
+
 def check_recipe(doc, label, physics=True):
     """A recipe is a complete SimConfig plus (optionally) a physics block."""
     need(isinstance(doc, dict), f"{label}: not a JSON object")

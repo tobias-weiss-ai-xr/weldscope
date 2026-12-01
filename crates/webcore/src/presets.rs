@@ -19,9 +19,9 @@ use wasm_bindgen::prelude::*;
 /// Entries are `(name, kind, json)`; the name is the file stem.
 const BUILTIN: &[(&str, &str, &str)] = &[
     (
-        "trumpf-visionline-oct-check",
+        "coaxial-oct-250khz",
         "preset",
-        include_str!("../../../config/presets/trumpf-visionline-oct-check.json"),
+        include_str!("../../../config/presets/coaxial-oct-250khz.json"),
     ),
     (
         "literature-generic",
@@ -86,7 +86,7 @@ mod tests {
         }
         // names are the file stems, without .json
         let names: Vec<&str> = arr.iter().map(|e| e["name"].as_str().unwrap()).collect();
-        assert!(names.contains(&"trumpf-visionline-oct-check"));
+        assert!(names.contains(&"coaxial-oct-250khz"));
         assert!(names.contains(&"literature-generic"));
     }
 
@@ -131,7 +131,7 @@ mod tests {
                     "{name}: expected {kind} is not injected"
                 );
             }
-            // the scenario inherits the TRUMPF time base
+            // the scenario inherits the reference time base
             assert_eq!(
                 cfg.physics
                     .as_ref()

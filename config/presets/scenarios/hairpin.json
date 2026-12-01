@@ -1,8 +1,11 @@
 {
   "name": "hairpin",
   "material": "copper",
-  "application": "Laser welding the copper hairpin of an e-motor stator (bar-wound winding) to its contact bridge, a joint that has to carry the full phase current and therefore must not fall short of penetration.",
-  "expected": ["incomplete", "spatter"],
+  "application": "Laser welding the copper hairpin of an e-motor stator (bar-wound winding) to its contact bridge, a joint that has to carry the full phase current of the winding, so an incomplete weld means a hot spot and a failed motor.",
+  "expected": [
+    "incomplete",
+    "spatter"
+  ],
   "seed": 7,
   "noise_amp": 4.0,
   "dc_level": 50.0,
@@ -12,17 +15,31 @@
   "osc_amp_bins": 20.0,
   "osc_hz": 120.0,
   "defects": [
-    [0.000136, 0.000236, "spatter"],
-    [0.000308, 0.000512, "incomplete"]
+    [
+      0.000136,
+      0.000236,
+      "spatter"
+    ],
+    [
+      0.000308,
+      0.000512,
+      "incomplete"
+    ]
   ],
   "physics": {
-    "name": "TRUMPF VisionLine OCT Check: coaxial OCT weld-depth sensor for laser welding. Published figures: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 5.0 is the WeldScope model choice of the trumpf-visionline-oct-check preset (1024 depth bins x 5 um = 5.12 mm, i.e. the sensor's range). The nominal keyhole depth of this scenario, 600 bins = 3.0 mm, is likewise a WeldScope model choice for a hairpin-to-contact-bridge joint: neither the vendor page nor docs/literature.md state a weld depth for that joint, so none is claimed here.",
-    "source": "https://www.trumpf.com/en_US/products/lasers/sensor-systems/visionline-for-welding/",
+    "name": "Coaxial OCT weld-depth sensor, representative figures for a modern production class: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 5.0 is a WeldScope model choice, not a fabricated figure: 1024 depth bins x 5 um = 5.12 mm, i.e. the sensor's range, so the nominal keyhole depth is 400 bins = 2.0 mm.",
+    "source": "WeldScope reference configuration — representative sensor-class figures; see docs/literature.md",
     "ascan_rate_hz": 250000,
     "axial_resolution_um": 12.0,
-    "depth_range_mm": [0.5, 5.0],
-    "wavelength_nm": [820, 860],
+    "depth_range_mm": [
+      0.5,
+      5.0
+    ],
+    "wavelength_nm": [
+      820,
+      860
+    ],
     "depth_bin_um": 5.0
   },
-  "description": "E-mobility scenario 'hairpin' on the VisionLine OCT Check time base (250 kHz) of the trumpf-visionline-oct-check preset. depth0_bins 600 x depth_bin_um 5 um = 3.0 mm nominal keyhole depth for a copper hairpin welded to a contact bridge, keeping the reference bin ratios of config/sim.json (300 : 10 : 4) scaled by two (600 : 20 : 8), so the keyhole peak stays resolvable by the FFT chain. The two defects of the scenario, spatter and incomplete penetration, occupy A-scans 34-59 and 77-128, i.e. the first 256 A-scans = 1.024 ms at 250 kHz, which is all the demo shows. Synthetic data: the sensor figures describe the sensor class and the seam depth is a model choice; nothing here is a measurement."
+  "description": "E-mobility scenario 'hairpin' on the 250 kHz time base of the coaxial-oct-250khz reference preset. depth0_bins 600 = 3.0 mm nominal keyhole depth; spatter and incomplete penetration are the defects that dominate hairpin welding."
 }

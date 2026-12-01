@@ -1,0 +1,26 @@
+{
+  "seed": 7,
+  "noise_amp": 4.0,
+  "dc_level": 50.0,
+  "peak_amp": 120.0,
+  "peak_width_bins": 5.333,
+  "depth0_bins": 400.0,
+  "osc_amp_bins": 13.333,
+  "osc_hz": 120.0,
+  "defects": [
+    [0.000136, 0.000236, "spatter"],
+    [0.000308, 0.000512, "incomplete"],
+    [0.00058, 0.000684, "humping"],
+    [0.000784, 0.000888, "pore"]
+  ],
+  "physics": {
+    "name": "Coaxial OCT weld-depth sensor, representative figures for a modern production class: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 5.0 is a WeldScope model choice, not a datasheet figure: 1024 depth bins x 5 um = 5.12 mm, i.e. the sensor's range, so the nominal keyhole depth is 400 bins = 2.0 mm.",
+    "source": "WeldScope reference configuration — representative sensor-class figures; see docs/literature.md",
+    "ascan_rate_hz": 250000,
+    "axial_resolution_um": 12.0,
+    "depth_range_mm": [0.5, 5.0],
+    "wavelength_nm": [820, 860],
+    "depth_bin_um": 5.0
+  },
+  "description": "Reference recipe of config/sim.json rescaled to a 250 kHz coaxial-OCT time base and length scale: depth0_bins, osc_amp_bins and peak_width_bins keep the reference ratios (300 : 10 : 4) around a 2.0 mm nominal keyhole depth, so the keyhole peak stays resolvable by the FFT chain. The four defects (spatter, incomplete, humping, pore) occupy A-scans 34-59, 77-128, 145-171 and 196-222, i.e. the first 256 A-scans = 1.024 ms at 250 kHz, which is all the demo shows. Synthetic data: the figures describe the sensor class, not a calibrated instrument."
+}

@@ -67,7 +67,7 @@ docs/seam-report.md
 ```
 
 `config/presets/*.json` holds the two sensor presets
-(`trumpf-visionline-oct-check`, `literature-generic`) and
+(`coaxial-oct-250khz`, `literature-generic`) and
 `config/presets/scenarios/*.json` the three e-mobility weld scenarios
 (`hairpin`, `busbar`, `battery-tab`). Every one of them is the reference
 recipe of `config/sim.json` plus an optional `physics` block that names the
@@ -105,8 +105,8 @@ says so instead of inventing a number.
 
 A production coaxial-OCT welding sensor does three jobs around one weld.
 WeldScope separates them the same way, and each job has its own artefact here
-(the system class is the TRUMPF **VisionLine** family, used with its published
-figures only — see [docs/literature.md](docs/literature.md)):
+(the system class is a coaxial-OCT weld-depth sensor, used with reference
+figures only, vendor-neutral — see [docs/literature.md](docs/literature.md)):
 
 | Production job | What it gives you | Where WeldScope shows it |
 |---|---|---|

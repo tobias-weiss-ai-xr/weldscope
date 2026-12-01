@@ -4,11 +4,11 @@ import sys
 from _common import *
 
 readme = read("README.md")
-for marker in ("config/presets", "seam-report.md", "docs-defects.html", "docs-detect.html", "VisionLine"):
+for marker in ("config/presets", "seam-report.md", "docs-defects.html", "docs-detect.html", "coaxial"):
     need(marker in readme, f"README.md must mention {marker}")
 
 literature = read("docs/literature.md")
-for marker in ("VisionLine", "250 kHz", "trumpf.com"):
+for marker in ("coaxial", "250 kHz", "docs/literature.md"):
     need(marker in literature, f"docs/literature.md must contain '{marker}' (product reference section)")
 
 # Every page links to the OTHER docs pages in its nav (no self-links).

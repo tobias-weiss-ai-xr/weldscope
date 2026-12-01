@@ -116,7 +116,7 @@ test('demo: presets/scenarios, physical units and the seam record', async ({ pag
   // both selects are filled from wasm.builtin_presets_json(): custom first,
   // then the sensor presets and the three e-mobility scenarios.
   expect(await page.$$eval('#preset option', (os) => os.map((o) => o.value))).toEqual([
-    'custom', 'trumpf-visionline-oct-check', 'literature-generic',
+    'custom', 'coaxial-oct-250khz', 'literature-generic',
   ]);
   expect(await page.$$eval('#scenario option', (os) => os.map((o) => o.value))).toEqual([
     'custom', 'hairpin', 'busbar', 'battery-tab',
@@ -135,9 +135,9 @@ test('demo: presets/scenarios, physical units and the seam record', async ({ pag
   await expect(page.locator('#report')).toContainText('80 kHz');
 
   // choosing a preset replaces the recipe and resets the scenario list
-  await page.selectOption('#preset', 'trumpf-visionline-oct-check');
+  await page.selectOption('#preset', 'coaxial-oct-250khz');
   await expect(page.locator('#scenario')).toHaveValue('custom');
-  await expect(page.locator('#status')).toContainText('trumpf-visionline-oct-check');
+  await expect(page.locator('#status')).toContainText('coaxial-oct-250khz');
   await expect(page.locator('#status')).toContainText('WASM fft computed 256 ascans');
 
   // physical units: the trace axes switch to um/ms and the caption names the
@@ -150,7 +150,7 @@ test('demo: presets/scenarios, physical units and the seam record', async ({ pag
 
   // the record of the preset run: recipe, rate, depth in um, defect events in
   // ms, verdict chip with a reason, record hash
-  await expect(page.locator('#report')).toContainText('trumpf-visionline-oct-check');
+  await expect(page.locator('#report')).toContainText('coaxial-oct-250khz');
   await expect(page.locator('#report')).toContainText('250 kHz');
   await expect(page.locator('#report')).toContainText('depth (µm)');
   await expect(page.locator('#report')).toContainText('ms');

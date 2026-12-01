@@ -20,8 +20,8 @@ fn load(rel: &str) -> SimConfig {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
-fn trumpf() -> SimConfig {
-    load("config/presets/trumpf-visionline-oct-check.json")
+fn coaxial() -> SimConfig {
+    load("config/presets/coaxial-oct-250khz.json")
 }
 
 fn generic() -> SimConfig {
@@ -33,14 +33,18 @@ fn legacy() -> SimConfig {
 }
 
 #[test]
-fn preset_trumpf_visionline_parses_with_its_published_physics() {
-    let cfg = trumpf();
+fn preset_coaxial_oct_parses_with_the_reference_physics() {
+    let cfg = coaxial();
     let ph = cfg.physics.as_ref().expect("physics block");
     assert_eq!(ph.ascan_rate_hz, 250_000.0);
     assert_eq!(ph.axial_resolution_um, 12.0);
     assert_eq!(ph.depth_range_mm, [0.5, 5.0]);
     assert_eq!(ph.wavelength_nm, [820.0, 860.0]);
-    assert!(ph.source.contains("trumpf.com"), "source: {}", ph.source);
+    assert!(
+        ph.source.contains("docs/literature.md"),
+        "source: {}",
+        ph.source
+    );
     assert!(!ph.name.is_empty() && !ph.source.is_empty());
 
     // nominal keyhole depth: depth0_bins * depth_bin_um, ~2 mm, inside the
@@ -108,7 +112,7 @@ fn preset_literature_generic_parses_and_uses_the_cited_rate() {
 #[test]
 fn preset_depth_um_and_time_s_are_exact() {
     // exact f32 products and quotients: no rounding, no hidden scale factor
-    let t = trumpf().physics.unwrap();
+    let t = coaxial().physics.unwrap();
     assert_eq!(t.depth_bin_um, 5.0);
     assert_eq!(t.depth_um(0.0), 0.0);
     assert_eq!(t.depth_um(1.0), 5.0);
@@ -132,7 +136,7 @@ fn preset_depth_um_and_time_s_are_exact() {
 
 #[test]
 fn preset_models_speak_micrometres_on_the_preset_time_base() {
-    for (cfg, rate, bin_um) in [(trumpf(), 250_000.0, 5.0), (generic(), 40_000.0, 2.0)] {
+    for (cfg, rate, bin_um) in [(coaxial(), 250_000.0, 5.0), (generic(), 40_000.0, 2.0)] {
         let mut m = KeyholeModel::new(cfg);
         assert_eq!(m.ascan_rate_hz(), rate);
         assert_eq!(m.dt_s(), 1.0 / rate);
@@ -157,7 +161,7 @@ fn preset_models_speak_micrometres_on_the_preset_time_base() {
 
 #[test]
 fn preset_250khz_time_base_is_3_125_times_faster_than_the_legacy_one() {
-    let mut fast = KeyholeModel::new(trumpf());
+    let mut fast = KeyholeModel::new(coaxial());
     let mut slow = KeyholeModel::new(legacy());
     assert_eq!(slow.ascan_rate_hz(), f64::from(LEGACY_ASCAN_RATE_HZ));
     assert_eq!(fast.ascan_rate_hz(), 250_000.0);
@@ -177,7 +181,7 @@ fn preset_250khz_time_base_is_3_125_times_faster_than_the_legacy_one() {
     );
     assert!((slow.time_s() - 0.003_2).abs() < 1e-12, "{}", slow.time_s());
     // the model clock agrees with the physics helper
-    let ph = trumpf().physics.unwrap();
+    let ph = coaxial().physics.unwrap();
     assert_eq!(ph.time_s(DEMO_ASCANS), fast.time_s() as f32);
 }
 
@@ -226,7 +230,7 @@ fn preset_config_sim_json_stays_legacy_without_physics() {
 #[test]
 fn preset_defect_windows_fit_the_demo_span_and_cover_all_four_kinds() {
     use sim::Defect;
-    for (label, cfg) in [("trumpf", trumpf()), ("literature-generic", generic())] {
+    for (label, cfg) in [("coaxial-oct-250khz", coaxial()), ("literature-generic", generic())] {
         let rate = f64::from(cfg.physics.as_ref().unwrap().ascan_rate_hz);
         let span = DEMO_ASCANS as f64 / rate;
         let mut kinds = Vec::new();
@@ -261,7 +265,7 @@ fn preset_defect_windows_fit_the_demo_span_and_cover_all_four_kinds() {
         );
     }
     // both presets stage the same timeline on the same A-scan indices
-    let (a, b) = (trumpf(), generic());
+    let (a, b) = (coaxial(), generic());
     let (ra, rb) = (
         f64::from(a.physics.as_ref().unwrap().ascan_rate_hz),
         f64::from(b.physics.as_ref().unwrap().ascan_rate_hz),
