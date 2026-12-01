@@ -1,4 +1,5 @@
-//! Pre-weld geometry check, the "OCT Detect" idea.
+//! Pre-weld geometry check: the same role a production weld-monitoring
+//! system's pre-weld OCT profile fills on the real part.
 //!
 //! Before the laser starts, a lateral OCT height profile of the part (a
 //! hairpin end over a sheet, two busbars, ...) is reduced to the numbers the

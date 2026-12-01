@@ -124,7 +124,7 @@ signature: FNV-1a is not collision resistant.
 
 ## Mapping to the traceability claim
 
-| Claim (commercial QDS) | WeldScope |
+| Claim (commercial in-process OCT quality monitoring) | WeldScope |
 |---|---|
 | Every seam gets one quality record. | One `SeamReport` per `seam_report_json` call, i.e. per demo run; the demo downloads it as JSON. |
 | The welding depth of 100 % of the seam is documented. | `depth_um` summarises *every* A-scan of the run (`n_ascans` of them); percentiles bound the whole seam, not a sample. |

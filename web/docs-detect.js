@@ -1,4 +1,4 @@
-// Pre-weld geometry check ("OCT Detect") on top of the detect crate.
+// Pre-weld geometry check on top of the detect crate.
 //
 // The browser builds a synthetic lateral height profile (hairpin end over a
 // sheet, a gap between the weld partners, a tilt, noise) and sends it to the
