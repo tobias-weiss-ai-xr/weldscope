@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const fs = require('fs');
 
 // In-page canvas pixel summary: hash over all pixels + count of non-blank
 // pixels (clearRect leaves all-zero RGBA, so nonzero > 0 proves drawing).
@@ -87,6 +88,113 @@ test('demo: wasm boot, canvases, controls, clean console', async ({ page }) => {
   // THREE r160 computeBoundingSphere warning (headless-chromium quirk).
   // WASM panics surface as pageerror/console error — the filter must not
   // hide them.
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+  const realErrors = consoleErrors.filter((m) => !m.includes('computeBoundingSphere'));
+  expect(realErrors, 'unexpected console errors').toEqual([]);
+});
+
+test('demo: presets/scenarios, physical units and the seam record', async ({ page }) => {
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  await page.goto('./');
+  await expect(page.locator('#status'))
+    .toContainText('WASM fft computed 256 ascans', { timeout: 15000 });
+
+  // the demo says its data is synthetic
+  await expect(page.locator('.synthetic'))
+    .toContainText('Synthetic data: simulated OCT, no real sensor');
+
+  // nav gained the two new docs pages
+  await expect(page.locator('nav a[href="docs-defects.html"]')).toHaveCount(1);
+  await expect(page.locator('nav a[href="docs-detect.html"]')).toHaveCount(1);
+
+  // both selects are filled from wasm.builtin_presets_json(): custom first,
+  // then the sensor presets and the three e-mobility scenarios.
+  expect(await page.$$eval('#preset option', (os) => os.map((o) => o.value))).toEqual([
+    'custom', 'trumpf-visionline-oct-check', 'literature-generic',
+  ]);
+  expect(await page.$$eval('#scenario option', (os) => os.map((o) => o.value))).toEqual([
+    'custom', 'hairpin', 'busbar', 'battery-tab',
+  ]);
+
+  // the custom recipe has no physics block: bins and frames, no sensor figures
+  await expect(page.locator('#trace')).toHaveAttribute('data-y-axis', 'bins');
+  await expect(page.locator('#trace')).toHaveAttribute('data-x-axis', 'frames');
+  expect(await page.locator('#trace-caption').textContent()).not.toContain('kHz');
+
+  // a seam record was rendered straight from the page-load run
+  await expect(page.locator('#report')).toContainText('record hash');
+  await expect(page.locator('#report .chip')).toHaveCount(1);
+  expect(await page.locator('#record-hash').textContent()).toMatch(/^[0-9a-f]{16}$/);
+  await expect(page.locator('#report')).toContainText('depth (bins)');
+  await expect(page.locator('#report')).toContainText('80 kHz');
+
+  // choosing a preset replaces the recipe and resets the scenario list
+  await page.selectOption('#preset', 'trumpf-visionline-oct-check');
+  await expect(page.locator('#scenario')).toHaveValue('custom');
+  await expect(page.locator('#status')).toContainText('trumpf-visionline-oct-check');
+  await expect(page.locator('#status')).toContainText('WASM fft computed 256 ascans');
+
+  // physical units: the trace axes switch to um/ms and the caption names the
+  // sensor figures, the rate and the axial resolution
+  await expect(page.locator('#trace')).toHaveAttribute('data-y-axis', 'um');
+  await expect(page.locator('#trace')).toHaveAttribute('data-x-axis', 'ms');
+  await expect(page.locator('#trace-caption')).toContainText('250 kHz');
+  await expect(page.locator('#trace-caption')).toContainText('axial');
+  await expect(page.locator('#trace-caption')).toContainText('synthetic data');
+
+  // the record of the preset run: recipe, rate, depth in um, defect events in
+  // ms, verdict chip with a reason, record hash
+  await expect(page.locator('#report')).toContainText('trumpf-visionline-oct-check');
+  await expect(page.locator('#report')).toContainText('250 kHz');
+  await expect(page.locator('#report')).toContainText('depth (µm)');
+  await expect(page.locator('#report')).toContainText('ms');
+  expect(await page.locator('#report .chip.nok').textContent()).toBe('nok');
+  const defectRows = await page.$$eval('#report table.defects tbody tr', (tr) => tr.length);
+  expect(defectRows, 'four expected windows + detected events').toBeGreaterThanOrEqual(4);
+  expect(await page.locator('#report table.defects tbody tr').first().textContent())
+    .toContain('expected (recipe)');
+
+  // the trace still draws with the preset's own pixel content
+  expect((await pixels(page)('#trace')).nonzero).toBeGreaterThan(0);
+  expect((await pixels(page)('#ascan')).nonzero).toBeGreaterThan(0);
+
+  // download: seam-<record_hash>.json, and the file is the record itself
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.click('#download-report'),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^seam-[0-9a-f]{16}\.json$/);
+  const saved = await download.path();
+  const doc = JSON.parse(fs.readFileSync(saved, 'utf-8'));
+  expect(doc.record_hash).toBe(download.suggestedFilename().replace(/^seam-|\.json$/g, ''));
+  expect(doc.verdict.value).toBe('nok');
+  expect(doc.ascan_rate_hz).toBe(250000);
+  expect(doc.n_ascans).toBe(256);
+  expect(doc.recipe).toContain('ascan_rate_hz');
+  expect(doc.defects[0]).toMatchObject({ kind: 'spatter', expected: true });
+  expect(doc.depth_um.median).toBeGreaterThan(0);
+
+  // a scenario resets the preset list the other way round
+  await page.selectOption('#scenario', 'hairpin');
+  await expect(page.locator('#preset')).toHaveValue('custom');
+  await expect(page.locator('#report')).toContainText('hairpin');
+  await expect(page.locator('#trace-caption')).toContainText('250 kHz');
+  const hashBefore = await page.locator('#record-hash').textContent();
+
+  // Play reseeds whichever recipe is active: a new run -> a new record
+  await page.click('#play');
+  await expect(page.locator('#status'))
+    .toContainText(/recomputed 256 FFTs \(run 1\) in [\d.]+ ms/);
+  const hashAfter = await page.locator('#record-hash').textContent();
+  expect(hashAfter).toMatch(/^[0-9a-f]{16}$/);
+  expect(hashAfter, 'a fresh seed changes the record hash').not.toBe(hashBefore);
+
   expect(pageErrors, 'uncaught page errors').toEqual([]);
   const realErrors = consoleErrors.filter((m) => !m.includes('computeBoundingSphere'));
   expect(realErrors, 'unexpected console errors').toEqual([]);

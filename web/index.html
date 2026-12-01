@@ -15,11 +15,29 @@
 <body>
   <header>
     <h1>WeldScope</h1>
+    <p class="synthetic">Synthetic data: simulated OCT, no real sensor.</p>
     <p>In-process OCT for laser-weld quality monitoring — real-time FFT pipeline
        in Rust (same code native + WASM), AI verdicts, Three.js visualization.</p>
     <nav><a href="docs-fft.html">Workflow docs (FFT)</a> ·
-         <a href="docs-pipeline.html">Pipeline &amp; architecture</a></nav>
+         <a href="docs-pipeline.html">Pipeline &amp; architecture</a> ·
+         <a href="docs-detect.html">Pre-weld geometry check</a> ·
+         <a href="docs-defects.html">Weld defects</a></nav>
   </header>
+
+  <section id="selectors">
+    <label for="preset">Sensor preset</label>
+    <select id="preset">
+      <option value="custom">custom (inline recipe)</option>
+    </select>
+    <label for="scenario">Welding scenario</label>
+    <select id="scenario">
+      <option value="custom">custom (inline recipe)</option>
+    </select>
+    <span class="hint">Both lists come from the WASM core
+      (<code>builtin_presets_json</code>); picking an entry replaces the active
+      recipe and recomputes the run. The two lists are mutually exclusive:
+      choosing one resets the other to <em>custom</em>.</span>
+  </section>
 
   <section id="viz">
     <div class="card">
@@ -27,8 +45,8 @@
       <canvas id="ascan"></canvas>
     </div>
     <div class="card">
-      <h2>Keyhole depth trace</h2>
-      <canvas id="trace"></canvas>
+      <h2>Keyhole depth trace <span id="trace-caption" class="caption"></span></h2>
+      <canvas id="trace" data-y-axis="bins" data-x-axis="frames"></canvas>
     </div>
   </section>
   <section id="viz3d">
@@ -44,6 +62,20 @@
       <input id="frame" type="range" min="0" max="255" value="0" step="1">
     </label>
     <span id="status">loading wasm…</span>
+  </section>
+
+  <section id="report">
+    <div class="card wide">
+      <h2>Per-seam quality record</h2>
+      <div id="report-body"><p class="hint">loading wasm…</p></div>
+      <p><button id="download-report" disabled>Download seam record (JSON)</button></p>
+      <p class="hint">The record — depth statistics, defect events with their
+        time windows, verdict and a record hash — is computed in the browser by
+        the same WASM core that runs the pipeline (<code>seam_report_json</code>).
+        Every Play click reseeds the simulator, so each run gets its own record.
+        Nothing is fetched or uploaded: the download is generated locally as
+        <code>seam-&lt;record_hash&gt;.json</code>.</p>
+    </div>
   </section>
 
   <script type="module" src="app.js"></script>
