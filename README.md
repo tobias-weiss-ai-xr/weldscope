@@ -90,10 +90,10 @@ says so instead of inventing a number.
     `seam_report_json`. Format and hash rule:
     [docs/seam-report.md](docs/seam-report.md).
 - **The other pages of the site** (each one links to all the others):
-  [How the FFT pipeline works](web/docs-fft.html) ·
-  [Pipeline &amp; architecture](web/docs-pipeline.html) ·
-  [Pre-weld geometry check — OCT Detect](web/docs-detect.html) ·
-  [Weld defects: cause, OCT signature, countermeasure](web/docs-defects.html)
+  [How the FFT pipeline works](https://tobias-weiss-ai-xr.github.io/weldscope/docs-fft.html) ·
+  [Pipeline &amp; architecture](https://tobias-weiss-ai-xr.github.io/weldscope/docs-pipeline.html) ·
+  [Pre-weld geometry check — OCT Detect](https://tobias-weiss-ai-xr.github.io/weldscope/docs-detect.html) ·
+  [Weld defects: cause, OCT signature, countermeasure](https://tobias-weiss-ai-xr.github.io/weldscope/docs-defects.html)
 - **CLI full chain:**
   `cargo run -p weldscope -- offline && tail -1 data/offline_report.txt`
 - **Live multi-process system:**
@@ -110,8 +110,8 @@ figures only — see [docs/literature.md](docs/literature.md)):
 
 | Production job | What it gives you | Where WeldScope shows it |
 |---|---|---|
-| **OCT Detect** — position and height of the weld partners *before* the weld | step, gap, tilt and the focus correction the scanner applies | [web/docs-detect.html](web/docs-detect.html) — interactive page on `crates/detect`, analysed in the browser via WASM |
-| **OCT Check** — keyhole depth *during* the weld, in real time | the depth trace of every A-scan and the defect signatures inside it | the demo trace ([web/index.html](web/index.html), sensor presets and scenarios selectable) and [web/docs-defects.html](web/docs-defects.html) for cause, OCT signature and countermeasure |
+| **OCT Detect** — position and height of the weld partners *before* the weld | step, gap, tilt and the focus correction the scanner applies | [web/docs-detect.html](https://tobias-weiss-ai-xr.github.io/weldscope/docs-detect.html) — interactive page on `crates/detect`, analysed in the browser via WASM |
+| **OCT Check** — keyhole depth *during* the weld, in real time | the depth trace of every A-scan and the defect signatures inside it | the demo trace ([web/index.html](https://tobias-weiss-ai-xr.github.io/weldscope/), sensor presets and scenarios selectable) and [web/docs-defects.html](https://tobias-weiss-ai-xr.github.io/weldscope/docs-defects.html) for cause, OCT signature and countermeasure |
 | **Documented quality per seam (QDS)** — one record per seam | depth statistics over 100 % of the seam, defect events, verdict, record hash | [docs/seam-report.md](docs/seam-report.md) — downloadable from the demo as `seam-<record_hash>.json` |
 
 ## Notes
