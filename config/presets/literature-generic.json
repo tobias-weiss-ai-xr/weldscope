@@ -1,0 +1,26 @@
+{
+  "seed": 7,
+  "noise_amp": 4.0,
+  "dc_level": 50.0,
+  "peak_amp": 120.0,
+  "peak_width_bins": 4.0,
+  "depth0_bins": 300.0,
+  "osc_amp_bins": 10.0,
+  "osc_hz": 120.0,
+  "defects": [
+    [0.00085, 0.001475, "spatter"],
+    [0.001925, 0.0032, "incomplete"],
+    [0.003625, 0.004275, "humping"],
+    [0.0049, 0.00555, "pore"]
+  ],
+  "physics": {
+    "name": "Literature-generic OCT weld-monitoring sensor after Brezan, Franciosa, Jezersek et al. 2023 (J. Laser Appl., OCT fused with photodiodes): acquisition rate 40 kHz as stated for that work in docs/literature.md. That entry states no axial resolution, measuring range or wavelength, so those fields are left at 0 rather than invented; depth_bin_um 2.0 and depth_range_mm are WeldScope model choices (1024 depth bins x 2 um = 2.048 mm profile extent, nominal keyhole depth 300 bins = 0.6 mm).",
+    "source": "https://doi.org/10.2351/7.0000803",
+    "ascan_rate_hz": 40000,
+    "axial_resolution_um": 0.0,
+    "depth_range_mm": [0.0, 2.048],
+    "wavelength_nm": [0.0, 0.0],
+    "depth_bin_um": 2.0
+  },
+  "description": "Second sensor preset: the reference recipe of config/sim.json (unchanged bin geometry) on the 40 kHz time base reported by Brezan et al. 2023 (doi:10.2351/7.0000803). The four defects (spatter, incomplete, humping, pore) occupy A-scans 34-59, 77-128, 145-171 and 196-222, the same A-scan indices as the trumpf-visionline-oct-check preset, i.e. the first 256 A-scans = 6.4 ms at 40 kHz. Synthetic data: the rate is the cited work's, nothing here is a measurement."
+}
