@@ -54,3 +54,7 @@ pub fn sim_keyhole_depth(sim_json: &str, frame: usize) -> f32 {
     }
     m.depth()
 }
+
+mod detect_binding;
+mod presets;
+mod report_binding;

@@ -39,6 +39,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "detect"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "features"
 version = "0.1.0"
 dependencies = [
@@ -247,6 +255,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "report"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "rustfft"
 version = "6.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -429,6 +445,8 @@ name = "webcore"
 version = "0.1.0"
 dependencies = [
  "core",
+ "detect",
+ "report",
  "serde_json",
  "sim",
  "wasm-bindgen",
