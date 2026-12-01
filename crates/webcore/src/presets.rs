@@ -9,6 +9,7 @@ use wasm_bindgen::prelude::*;
 ///
 /// `preset` = sensor/recipe files from `config/presets/*.json`,
 /// `scenario` = welding scenarios from `config/presets/scenarios/*.json`.
+/// Presets come first, scenarios after them.
 ///
 /// `json` is the recipe file verbatim (a JSON *string* inside the array, so
 /// the browser hands it straight to `generate_spectra`/`process_run`/
@@ -26,6 +27,21 @@ const BUILTIN: &[(&str, &str, &str)] = &[
         "literature-generic",
         "preset",
         include_str!("../../../config/presets/literature-generic.json"),
+    ),
+    (
+        "hairpin",
+        "scenario",
+        include_str!("../../../config/presets/scenarios/hairpin.json"),
+    ),
+    (
+        "busbar",
+        "scenario",
+        include_str!("../../../config/presets/scenarios/busbar.json"),
+    ),
+    (
+        "battery-tab",
+        "scenario",
+        include_str!("../../../config/presets/scenarios/battery-tab.json"),
     ),
 ];
 
@@ -72,5 +88,58 @@ mod tests {
         let names: Vec<&str> = arr.iter().map(|e| e["name"].as_str().unwrap()).collect();
         assert!(names.contains(&"trumpf-visionline-oct-check"));
         assert!(names.contains(&"literature-generic"));
+    }
+
+    #[test]
+    fn builtin_presets_embed_the_scenarios_after_the_presets() {
+        let doc: serde_json::Value =
+            serde_json::from_str(&builtin_presets_json()).expect("array of preset objects");
+        let arr = doc.as_array().expect("JSON array");
+        let kinds: Vec<&str> = arr.iter().map(|e| e["kind"].as_str().unwrap()).collect();
+        // presets first, then scenarios, nothing mixed in between
+        let first = kinds
+            .iter()
+            .position(|k| *k == "scenario")
+            .expect("a scenario entry");
+        assert!(kinds[..first].iter().all(|k| *k == "preset"), "{kinds:?}");
+        assert!(kinds[first..].iter().all(|k| *k == "scenario"), "{kinds:?}");
+        assert_eq!(kinds.len(), BUILTIN.len());
+
+        let names: Vec<&str> = arr.iter().map(|e| e["name"].as_str().unwrap()).collect();
+        for name in ["hairpin", "busbar", "battery-tab"] {
+            assert!(names.contains(&name), "{name} not embedded: {names:?}");
+        }
+        // each scenario is the file verbatim and carries its metadata keys
+        for entry in arr.iter().filter(|e| e["kind"] == "scenario") {
+            let name = entry["name"].as_str().unwrap();
+            let cfg: sim::SimConfig =
+                serde_json::from_str(entry["json"].as_str().unwrap()).expect("scenario parses");
+            let meta: serde_json::Value =
+                serde_json::from_str(entry["json"].as_str().unwrap()).expect("scenario as JSON");
+            assert_eq!(meta["name"], name, "scenario name must be the file stem");
+            assert!(meta["material"].as_str().is_some_and(|s| !s.is_empty()));
+            assert!(meta["application"].as_str().is_some_and(|s| !s.is_empty()));
+            let expected = meta["expected"].as_array().expect("'expected' list");
+            assert!(!expected.is_empty());
+            // every expected kind is really injected by the recipe
+            for kind in expected {
+                assert!(
+                    cfg.defects
+                        .iter()
+                        .any(|&(_, _, k)| format!("{k:?}")
+                            .eq_ignore_ascii_case(kind.as_str().unwrap())),
+                    "{name}: expected {kind} is not injected"
+                );
+            }
+            // the scenario inherits the TRUMPF time base
+            assert_eq!(
+                cfg.physics
+                    .as_ref()
+                    .expect("scenario physics")
+                    .ascan_rate_hz,
+                250_000.0,
+                "{name}"
+            );
+        }
     }
 }

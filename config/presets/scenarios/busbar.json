@@ -1,0 +1,28 @@
+{
+  "name": "busbar",
+  "material": "copper-clad aluminium",
+  "application": "Laser welding the copper-clad aluminium busbar that joins the cells of a battery module, TRUMPF's own example of an OCT Check application, where a weak or porous joint costs contact resistance and pack life.",
+  "expected": ["pore", "spatter"],
+  "seed": 7,
+  "noise_amp": 4.0,
+  "dc_level": 50.0,
+  "peak_amp": 120.0,
+  "peak_width_bins": 5.333,
+  "depth0_bins": 400.0,
+  "osc_amp_bins": 13.333,
+  "osc_hz": 120.0,
+  "defects": [
+    [0.000136, 0.000236, "spatter"],
+    [0.000784, 0.000888, "pore"]
+  ],
+  "physics": {
+    "name": "TRUMPF VisionLine OCT Check: coaxial OCT weld-depth sensor for laser welding. Published figures: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 2.0 is a WeldScope model choice, not a datasheet figure: it keeps the bin geometry of the trumpf-visionline-oct-check preset (400 : 13.33 : 5.33) while the 1024 depth bins span 2.048 mm, so the nominal keyhole depth of this scenario reads 400 bins = 0.8 mm. That depth is a model choice for a copper-clad aluminium busbar joint; neither the vendor page nor docs/literature.md state one, so none is claimed here.",
+    "source": "https://www.trumpf.com/en_US/products/lasers/sensor-systems/visionline-for-welding/",
+    "ascan_rate_hz": 250000,
+    "axial_resolution_um": 12.0,
+    "depth_range_mm": [0.5, 5.0],
+    "wavelength_nm": [820, 860],
+    "depth_bin_um": 2.0
+  },
+  "description": "E-mobility scenario 'busbar' on the VisionLine OCT Check time base (250 kHz) of the trumpf-visionline-oct-check preset. Same bin geometry as that preset (depth0_bins 400, osc_amp_bins 13.333, peak_width_bins 5.333, ratios 300 : 10 : 4) but 2 um per depth bin, so the nominal keyhole depth is 0.8 mm instead of 2.0 mm - a thinner seam than the hairpin, still inside the sensor's declared 0.5-5.0 mm range. The two defects of the scenario, spatter and pore, occupy A-scans 34-59 and 196-222, i.e. the first 256 A-scans = 1.024 ms at 250 kHz, which is all the demo shows. Synthetic data: the sensor figures describe the sensor class and the seam depth is a model choice; nothing here is a measurement."
+}
