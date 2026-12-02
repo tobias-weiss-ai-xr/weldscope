@@ -3,7 +3,11 @@ name = "fpgasim"
 version.workspace = true
 edition.workspace = true
 
+# The only dependencies this crate is allowed (workspace-inherited): the golden
+# (`realfft`), the complex type (`num-complex`) and the report (`serde_json`).
+# Nothing is added for a different transform length, tile count or clock -
+# those are runtime configuration (`SimConfig`).
 [dependencies]
-realfft.workspace = true
-num-complex.workspace = true
-serde_json.workspace = true
+realfft = { workspace = true }
+num-complex = { workspace = true }
+serde_json = { workspace = true }
