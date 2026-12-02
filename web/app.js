@@ -215,12 +215,21 @@ function drawFrameMarker(ctx, x, y, h) {
   ctx.fillRect(x - 0.5, y, 1, h);
 }
 
+// Measured depth of one A-scan: physical µm when the recipe carries a
+// physics block, raw bins otherwise (the same unit the trace y-axis shows).
+function measuredDepthLabel(bin) {
+  if (bin < 0) return "no peak";
+  if (state.physics) return fmtUm(bin * state.physics.depth_bin_um) + " µm";
+  return fmtNum(bin) + " bins";
+}
+
 function updateReadout() {
   const el = document.getElementById("readout");
   if (!el) return;
   const rate = state.physics ? state.physics.ascan_rate_hz : 80000;
   const ms = (state.frame / rate) * 1000;
   el.textContent = `frame ${state.frame} · ${ms.toFixed(2)} ms · ` +
+    measuredDepthLabel(tracePeaks()[state.frame]) + " · " +
     (defectKindAt(state.frame) || "ok");
 }
 
@@ -233,28 +242,54 @@ function drawAll() {
 function drawAscan() {
   const c = document.getElementById("ascan");
   const ctx = c.getContext("2d");
-  const w = c.width = c.clientWidth * devicePixelRatio;
-  const h = c.height = 200 * devicePixelRatio;
+  const dp = devicePixelRatio;
+  const w = c.width = c.clientWidth * dp;
+  const h = c.height = 200 * dp;
   ctx.clearRect(0, 0, w, h);
   const off = state.profiles[state.frame] || new Float32Array(DEPTH_BINS);
+
+  // Autoscale to this frame's min..max: profiles peak around ~67, which a
+  // fixed /40 scale pushed off the top edge (the keyhole peak was invisible).
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < DEPTH_BINS; i++) {
+    const v = off[i];
+    if (v > mx) mx = v;
+    if (v < mn) mn = v;
+  }
+  const span = mx - mn || 1;
+  const Y = (v) => h - ((v - mn) / span) * h;
+
   ctx.beginPath();
   for (let i = 0; i < DEPTH_BINS; i += 4) {
     const x = (i / DEPTH_BINS) * w;
-    const y = h - (off[i] / 40) * h;
+    const y = Y(off[i]);
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.strokeStyle = "#3fb6ff";
   ctx.stroke();
+
+  // marker at the extracted keyhole peak, coloured by the verdict
+  const peak = tracePeaks()[state.frame];
+  if (peak >= 0) {
+    const x = ((peak + 0.5) / DEPTH_BINS) * w;
+    const color = DEFECT_COLORS[defectKindAt(state.frame)] || "#4ade80";
+    ctx.fillStyle = color;
+    ctx.fillRect(x - 0.5 * dp, 0, dp, h);
+    ctx.beginPath();
+    ctx.arc(x, Math.min(Math.max(Y(off[peak]), 0), h), 3 * dp, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 // Keyhole depth (peak bin) per A-scan; -1 when the profile has no peak.
 function tracePeaks() {
   const peaks = new Array(state.n).fill(-1);
+  const limit = Math.min(1000, DEPTH_BINS);
   for (let i = 0; i < state.n; i++) {
     const profile = state.profiles[i];
     if (!profile) continue;
     let peak = -1, pv = -Infinity;
-    for (let b = 40; b < 1000; b++) if (profile[b] > pv) { pv = profile[b]; peak = b; }
+    for (let b = 40; b < limit; b++) if (profile[b] > pv) { pv = profile[b]; peak = b; }
     peaks[i] = peak;
   }
   return peaks;

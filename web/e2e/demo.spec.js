@@ -142,9 +142,11 @@ test('demo: defect windows on the trace, frame marker, readout', async ({ page }
   const band = (r, g, b) => [r, g, b];
 
   await setFrame(60); // inside spatter
-  await expect(page.locator('#readout')).toContainText(/spatter$/);
+  await expect(page.locator('#readout')).toContainText(/· \d+ bins · spatter$/);
   expect(await near([239, 68, 68], 8)('#trace'), 'spatter band drawn').toBeGreaterThan(0);
   expect(await near([255, 255, 255], 8)('#trace'), 'frame marker visible at 60').toBeGreaterThan(20);
+  // the extracted keyhole peak is marked on the A-scan in the verdict colour
+  expect(await near([239, 68, 68], 8)('#ascan'), 'ascan peak marker, spatter').toBeGreaterThan(0);
 
   await setFrame(150); // inside incomplete
   await expect(page.locator('#readout')).toContainText(/incomplete$/);
@@ -156,7 +158,10 @@ test('demo: defect windows on the trace, frame marker, readout', async ({ page }
 
   // the marker moves with the slider (trace redraws, not just the A-scan)
   await setFrame(10);
-  await expect(page.locator('#readout')).toContainText(/· ok$/);
+  await expect(page.locator('#readout')).toContainText(/· \d+ bins · ok$/);
+  expect(await near([74, 222, 128], 8)('#ascan'), 'ascan peak marker turns green outside a window')
+    .toBeGreaterThan(0);
+  expect(await near([239, 68, 68], 8)('#ascan'), 'spatter marker gone at frame 10').toBe(0);
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
@@ -208,13 +213,14 @@ test('demo: presets/scenarios, physical units and the seam record', async ({ pag
   await expect(page.locator('#status')).toContainText('coaxial-oct-250khz');
   await expect(page.locator('#status')).toContainText('WASM fft computed 256 ascans');
 
-  // physical units: the trace axes switch to um/ms and the caption names the
-  // sensor figures, the rate and the axial resolution
+  // physical units: the trace axes switch to um/ms, the caption names the
+  // sensor figures, and the readout shows the measured depth in micrometres
   await expect(page.locator('#trace')).toHaveAttribute('data-y-axis', 'um');
   await expect(page.locator('#trace')).toHaveAttribute('data-x-axis', 'ms');
   await expect(page.locator('#trace-caption')).toContainText('250 kHz');
   await expect(page.locator('#trace-caption')).toContainText('axial');
   await expect(page.locator('#trace-caption')).toContainText('synthetic data');
+  await expect(page.locator('#readout')).toContainText(/· \d+ µm · ok$/);
 
   // the record of the preset run: recipe, rate, depth in um, defect events in
   // ms, verdict chip with a reason, record hash
