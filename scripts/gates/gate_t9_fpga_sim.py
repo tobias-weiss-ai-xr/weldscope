@@ -58,7 +58,7 @@ except subprocess.CalledProcessError as e:
 # simulation report
 try:
     out = subprocess.check_output(
-        ["cargo", "run", "-q", "-p", "fpgasim", "--", "--report"], text=True)
+        ["cargo", "run", "-q", "-p", "fpgasim", "--bin", "fpgasim", "--", "--report"], text=True)
 except subprocess.CalledProcessError as e:
     fail("cargo run -p fpgasim -- --report failed:\n" + str(e)[-1200:])
 
