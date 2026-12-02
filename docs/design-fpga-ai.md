@@ -41,20 +41,23 @@ Sensor-class anchors that the repo already carries (all sourced in
 | Depth profile bins | 1024 (= SPEC_BINS/2) | `crates/core` `PAD_LEN = SPEC_BINS`, `depth_bins = pad_len/2` |
 
 **Why an FPGA at all (design argument, no source needed):** at 250 kHz the
-frame budget is 4 µs per A-scan *(= 1/250 kHz, pure arithmetic)*; at 312 kHz it
-is ~3.2 µs. A general-purpose CPU can hit these rates in a batch/threaded
-pipeline (WeldScope's Rust does, native), but it cannot give **per-frame
-bounded latency with line-rate jitter** — which is what closing a weld-power
-feedback loop in the same frame requires. A streaming FPGA gives latency =
-pipeline depth (a few µs, fixed) and throughput = engine count. This is the
-classic OCT-FPGA division of labour: capture + k-resample + FFT + peak live on
-silicon; classification, file and history on the host.
+A-scan interval is 4 µs *(= 1/250 kHz, pure arithmetic)*; at 312 kHz it is
+~3.2 µs. A general-purpose CPU can hit these *throughput* rates in a
+batch/threaded pipeline (WeldScope's Rust does, native), but it cannot give
+**bounded per-frame latency with line-rate jitter** — which is what closing a
+weld-power feedback loop needs. A streaming FPGA gives throughput = engine ×
+butterfly parallelism, and latency = pipeline scheduling (~N clocks for a
+2048-point streaming FFT — see §8.2); it is not "a few µs" automatically.
+This is the classic OCT-FPGA division of labour: capture + k-resample + FFT +
+peak live on silicon; classification, file and history on the host.
 
 Per-A-scan input data rate is also non-trivial: 2048 samples × 16 bit ×
-250 kHz ≈ **2 Gbps** *(estimate: 2048 × 2 B × 250 000 /s = 1.02 GB/s, labelled
-estimate for a 16-bit line/spectrometer camera)*. That is exactly one
-SERDES/lane pair — the optics must hand the raw spectrum to silicon at the
-sensor, not through a host bus.
+250 kHz = **≈8.2 Gbps (≈1.0 GB/s)** *(our arithmetic for a 16-bit
+line/spectrometer camera: 2048 × 2 B × 250 000 /s = 1.02 GB/s; the earlier
+"2 Gbps" was a transposed figure and is corrected here)*. That is one
+10G-class SERDES lane — the optics must hand the raw spectrum to silicon at
+the sensor, not through a host bus. If the camera delivers 8-bit or decimated
+samples, the rate falls proportionally; that is a sensor fact, not ours.
 
 ## 2. Baseline architecture: a dataflow fabric of small engines
 
@@ -78,16 +81,32 @@ entire design lever. Each stage owns its input, consumes it once, emits once.
 Fabric-feasibility rough estimates *(labelled as estimates; nothing
 synthesized)*:
 
-- A 2048-point R2C SDF FFT is **11 butterfly stages ≈ 66 real MACs (22 complex
-  mults), ~11 BRAMs of delay line** — small. One engine pipelines one transform
-  per 2048 clocks; at 250 MHz that is ~122k A-scans/s, so **2–4 FFT engines**
-  cover 250 kHz with headroom at a 200–250 MHz clock. This is a few percent of
-  a mid-range Kintex/Arria-class part (2000+ DSP48s).
-- The real cost is **not compute, it is inter-engine bandwidth and the k-LUT
-  / FIFO BRAMs** — which is precisely the "local SRAM" story below.
-- Critical path (latency) ≈ fixed small constant: ~50–100 pipeline stages
-  across the whole chain ⇒ **2–5 µs deterministic**, inside the 4 µs frame at
-  250 kHz *(estimate; exact depth is a synthesis-time constant)*.
+- A 2048-point R2C FFT is **11 radix-2 stages × 1024 butterflies each =
+  11 264 butterflies**; a butterfly is one complex multiply (4 real mults)
+  plus two complex adds, so **≈45 000 real MACs + ≈45 000 adds per A-scan**.
+  The earlier "66 MACs" figure was a hand estimate and is superseded by the
+  code-derived ledger in §8.1. BRAM delay lines: ~11 stages × up to 1024
+  complex words ≈ 90 kB — real, but a few percent of a mid-range part.
+- Sustained throughput at 250 kHz: the engine must supply 11 264 butterflies
+  per 4 µs frame, i.e. **≈2.8e9 butterfly-ops/s**, or ≈47 MACs/clock at 250
+  MHz ⇒ **~45–50 DSP48s** of sustained MAC throughput per 250 kHz engine. That
+  is a few percent of a 2000+ DSP part, as the original claim said — but the
+  MAC count behind it is ~45k, not 66.
+- **Latency ≠ throughput:** a streaming radix-2 FFT's per-transform latency is
+  ~N clocks (delay lines ≈ N/2 + N/4 + … ≈ N), i.e. **≈8.2 µs at 250 MHz —
+  about two frames**, unless the butterflies are fully spatialized (~11k units,
+  impractical). So the 4 µs figure is a *throughput* budget; a per-frame
+  deadline is a separate, unsourced constraint (§6, §8.2).
+- The real area cost is **inter-engine bandwidth and the k-LUT / FIFO BRAMs**,
+  not the MAC volume — the "local SRAM" story below still holds.
+- Latency is **scheduling-dependent**: fully spatial (11 stage hops, tens of
+  clocks) is ≪1 µs; time-multiplexed systolic is ~11 264 clocks. §2's earlier
+  "2–5 µs" was an optimistic hand estimate; §8.2 replaces it with the
+  latency/throughput trade-off the optimizer must solve.
+- Today's k-resample is a **linear identity grid** (`crates/core`: `grid =
+  0..spec_bins`), so interpolation costs 0 MACs in v1; the 2048-bin
+  interpolate-by-LUT cost appears only once a non-linear sensor calibration
+  curve is supplied. The k-LUT is a calibration knob, not a fixed cost.
 
 ## 3. Why the interaction-nets thesis is the right lens (and where it isn't)
 
@@ -173,8 +192,11 @@ predictor (GNN over the dataflow graph → area/timing/energy, trained on a
 small set of real synthesis runs) in place of full place-and-route per sample,
 finds the Pareto front:
 
-- **objective 1:** critical-path depth ≤ 4 µs (frame budget at 250 kHz),
-- **objective 2:** throughput ≥ 250 kHz after parallelization,
+- **objective 1:** throughput ≥ 250 kHz (one A-scan per 4 µs) after
+  parallelization,
+- **objective 2:** latency ≤ the loop's deadline `L` — a parameter, not a
+  constant: frame-level (≈2 frames, ~8.2 µs for a 2048-pt streaming FFT) is
+  the sourced default; sub-frame `L` is an unsourced requirement (§6, §8.2),
 - **objective 3:** DSP/BRAM/LUT utilization ≤ budget,
 - **hard constraint:** bit-exact (or argmax-exact) agreement with the native
   golden on the corpus — the confluence guarantee is preserved through every
@@ -229,27 +251,36 @@ rebuild.
    semantics to the model — same acceptance language, new target.
 3. **Rewrite search (AI design tool).** Train the GNN predictor on ~100 real
    synthesis runs of fused/quantized/parallel variants; RL over actions; emit
-   the Pareto front that meets depth ≤ 4 µs / throughput ≥ 250 kHz.
+   the Pareto front that meets throughput ≥ 250 kHz and latency ≤ L (§8.2).
+   Gates per
+   §8: predictor recalibrated against synthesis to ≤ ~5%; in-sample *and*
+   held-out fronts reported; golden agreement hard; `p`/engine count chosen
+   jointly (§8.2); abstain permitted.
 4. **In-loop AI.** Online calibration + k-drift refit + threshold adaptation
    (4.3), with the golden as referee; gate: no verdict flip vs golden when
    the optics are in-spec.
 5. **Silicon (when/if the project reaches hardware):** streaming capture +
-   2-FE engine pair on a mid-range part; WS01 over the host link unchanged.
+   one butterfly-parallel FFT engine sized per §8.2 (p≈12 at 250 MHz gives
+   ~267k A-scans/s throughput; a two-engine p≈6 design is the alternative —
+   not a fixed 2-FE pair); WS01 over the host link unchanged.
 
 ## 6. What the sources don't say (kept honest, per repo invariant)
 
 - **Control-loop latency requirement.** Whether weld feedback needs sub-frame
-  (<4 µs) or frame-level latency is not stated by any sourced entry; the ICI
-  312 kHz line documents µs capture and adaptive welding but not the loop's
-  deadline. Until a source or a partner test stands in, 4.2 optimizes to
-  *≤ frame*, not *≤ anything tighter*.
+  (<4 µs) latency or frame-level latency is not stated by any sourced entry;
+  the ICI 312 kHz line documents µs capture and adaptive welding but not the
+  loop's deadline. §4.2 therefore keeps `L` as a free parameter (default
+  frame-level, ≈2 frames ≈8.2 µs for a 2048-pt streaming FFT, §8.2), and does
+  not assume `L < 4 µs`.
 - **Interaction-net hardware claims** (thousands of cores, no coherence) are
   directional; no independent large-scale benchmark is public, and we adopt
   the three structural properties, not the claimed performance envelope.
-- **Line-camera data rate** (~2 Gbps) is our arithmetic from the 250 kHz ×
-  2048-bin preset, not a published camera figure; the real number depends on
-  the sensor the optics end up behind.
-- All §2 resource counts are planning estimates; the only synthesis
+- **Line-camera data rate** (~8.2 Gbps for 16-bit samples at 250 kHz) is our
+  arithmetic from the 250 kHz × 2048-bin preset, not a published camera
+  figure; the real number depends on the sensor's bit depth and whether it
+  decimates before transmission.
+- **Resource counts** are now derived from the reference crates (§8.1), but
+  they are *operation counts*, not measured hardware: the only synthesis
   ground-truth in this repo is the WASM/native Rust pipeline, which the design
   keeps as its verification reference throughout.
 - **Frostbite figures (Architect Labs, Nov 2026) are vendor-reported and
@@ -368,8 +399,8 @@ every idea was proposed → checked against contracts → modelled → measured 
 **kept or dropped**. Our action space (fuse / parallelize / quantize / prune)
 is the streaming analogue of their tile/scheduler/clock-gating space, and
 the kept/dropped loop maps to our gates: a candidate that fails golden
-agreement or the ≤4 µs / ≥250 kHz constraints is dropped, with *abstain* as
-a legal answer — nothing is kept "because it is probably fine".
+agreement or the throughput/latency constraints (§8.2) is dropped, with
+*abstain* as a legal answer — nothing is kept "because it is probably fine".
 
 ### 7.6 Analog 6 — held-out discipline is measurable, and variance is huge
 
@@ -416,3 +447,126 @@ Frostbite report buys us.
   "where the thesis isn't our answer" applies to Frostbite's architecture
   exactly; we keep its discipline (contracts, calibrated fast model,
   kept/dropped, held-out reporting) and discard its machinery.
+
+---
+
+## 8. The cost model and surrogate the optimizer actually needs
+
+§4.2's search is only as good as its cost model. Frostbite's ~250% initial
+surrogate divergence (Analog 4) is the cautionary case: an uncalibrated
+predictor produces a confident, wrong Pareto front. This section derives the
+model from the real pipeline rather than from hand estimates, and states what
+must be measured before the search is trusted.
+
+### 8.1 Per-A-scan operation ledger (derived from the crates)
+
+Every figure below is counted from `crates/core/src/lib.rs`,
+`crates/features/src/lib.rs` and `crates/ai/src/lib.rs` at `SPEC_BINS = 2048`,
+`PAD_LEN = 2048` (`depth_bins = 1024`). Nothing is synthesized; these are
+*operation counts* of the reference algorithm.
+
+| Stage | Ops per A-scan | Derivation (code anchor) |
+|---|---|---|
+| background subtract | 2048 sub | `process`: `*s -= *b` per bin |
+| k-resample | **0 MAC today** (identity grid), 2048×(sub+mul+add) ≈ 6144 with a calibration curve | `grid = (0..spec_bins).map(i as f32)`; interpolation `s[b]+(g-b)(s[b+1]-s[b])` |
+| Hann | 2048 mul | precomputed `window`, `*r *= *w` |
+| zero-pad | 0 writes today | `PAD_LEN = SPEC_BINS`, `scratch[n..].fill(0)` is empty |
+| R2C FFT | **11 264 butterflies** (1024/stage × 11 stages) ⇒ **45 056 mult + 45 056 add** | `RealFftPlanner` plan on `pad_len = 2048` |
+| log-magnitude | 1024 × (1 mul, 1 add, 1 `log2`) ≈ 3072 ops | `profile[i] = K*(p+1).log2()` over `depth_bins` |
+| peak + CoM | ≤ 960 compares + ~6 weighted terms ≈ 1000 ops | `peak_depth`: scan `[gmin..gmax]`, then 5-bin CoM |
+| features | O(W) per emitted window (W = tens) ⇒ amortized ~W ops/A-scan | `compute()`: mean/std, min/max, pene, spatter pairs, pore crossings, 8 sub-window means |
+| verdict | 3 classes × 8 features = 24 MAC + 3 exp ≈ 30 ops | `Classifier::predict` softmax |
+
+**Totals:** ≈45 000 MAC + ≈4 000 other ops per A-scan; the FFT is ~90% of
+the compute. In a 4 µs / 1000-clock frame at 250 MHz, that is ~45 MACs per
+clock — about 45 DSP48s sustained, plus LUT-based `log2`/`exp` tables. The
+optimizer's search is therefore almost entirely an *FFT-scheduling* problem
+with small stages around it; fusing Hann into resampling or log-mag into the
+last butterfly saves hundreds of ops, not thousands.
+
+### 8.2 The latency/throughput lever (replacing §2's hand estimate)
+
+Two separate quantities must not be conflated:
+
+1. **Throughput (transform completion rate).** One A-scan needs 11 264
+   butterflies. With `p` butterfly units each doing one per clock at clock `f`:
+
+   ```
+   T_complete(p) = 11264 / (p · f)         throughput = p · f / 11264
+   ```
+
+   At 250 MHz: `p = 6 → 7.5 µs` (~133k A-scans/s), `p = 12 → 3.75 µs`
+   (~267k/s), `p = 24 → 1.9 µs` (~533k/s). To reach 250 kHz with margin,
+   **p ≈ 12**. The original "2–4 engines" corresponds to the lower-parallelism
+   point (p≈6, two engines ≈250 kHz) — both are legal design points.
+
+2. **Latency (how stale the depth value is).** A streaming radix-2 FFT's
+   per-transform latency is ~N clocks (its delay lines sum to ≈N), i.e.
+   **≈8.2 µs at 250 MHz, about two frames** — independent of `p` for that
+   scheduling family. Fully spatializing all 11 264 butterflies would cut
+   latency to ~log2(N) clocks but is ~11k units and impractical. Therefore
+   the 4 µs frame budget is a **throughput** statement; a sub-frame latency
+   deadline is a separate, unsourced control-loop requirement (§6) and cannot
+   be assumed.
+
+The optimizer's job is to choose `(p, engines, scheduling)` jointly against
+DSP/BRAM budget and whatever latency the loop actually needs — not to assume a
+fixed engine count or a 4 µs latency. This replaces §2's earlier optimistic
+"2–5 µs" with the honest trade-off.
+
+### 8.3 The surrogate, and how it must be calibrated
+
+The repo has **no FPGA/HLS/synthesis tooling** (verified by grep — every
+`hls|fpga|verilog|vivado` hit is this document), so the surrogate cannot be
+trained today. Its training data must come from **Phase 2's HLS model**, not
+from invented synthesis numbers. Concretely:
+
+- **Input:** candidate dataflow graph (fused/pruned stages, `p`, quant widths).
+- **Output:** `(area, timing, energy)` per candidate — the three quantities
+  the Pareto front needs.
+- **Gate before trust:** predictor error vs *measured* synthesis on held-out
+  candidates, with the Frostbite analog as the target: recalibrate until
+  model–measurement disagreement is ≤ ~5% in the dimensions that drive the
+  decision (area/timing), not merely on the tuned set. Frostbite's initial
+  ~250% divergence is the failure mode to avoid.
+- **Never relaxed:** the golden-agreement constraint (§4.2, §7.3) stays hard;
+  a surrogate that "improves" area by disagreeing with the goldens is a
+  surrogate bug, not an optimization.
+- **Held-out reporting** (Analog 6): report an in-sample and a held-out
+  Pareto front; ship only candidates that pass the held-out front.
+
+### 8.4 Quantization gates
+
+- **Classifier (int8):** argmax equality vs the float Rust model on the
+  preset/scenario corpus; probability differences in the per-mille range are
+  acceptable. This is the existing `test_golden_accuracy` gate retargeted.
+- **FFT (fixed point):** log-magnitude compression makes the *peak region*
+  the only fidelity-critical part; gate the extracted depth (and CoM) against
+  the float golden bit-exactly or within a stated tolerance, per stage. The
+  prune action (§4.2) is allowed only if the peak region still matches.
+- **No untested quantization:** each width choice carries its own gate; a
+  candidate that passes wide and fails narrow is dropped, not averaged.
+
+### 8.5 Action space and validity rules
+
+Formalize §4.2 as a typed rewrite system so an agent can enumerate candidates:
+
+- `fuse(a,b)` — legal only if b's output is a's single consumer (linearity);
+- `parallelize(stage, p)` — legal only if p divides the stage's butterfly
+  count and latency budget still holds;
+- `quantize(wire, width)` — legal only if the golden gate passes;
+- `prune(fft, region)` — legal only if the CoM gate passes;
+- `abstain` — a legal answer; the search may return "no rewrite meets the
+  budget" rather than forcing a candidate.
+
+Output: a Pareto front over `(area, timing, energy)` with the winning config
+bits, plus per-candidate golden agreement. This is the concrete artifact a
+future Phase 3 produces.
+
+### 8.6 What is not yet knowable
+
+All §8 numbers are **derived operation counts**, not measured hardware. The
+only executable ground truth in this repo is the Rust/WASM pipeline; Phase 2
+must turn the ledger into measured cycle/area figures before the surrogate
+can be trusted. Until then, §8 is a specification for the AI loop, not a
+result of it.
