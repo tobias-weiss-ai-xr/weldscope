@@ -2,6 +2,7 @@
 //!
 //! ```
 //! cargo run -p fpgasim --bin fpgasim -- --report    # one JSON object on the last line
+//! cargo run -p fpgasim --bin fpgasim -- --area      # the calibrated area estimate, as JSON
 //! cargo run -p fpgasim --bin fpgasim                # human-readable summary
 //! ```
 //!
@@ -13,12 +14,20 @@
 use num_complex::Complex64;
 
 fn main() {
-    let report_requested = std::env::args().any(|a| a == "--report");
+    let args: Vec<String> = std::env::args().collect();
     let config = fpgasim::SimConfig::default();
+
+    // One JSON object, same last-line contract as `--report`. The area
+    // estimate needs no simulation, so it never runs the mesh.
+    if args.iter().any(|a| a == "--area") {
+        println!("{}", fpgasim::area::estimate(&config).to_json());
+        return;
+    }
+
     let report = fpgasim::simulate(&config);
     let value = report.to_json();
 
-    if report_requested {
+    if args.iter().any(|a| a == "--report") {
         // Exactly one JSON object on the last line — the acceptance gate
         // parses `line.strip().splitlines()[-1]`.
         println!("{value}");
@@ -57,6 +66,17 @@ fn main() {
     println!(
         "  dsp48      : {} ({} real multipliers per tile)",
         report.dsp, config.dsp_per_tile
+    );
+    let area = fpgasim::area::estimate(&config);
+    println!(
+        "  area est.  : {:.0} LUT [{:.0}..{:.0}], {:.0} FF [{:.0}..{:.0}], {} BRAM36 (estimate, not synthesis)",
+        area.lut,
+        area.lut_band.0,
+        area.lut_band.1,
+        area.ff,
+        area.ff_band.0,
+        area.ff_band.1,
+        area.bram36
     );
     println!("  clock      : {:.0} MHz", config.clock_hz / 1.0e6);
     for row in &report.rates {

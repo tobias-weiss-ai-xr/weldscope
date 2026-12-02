@@ -48,6 +48,10 @@
 //!   with the full [`RunStats`] schedule record.
 //! * [`report`] / [`report_string`] are the JSON view of
 //!   `simulate(&SimConfig::default())` that `--report` prints.
+//! * [`area::estimate`] is the resource view of a [`SimConfig`]: exact
+//!   DSP48 and block-RAM counts plus LUT/FF fitted to published AMD FFT v9.1
+//!   synthesis rows, each with a ± uncertainty band (`docs/design-fpga-ai.md`
+//!   §12). **An estimate, not a synthesis result.**
 //!
 //! ## What is modelled
 //!
@@ -89,6 +93,10 @@
 //! * `clocks` is a steady-state amortised figure (a batch of A-scans run
 //!   back-to-back) and `latency_clocks` is measured on a single isolated
 //!   A-scan; neither is a measured hardware latency.
+//! * Area comes from [`area`]: DSP48 and block RAM are exact arithmetic, but
+//!   LUT/FF are *fitted* to published FFT synthesis rows and carry a band;
+//!   the tile network, queues and crossbars are not in any published row, so
+//!   they are not in the model either.
 //!
 //! Reproducibility: the input samples come from a fixed LCG
 //! ([`sample_spectrum`]) and the schedule from a fixed variant index, so the
@@ -97,6 +105,11 @@
 #![forbid(unsafe_code)]
 
 mod post;
+
+/// Calibrated area/resource model: exact DSP48 and block-RAM counts plus
+/// LUT/FF fitted to published AMD FFT v9.1 synthesis rows, with an
+/// uncertainty band. **An estimate, not a synthesis result.**
+pub mod area;
 
 use std::collections::VecDeque;
 
