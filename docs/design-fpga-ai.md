@@ -370,10 +370,13 @@ could. Our equivalent already exists and is byte-for-byte stronger: the
 native Rust pipeline (`sim`→`core`→`features`→`ai`) **is** the executable
 spec, and the harness gates (`test_golden_accuracy`, `test_live_latency_*`,
 `test_soak_*`) are the contracts. Roadmap Phases 1–2 (§5) *are* Frostbite's
-ASL discipline, inherited for free — no new specification language, because
-we never left the executable-spec world. This is also the direct answer to
-"who checks the AI's hardware", which §4.2 needs: the goldens check it, and
-nothing is ever allowed to trade golden agreement for an area or latency win.
+ASL discipline, inherited for free — no new spec language is needed for the
+numeric pipeline, because we never left the executable-spec world. We add a
+**narrow Lean layer only where a structural claim is abstract** (§9.1): the
+cost arithmetic and the confluence lemma, not the floating-point FFT. This
+is also the direct answer to "who checks the AI's hardware", which §4.2
+needs: the goldens check the numbers, Lean checks the structure, and nothing
+is ever allowed to trade golden agreement for an area or latency win.
 
 ### 7.4 Analog 4 — the fast model is the multiplier, and the 250% lesson
 
@@ -614,3 +617,29 @@ Consequences for this design, stated honestly:
 5. **The feasibility simulation should test both anchors.** A 250 kHz
    report is the preset; 312 kHz (3.2 µs) is the corpus's high-rate case and
    is included as a second configuration in §10's simulation.
+
+### 9.1 Lean verification where it makes sense
+
+Frostbite's ASL→Lean 4 stack (800 000+ lines of Lean, contracts as a single
+source of truth) is the anti-hallucination device. In this repo we adopt it
+**only for the abstract structural claims**, not for the numeric pipeline:
+
+- `proofs/fft_mesh.lean` proves the cost arithmetic (11 stages × 1024 =
+  11 264 butterflies; 45 056 MACs; 64 DSP48 for 16 tiles) and the
+  **confluence lemma**: two disjoint local updates commute, and a local update
+  leaves every other coordinate unchanged. That is the formal version of
+  Frostbite's "any rewrite order gives the same result" and of §3.1's
+  linearity/locality claim for the mesh simulation.
+- `scripts/gates/gate_t10_lean.py` runs the proof and rejects `sorry`/`admit`.
+- **What Lean does not verify:** floating-point FFT accuracy, timing/area,
+  quantization fidelity, or silicon behaviour. Those stay with the realfft
+  goldens and the harness gates; formalizing IEEE rounding and place-and-route
+  is disproportionate and would not buy a decision the Rust oracle cannot
+  already make.
+- **Scale of the claim:** the proof is about the *model* (the scheduler and
+  the task graph), not about a manufactured FPGA. It certifies determinism of
+  the simulation, not of silicon.
+
+This keeps the Lean layer lean: it answers exactly the question an AI rewrite
+search needs ("does fusing/reordering preserve confluence?") and refuses the
+questions that need measurement (§8.3).
