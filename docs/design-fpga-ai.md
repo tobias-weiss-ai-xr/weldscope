@@ -838,3 +838,96 @@ where `rates` carries one row per anchor (`rate_hz`, `latency_us`,
   property of their ICI validation against synchrotron X-ray, not of this
   simulation. The mesh inherits the *rate* envelope from the corpus and
   nothing else.
+
+---
+
+## 11. Post-processing adapter: from simulated spectra to depth profiles
+
+> **This is a model, not silicon.** The adapter is Rust arithmetic
+> (`crates/fpgasim/src/post.rs`) applied to the *simulated* spectra of §10.
+> Nothing was synthesized, placed, routed or measured, no DSP block or BRAM
+> footprint is claimed for it, and the profile it returns is not a depth
+> measurement of any weld — it is the deterministic output of a model, in the
+> same sense as the §10 mesh numbers.
+
+§10 ends at "the mesh emits the 1024 complex bins of one A-scan". That is not
+yet something a downstream step can consume: `crates/features` wants a
+depth value per A-scan, `crates/ai` wants a feature vector, and a control loop
+wants a number it can threshold. §11 closes that gap with one function, so the
+whole chain is callable from a single process:
+
+```rust
+use fpgasim::SimConfig;
+
+// 1. shape of the mesh (transform length, tiles, clock, rate anchors)
+let config = SimConfig::default();
+
+// 2. the simulated spectrum: 1024 complex bins for the default 2048 points
+let spectrum = fpgasim::simulate_spectrum(&config, &config.samples());
+
+// 3. the post-processing adapter: spectrum -> depth profile + dominant peak
+let profile = fpgasim::depth_profile(&spectrum).expect("1024 complex bins");
+assert_eq!(profile.bins.len(), 1024);          // one bin per spectrum bin
+assert!(profile.peak_amp > 0.0);               // the keyhole peak at bin 300
+```
+
+`SimConfig` → `simulate_spectrum` → `depth_profile` is the production API of
+the crate: the same three calls serve the published 2048-point default and any
+other validated shape (`SimConfig { n: 1024, tiles: 8, ..Default::default() }`
+simply yields a 512-bin profile), and `depth_profile` is shape-agnostic — it
+takes any slice of complex bins, so it works on a `realfft` golden
+(`fpgasim::golden_r2c`) or on captured data exactly as it works on the mesh
+output. The adapter is the seam the rest of the repo can build against without
+touching the mesh: **downstream `features`/`ai`/control code can consume
+`DepthProfile` directly** — `bins` is a plain `Vec<f64>` of one value per depth
+bin (the same 1024-bin shape as `crates/core`'s `depth_bins`), and
+`peak_bin`/`peak_amp` are the two numbers the CoM peak engine of §2 exists to
+produce.
+
+### 11.1 The extraction rule (corpus-validated, not invented)
+
+The rule is the one §9 names as corpus-validated ("intensity accumulation and
+DBSCAN+percentile"), and it is the same arithmetic the native crates already
+run, so the adapter adds no new algorithm to defend:
+
+| Step | Operation | Code anchor | Result |
+|---|---|---|---|
+| 1. Intensity accumulation | `\|z\|² = re² + im²` per bin | `post::intensities` | power per depth bin |
+| 2. Log-magnitude compression | `log2(intensity + 1)` | `post::depth_profile` | finite profile, `0 → 0` |
+| 3. Percentile noise floor | nearest-rank `p = 0.75` over the intensities | `post::percentile` (`NOISE_PERCENTILE`) | robust floor |
+| 4. Peak gate | argmax must exceed `floor × 2` | `PEAK_MIN_RATIO` | `peak_bin`, `peak_amp = \|z\|` |
+
+Steps 1–2 mirror `crates/core::SdOct::process` (`profile[i] = K·(p+1).log2()`,
+the `+1` keeping zero and silence finite); step 3 mirrors
+`crates/features::DepthEstimator::Percentile` (nearest-rank, rounded
+`p·(len−1)`). Consequences a reader can check in the tests:
+
+* a synthetic spectrum with one dominant bin returns **that** bin and the
+  modulus of that bin (amplitude, not power, so `|3 + 4i| → 5.0`);
+* a **flat** spectrum reports *no* peak (`peak_amp == 0.0`, check
+  `has_peak()`) instead of an arbitrary argmax — the same "no peak → `None`"
+  behaviour `crates/core` has, which is what keeps a dark A-scan (§9.2's 71 %
+  at 280 kHz) from becoming a fake depth;
+* an **empty or too-short** slice is an `Err`, never a silent zero-depth
+  measurement: 2 bins is the shortest legal R2C output (`MIN_BINS`), so only a
+  truncated buffer is rejected. Non-finite input is rejected for the same
+  reason;
+* the profile is **deterministic** — same spectrum, byte-identical profile —
+  which is what makes it usable as a golden for §8.4's quantization gates.
+
+### 11.2 What the gate checks, and what it does not
+
+```sh
+cargo test -p fpgasim                       # 33 tests (9 of them on the adapter)
+python scripts/gates/gate_t13_fpga_post.py   # GATE PASS: POST
+```
+
+The gate asserts the adapter exists with its three fields and its
+intensity/percentile rule, that `cargo test -p fpgasim` passes, and that this
+document keeps the not-silicon disclaimer. It does **not** assert anything
+about hardware: no cycle count, no DSP48, no latency is attributed to the
+adapter, because none is modelled. On real silicon these four steps are the
+log-magnitude and CoM peak engines of §2 (§8.1: 1024 `log2` + ~1000 peak/CoM
+ops per A-scan), and a fixed-point implementation of them must pass §8.4's
+peak-region fidelity gate against this `f64` reference — the adapter is the
+oracle for that gate, not a claim about the gate's outcome.
