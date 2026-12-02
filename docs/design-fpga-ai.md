@@ -692,6 +692,12 @@ rows of a vendor FFT core, with an uncertainty band. That is an estimate of a
 *different* design, scaled by our multiplier count — not a synthesis of this
 design, and it says nothing about timing or power.
 
+§13 adds two *counting* models on top of §10's schedule — routed tile-network
+traffic, and the schedule's activity weighed into relative units — which close
+the "counted but never priced" gap for the network and give the optimizer a
+schedule-to-schedule power ordering. Neither produces a watt, a joule or a
+nanosecond: the row above stays as it is.
+
 
 ---
 
@@ -736,8 +742,9 @@ What is *not* in the model, stated plainly: arithmetic is `f64` (a real
 implementation would be fixed-point, so quantization error — §8.4 — is not
 measured here); **delay-line buffering is not modelled**, so the reported
 2.86 µs is a task-graph lower bound, not the ~N-clock latency of a streaming
-systolic FFT (§8.2); network contention, BRAM ports, routing and clock gating
-are absent; and the clock is a parameter, not a timing result.
+systolic FFT (§8.2); network contention and routing are counted *after* the
+fact (§13) but do not delay anything, and BRAM ports and clock gating are
+absent; and the clock is a parameter, not a timing result.
 
 ### 10.2 Result at the two rate anchors
 
@@ -924,7 +931,7 @@ the `+1` keeping zero and silence finite); step 3 mirrors
 ### 11.2 What the gate checks, and what it does not
 
 ```sh
-cargo test -p fpgasim                       # 44 tests (9 of them on the adapter)
+cargo test -p fpgasim                       # 64 tests (9 on the adapter, 17 on §13)
 python scripts/gates/gate_t13_fpga_post.py   # GATE PASS: POST
 ```
 
@@ -1048,8 +1055,10 @@ FF grow mildly with the stage count, and LUT are near-flat in `n` (published:
   frame buffers in block RAM; our mesh counts only its sample and output
   stores (§12.1). Same order of magnitude, different memory plan, stated
   rather than blended.
-* **Nothing about timing or power.** §9.3's "area, timing, power" row stays
-  mostly red: only the DSP/BRAM/LUT/FF corner of it is now grey.
+* **Nothing about timing.** §9.3's "area, timing, power" row stays partly
+  red: only the DSP/BRAM/LUT/FF corner of it is grey. Power has a *counting*
+  model since §13 (activity weighed into relative units) but still no watt, so
+  that cell is grey at best.
 
 ### 12.6 How to reproduce, and what the tests check
 
@@ -1076,3 +1085,201 @@ loop can consume it without reading the source. The tests assert, independently 
    trend;
 6. the estimate is a total function of the shape only: clock and rate anchors
    cannot change an area figure.
+
+---
+
+## 13. Routing, power and tile network (a model, not silicon)
+
+> **This section is a model, not silicon.** The two models below contain no
+> router, no arbitration, no switching capacitance and no clock tree, because
+> no FPGA tool flow exists in this repository (§8.3) and no published row
+> describes a multi-engine tile network (§12.5). What they contain is the
+> *activity that the §10 schedule implies*, counted and weighed. Every figure
+> is in **relative model units or plain counts** — never watts, joules or
+> seconds — and every one of them reproduces bit-for-bit from a fixed seed.
+
+§10 said plainly that "network contention, BRAM ports, routing and clock
+gating are absent" and that cross-tile reads "are counted but charged no
+extra clock". This section closes the *counting* half of that gap without
+touching the timing model: `crates/fpgasim/src/network.rs` routes the reads
+the mesh already counted, and `crates/fpgasim/src/power.rs` weighs what the
+schedule did. Both are **post-hoc** views of a finished [`RunStats`]: they
+change no clock, no butterfly and no output bit, and `--report` prints them
+next to the §10 numbers as `network` and `power`.
+
+### 13.1 The tile network: directed links, one word per clock
+
+The network is the mesh's own grid — `tile_grid × tile_grid`, 4×4 by default —
+with **directed links between Manhattan neighbours**: one link per direction of
+every adjacency, so **48 directed links** on the default mesh (24 horizontal +
+24 vertical). A non-square tile count keeps a sane topology, because the links
+are read out of `Geometry::neighbours` rather than assumed.
+
+Two rules define the cartoon:
+
+1. **A link carries at most one word per clock.** A link is a wire, not a bus.
+   Two words that want the same link in the same clock are counted as a
+   **conflict** — counted, not serialised, because serialising them would
+   change the schedule and the schedule belongs to §10's mesh.
+2. **Every remote input read is routed along a Manhattan shortest path.** A
+   *remote read* is an input element whose home tile differs from the tile that
+   executed the butterfly — exactly the 4 897 reads of §10.2. The route is
+   **dimension-ordered** (rows first, then columns): any dimension order is a
+   shortest path on a full grid, and fixing one is what makes the traffic a
+   function of the schedule alone — no router state, no adaptive choice, no
+   randomness. A mesh with missing cells (a non-square tile count) takes a
+   shortest path over the links that exist, still deterministic and never
+   outside the mesh.
+
+Hop `k` of a read issued in clock `t` occupies its link in clock `t + k`. The
+transfer therefore *starts* when the butterfly issues and does not delay it:
+this is a traffic model, not a latency model, and §10's 715 clocks are
+unchanged.
+
+Two invariants hold by construction and are asserted in the tests:
+`sum(link_load) == hops`, and `max_hops <= 2 × (tile_grid − 1)` — i.e. **no
+route on the 4×4 mesh is longer than 6 hops**, whatever the schedule does,
+because that is the corner-to-corner Manhattan distance.
+
+### 13.2 The traffic of one A-scan, and what placement does to it
+
+Baseline placement (`BASELINE_VARIANT`), one isolated A-scan, 4×4 mesh:
+
+| Quantity | Value | Derivation |
+|---|---|---|
+| Directed links | 48 | both directions of 24 adjacencies |
+| Remote input reads | 4 897 | §10.2 (21.7 % of the 22 528 inputs) |
+| **Network hops** | **7 308** | Σ route length over the 4 897 reads |
+| **Link conflicts** | **1 730** | Σ over (link, clock) of max(0, words − 1) |
+| Longest route (`max_hops`) | **3 hops** | ≤ 6, the mesh diameter |
+| Busiest link | 407 words | `link_load` maximum |
+| Idle links | 5 of 48 | `link_load == 0` |
+| Clocks with traffic | 268 | of 715 (the cross-tile stages 7-10) |
+
+The same FFT under the four §10 placements, one isolated A-scan:
+
+| Placement | Clocks | Idle tile-clocks | Hops | Conflicts | Longest route |
+|---|---|---|---|---|---|
+| **blocked alternation (baseline)** | **715** | **176** | 7 308 | 1 730 | 3 |
+| data-local (lower) | 851 | 2 352 | 6 806 | 1 750 | 3 |
+| data-local (upper) | 848 | 2 304 | 6 794 | 1 668 | 3 |
+| scattered (deliberately bad) | 1 017 | 5 008 | **56 346** | **39 058** | **6** |
+
+Two readings, both honest:
+
+* **Contention is real even in the good placement.** 1 730 collisions in 268
+  clocks means a one-word-per-link mesh would have to arbitrate on ~6 % of the
+  busy clocks. The timing model does not charge for that; a Phase 2 model with
+  real link bandwidth must.
+* **Minimising hops is not the objective.** The two data-local placements move
+  *fewer* words (6 806 / 6 794 vs 7 308) and yet are 19 % slower, because they
+  overload the tiles that own the low half of the array and idle 13× more
+  tile-clocks. The scattered placement is the reductio: 7.7× the hops, 22× the
+  conflicts, and it hits the 6-hop diameter. Network traffic is a *symptom* of
+  placement, not the placement's score — the same finding as §10.3.
+
+### 13.3 Power: activity counted, then weighed
+
+`power::estimate` builds an activity ledger from the schedule and multiplies it
+by five named relative weights. Per **executed butterfly** (11 264 per A-scan):
+
+| Activity | Count per butterfly | Why |
+|---|---|---|
+| DSP multiplies | **4** | one complex multiply = 4 real multipliers (§8.1, `DSP_PER_TILE`) |
+| BRAM reads | **2** | the two inputs `a` and `b` |
+| BRAM writes | **2** | the two outputs `a ± w·b`, written in place |
+
+and from the schedule itself: **network hops** (§13.1) and **idle
+tile-clocks** (§10.2). Idle is *not* free: a parked tile still clocks its
+queues, its steal comparator and its local memory, so it is weighed rather than
+ignored — the one place where the power model scores the scheduler instead of
+the datapath.
+
+```text
+dynamic_units = 1.0 · dsp_multiplies + 0.5 · (bram_reads + bram_writes)
+              + 0.2 · network_hops   + 0.1 · idle_tile_clocks
+static_units  = 0.05 · tiles · clocks        # every tile-clock, busy or not
+total_units   = dynamic_units + static_units
+```
+
+| Weight | Value | Relative to a DSP multiply |
+|---|---|---|
+| `WEIGHT_DSP` | 1.0 | 1 |
+| `WEIGHT_BRAM` | 0.5 | ½ |
+| `WEIGHT_NETWORK_HOP` | 0.2 | ⅕ |
+| `WEIGHT_IDLE_TILE_CLOCK` | 0.1 | ⅒ |
+| `WEIGHT_STATIC_TILE_CLOCK` | 0.05 | ⅒, per tile-clock |
+
+**These are model weights, not watts.** They are ordered the way a real design
+would be — a multiplier dominates a block-RAM access, which dominates a hop
+over a short directed link, which dominates an idle tile-clock — and they are
+calibrated against *nothing*: no published row gives a per-activity energy for
+a structure nobody has synthesized (§12.5). Their only claim is **relative**:
+on the same mesh, a schedule that multiplies less, moves less data and parks
+less scores lower.
+
+For the default A-scan: 45 056 DSP multiplies, 22 528 + 22 528 BRAM accesses,
+7 308 hops and 176 idle tile-clocks give **dynamic 69 063.2 + static 572.0 =
+69 635.2 relative model units**. Across the four placements the totals are
+**69 635 / 69 861 / 69 852 / 80 168**, i.e. the power model ranks the
+placements exactly as the timing model does (§13.2) — a consistency check, not
+an independent result, since both read the same schedule.
+
+### 13.4 What is deliberately not in the model
+
+* **No watts, ever.** Nothing here is comparable to a datasheet's quiescent or
+  dynamic power; no figure in `network` or `power` is a measurement.
+* **No clock gating, voltage/frequency scaling or leakage physics.**
+  `static_units` is a flat per-tile-clock charge — the crudest possible
+  stand-in for "the fabric is alive".
+* **No network energy or latency.** The hop weight stands in for link
+  switching; router buffers, arbitration and clock redistribution are not
+  modelled, and a conflict costs no clock.
+* **No memory hierarchy.** Every butterfly reads and writes its two words
+  once: no caches, no row buffers, no DRAM, no BRAM port contention.
+* **No feedback into the schedule.** Both models read a finished `RunStats`;
+  neither changes a clock count, a steal decision or an output bit (asserted:
+  the §10 numbers are byte-identical with the two views added).
+
+### 13.5 How to reproduce, and what the tests check
+
+```sh
+cargo test -p fpgasim                                   # 64 tests (17 on these two models)
+cargo run -p fpgasim --bin fpgasim -- --report          # one JSON object, last line
+python scripts/gates/gate_t14_fpga_net_power.py          # GATE PASS: NET/POWER
+```
+
+`--report` gains two objects beside the §10 keys: `network` (`hops`,
+`conflicts`, `max_hops`, `network_clocks`, `links`, `link_load`, `units`) and
+`power` (the five counts, `dynamic_units`, `static_units`, `total_units`, the
+`weights` they were computed with, and `units`). Both carry their units label
+so nothing downstream mistakes a count for a measurement. The library exposes
+them as `fpgasim::network_stats(&run)` and `fpgasim::power_estimate(&run)`,
+which read the geometry out of the `RunStats` itself.
+
+The tests assert, independently of the report:
+
+1. **Topology**: 48 directed links on the 4×4 mesh, both directions of every
+   adjacency present exactly once, nothing outside the mesh on a non-square
+   tile count;
+2. **Routing**: every route starts and ends where it should, never beats the
+   Manhattan distance, is exactly Manhattan-long on a full grid, and steps
+   only onto links that exist;
+3. **Hops are counted**: `hops >= remote_reads`, `hops <= remote_reads ×
+   max_hops`, `sum(link_load) == hops`, and `link_load` has one entry per
+   link;
+4. **Conflicts are possible**: the baseline already collides (1 730), the
+   scattered placement collides 22× more, and conflicts are a *per-clock*
+   count — the same load squeezed into one clock conflicts more;
+5. **`max_hops <= 6`** on the 4×4 mesh over all four schedule variants, and
+   `<= 2 × (tile_grid − 1)` on a 2×2 mesh;
+6. **Power counts match the task counts**: `dsp_multiplies == 4 × executed`,
+   `bram_reads == bram_writes == 2 × executed`, `network_hops ==
+   network.hops`, `idle_tile_clocks == RunStats::idle`, and the three figures
+   are exactly the weighted sums of those counts;
+7. **The weights are the named ones** (1.0 / 0.5 / 0.2 / 0.1 / 0.05) and are
+   ordered as the model claims;
+8. **Determinism is unaffected**: two reports are equal, the §10 numbers
+   (`clocks == 713`, `latency_clocks == 715`, byte-identical spectra over all
+   schedule variants) are unchanged, and both views are pure functions of the
+   run.

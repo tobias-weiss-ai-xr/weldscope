@@ -9,7 +9,8 @@
 //! Everything printed here is counted inside a model of a tile mesh. It is
 //! not silicon, not synthesis and not a measurement. The shape is
 //! [`fpgasim::SimConfig`]: `--report` prints the default (2048 points,
-//! 4×4 mesh).
+//! 4×4 mesh), including its `network` (routed tile-network traffic, counted)
+//! and `power` (activity weighed into relative model units, never watts).
 
 use num_complex::Complex64;
 
@@ -66,6 +67,27 @@ fn main() {
     println!(
         "  dsp48      : {} ({} real multipliers per tile)",
         report.dsp, config.dsp_per_tile
+    );
+    let net = &report.network;
+    println!(
+        "  network    : {} hops over {} directed links, {} link conflicts, longest route {} hops, busy {} clocks (traffic model, not a NoC)",
+        net.hops,
+        net.link_load.len(),
+        net.conflicts,
+        net.max_hops,
+        net.network_clocks
+    );
+    let power = &report.power;
+    println!(
+        "  power      : {:.1} relative model units (dynamic {:.1}, static {:.1}) from {} DSP mults, {}+{} BRAM accesses, {} hops, {} idle tile-clocks (model weights, not watts)",
+        power.total_units,
+        power.dynamic_units,
+        power.static_units,
+        power.dsp_multiplies,
+        power.bram_reads,
+        power.bram_writes,
+        power.network_hops,
+        power.idle_tile_clocks
     );
     let area = fpgasim::area::estimate(&config);
     println!(
