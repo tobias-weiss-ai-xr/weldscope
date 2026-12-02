@@ -684,8 +684,10 @@ set of analogons:
 
 What is *not* in the model, stated plainly: arithmetic is `f64` (a real
 implementation would be fixed-point, so quantization error — §8.4 — is not
-measured here); network contention, BRAM ports, routing and clock gating are
-absent; and the clock is a parameter, not a timing result.
+measured here); **delay-line buffering is not modelled**, so the reported
+2.86 µs is a task-graph lower bound, not the ~N-clock latency of a streaming
+systolic FFT (§8.2); network contention, BRAM ports, routing and clock gating
+are absent; and the clock is a parameter, not a timing result.
 
 ### 10.2 Result at the two rate anchors
 
