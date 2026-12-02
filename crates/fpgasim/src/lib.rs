@@ -52,6 +52,15 @@
 //!   DSP48 and block-RAM counts plus LUT/FF fitted to published AMD FFT v9.1
 //!   synthesis rows, each with a ± uncertainty band (`docs/design-fpga-ai.md`
 //!   §12). **An estimate, not a synthesis result.**
+//! * [`network_stats`] is the tile-network view of a [`RunStats`]: every
+//!   remote input read is routed over the mesh's directed links along a
+//!   Manhattan shortest path, and the hops, the per-clock link conflicts, the
+//!   longest route and the per-link load are counted (`network`).
+//!   **A traffic model, not a NoC.**
+//! * [`power_estimate`] is the activity view of a [`RunStats`]: 4 DSP
+//!   multiplies, 2 BRAM reads and 2 BRAM writes per butterfly, plus the
+//!   network hops and the idle tile-clocks, weighed with named *relative*
+//!   weights into `*_units` (`power`). **Relative model units, never watts.**
 //!
 //! ## What is modelled
 //!
@@ -82,14 +91,32 @@
 //!   multiplies ⇒ [`DSP_PER_TILE`] = 4 DSP48 per tile, `dsp` = 64 for the
 //!   default mesh). Clocks are counted, never assumed:
 //!   `throughput = clock_hz / clocks`, `latency = latency_clocks / clock_hz`.
-//!
+//! * **Tile network.** [`network`] routes every remote input read (task input
+//!   tile ≠ executing tile) over the `tile_grid × tile_grid` mesh's directed
+//!   links along a Manhattan shortest path, one word per link per clock, and
+//!   counts hops, per-clock link conflicts, the longest route and the
+//!   per-link load. It is a *post-hoc* traffic count over the finished
+//!   schedule: it feeds nothing back into the timing.
+//! * **Power.** [`power`] turns the schedule's activity — 4 DSP multiplies,
+//!   2 BRAM reads and 2 BRAM writes per butterfly, the network hops and the
+//!   idle tile-clocks — into relative model units with named weights
+//!   (DSP 1.0, BRAM 0.5, hop 0.2, idle 0.1). **Not watts.**
+
 //! ## What is *not* modelled (kept honest)
-//!
+
 //! * Arithmetic is `f64`. A real implementation would be fixed-point; the
 //!   f64 model checks the *algorithm and the schedule*, not quantization.
-//! * Network contention, BRAM ports, routing and clock gating are not
-//!   simulated. Cross-tile reads are counted
-//!   ([`RunStats::remote_reads`]) but cost no extra clock beyond the butterfly.
+//! * Network contention is *counted*, not simulated: [`network`] reports how
+//!   often two words wanted the same link in the same clock, but it does not
+//!   serialise them and it changes no clock count. Cross-tile reads are
+//!   counted ([`RunStats::remote_reads`]) and routed
+//!   ([`RunStats::hops`](network::NetworkStats::hops)) but still cost no
+//!   extra clock beyond the butterfly; BRAM ports, clock gating and routing
+//!   congestion are not in the timing model at all.
+//! * Power is an *activity* model ([`power`]): five counts times five named
+//!   relative weights. The weights are not calibrated against any silicon, so
+//!   no figure in `power` is a watt, a joule or a measurement — only a
+//!   schedule-to-schedule comparison inside one mesh.
 //! * `clocks` is a steady-state amortised figure (a batch of A-scans run
 //!   back-to-back) and `latency_clocks` is measured on a single isolated
 //!   A-scan; neither is a measured hardware latency.
@@ -110,6 +137,20 @@ mod post;
 /// LUT/FF fitted to published AMD FFT v9.1 synthesis rows, with an
 /// uncertainty band. **An estimate, not a synthesis result.**
 pub mod area;
+
+/// Tile-network traffic model: every remote input read is routed over the
+/// mesh's directed links along a Manhattan shortest path, and the hops, the
+/// per-clock link conflicts and the per-link load are counted. **A traffic
+/// model, not a NoC.**
+pub mod network;
+
+/// Activity-based power model: the schedule's multiplies, block-RAM accesses,
+/// network hops and idle tile-clocks, weighed with named *relative* weights.
+/// **Relative model units, never watts.**
+pub mod power;
+
+pub use network::NetworkStats;
+pub use power::PowerEstimate;
 
 use std::collections::VecDeque;
 
@@ -510,6 +551,13 @@ pub struct SimReport {
     pub stolen: u64,
     /// Fraction of tile-clocks that retired a butterfly (baseline run).
     pub utilisation: f64,
+    /// Tile-network traffic of the baseline A-scan: hops, link conflicts,
+    /// longest route and per-link load ([`network::analyze`]). **Model counts,
+    /// not a NoC measurement.**
+    pub network: NetworkStats,
+    /// Activity-based power of the baseline A-scan, in relative model units
+    /// ([`power::estimate`]). **Never watts.**
+    pub power: PowerEstimate,
 }
 
 impl SimReport {
@@ -518,7 +566,8 @@ impl SimReport {
     /// The keys are the published ones (`butterflies`, `tiles`, `clocks`,
     /// `latency_clocks`, `dsp`, `deterministic`, `max_abs_error`,
     /// `schedule_variants`, `rates`, `stolen`) plus `n`, `clock_hz` and
-    /// `utilisation`, which a parameterised report has to carry.
+    /// `utilisation`, which a parameterised report has to carry, plus the two
+    /// model views `network` and `power`.
     pub fn to_json(&self) -> serde_json::Value {
         serde_json::json!({
             "n": self.n,
@@ -538,6 +587,8 @@ impl SimReport {
                 .iter()
                 .map(RateRow::to_json)
                 .collect::<Vec<serde_json::Value>>(),
+            "network": self.network.to_json(),
+            "power": self.power.to_json(),
         })
     }
 
@@ -1249,7 +1300,23 @@ pub fn simulate(config: &SimConfig) -> SimReport {
             .collect(),
         stolen: single.stolen,
         utilisation: single.utilization(),
+        network: network::analyze(&geom, &single),
+        power: power::estimate(&geom, &single),
     }
+}
+
+/// The tile-network traffic of one mesh run ([`network::analyze`] on the run's
+/// own geometry): hops, per-clock link conflicts, longest route, busy clocks
+/// and per-link load. **A traffic model, not a NoC measurement.**
+pub fn network_stats(stats: &RunStats) -> NetworkStats {
+    network::analyze(&stats.geom, stats)
+}
+
+/// The activity-based power estimate of one mesh run
+/// ([`power::estimate`] on the run's own geometry), in **relative model
+/// units — not watts**.
+pub fn power_estimate(stats: &RunStats) -> PowerEstimate {
+    power::estimate(&stats.geom, stats)
 }
 
 /// The `n/2` complex bins of one A-scan (1024 bins for the default 2048-point
@@ -1445,7 +1512,7 @@ mod tests {
         assert_eq!(a, b, "report is not reproducible");
         for key in ["butterflies", "tiles", "clocks", "latency_clocks", "dsp",
                     "deterministic", "max_abs_error", "schedule_variants", "rates",
-                    "stolen", "utilisation", "n", "clock_hz"] {
+                    "stolen", "utilisation", "n", "clock_hz", "network", "power"] {
             assert!(a.get(key).is_some(), "report missing {key}");
         }
         assert_eq!(a["butterflies"], BUTTERFLIES);
@@ -1547,6 +1614,98 @@ mod tests {
         // ... and the JSON row carries the rate_hz that was asked for.
         let json = r.to_json();
         assert_eq!(json["rates"][0]["rate_hz"], 500_000);
+    }
+
+    // ---- tile network and power ------------------------------------------
+
+    /// The report carries both model views, and they are the ones the
+    /// `network`/`power` modules compute for the *same* baseline A-scan.
+    #[test]
+    fn report_carries_the_network_and_power_views() {
+        let r = default_report();
+        let json = r.to_json();
+        let net = &json["network"];
+        let pwr = &json["power"];
+        for key in ["hops", "conflicts", "max_hops", "network_clocks", "link_load", "links"] {
+            assert!(net.get(key).is_some(), "network view missing {key}");
+        }
+        for key in ["dsp_multiplies", "bram_reads", "bram_writes", "network_hops",
+                    "idle_tile_clocks", "dynamic_units", "static_units", "total_units",
+                    "weights", "units"] {
+            assert!(pwr.get(key).is_some(), "power view missing {key}");
+        }
+        // Hops are counted on the 4x4 mesh, and the longest route is inside
+        // the mesh diameter.
+        assert!(net["hops"].as_u64().unwrap() > 0);
+        assert!(net["max_hops"].as_u64().unwrap() <= 6);
+        assert_eq!(net["links"].as_u64().unwrap(), 48);
+        assert_eq!(net["link_load"].as_array().unwrap().len(), 48);
+        // Power counts are the task counts of one A-scan.
+        assert_eq!(pwr["dsp_multiplies"].as_u64().unwrap(), 4 * BUTTERFLIES as u64);
+        assert_eq!(pwr["bram_reads"].as_u64().unwrap(), 2 * BUTTERFLIES as u64);
+        assert_eq!(pwr["bram_writes"].as_u64().unwrap(), 2 * BUTTERFLIES as u64);
+        assert_eq!(pwr["network_hops"].as_u64().unwrap(), net["hops"].as_u64().unwrap());
+        assert!(pwr["total_units"].as_f64().unwrap() > 0.0);
+        // ... and both views say what they are.
+        assert!(net["units"].as_str().unwrap().contains("not silicon"));
+        assert!(pwr["units"].as_str().unwrap().contains("not watts"));
+    }
+
+    /// The public wrappers take a `RunStats` and use its own geometry, so a
+    /// caller of `run_mesh` needs no `SimConfig` to get the two views.
+    #[test]
+    fn network_and_power_wrappers_read_the_run_geometry() {
+        let config = SimConfig::default();
+        let s = samples();
+        let run = run_mesh(&config, std::slice::from_ref(&s), BASELINE_VARIANT);
+        let net = network_stats(&run);
+        let pwr = power_estimate(&run);
+        assert_eq!(net, network::analyze(&config.geometry(), &run));
+        assert_eq!(pwr, power::estimate(&config.geometry(), &run));
+        assert_eq!(net.link_load.len(), network::link_count(&run.geom));
+        assert_eq!(net.hops, pwr.network_hops);
+        assert_eq!(pwr.idle_tile_clocks, run.idle);
+        assert_eq!(pwr.dsp_multiplies, 4 * run.executed as u64);
+        // A non-default mesh goes through the same wrappers unchanged.
+        let small = SimConfig { n: 1024, tiles: 8, ..Default::default() };
+        let s2 = small.samples();
+        let run2 = run_mesh(&small, std::slice::from_ref(&s2), BASELINE_VARIANT);
+        assert_eq!(network_stats(&run2), network::analyze(&run2.geom, &run2));
+        assert!(network_stats(&run2).hops > 0);
+        assert_eq!(power_estimate(&run2).dsp_multiplies, 4 * run2.executed as u64);
+    }
+
+    /// Adding the two views changed no number that was already published: the
+    /// clocks, the golden agreement and the schedule-independence are the same,
+    /// and the two views are themselves reproducible.
+    #[test]
+    fn network_and_power_do_not_disturb_determinism() {
+        let a = default_report();
+        let b = default_report();
+        assert_eq!(a, b, "the report is no longer reproducible");
+        assert_eq!(a.clocks, 713);
+        assert_eq!(a.latency_clocks, 715);
+        assert!(a.deterministic, "schedule variants disagree");
+        assert!(a.max_abs_error <= MAX_ABS_ERROR);
+        assert_eq!(a.network, b.network);
+        assert_eq!(a.power, b.power);
+        // The views are a function of the run only: recompute them from a
+        // fresh baseline run and they agree with the report's copies.
+        let config = SimConfig::default();
+        let s = samples();
+        let run = run_mesh(&config, std::slice::from_ref(&s), BASELINE_VARIANT);
+        assert_eq!(a.network, network::analyze(&config.geometry(), &run));
+        assert_eq!(a.power, power::estimate(&config.geometry(), &run));
+        // Schedule variants all stay inside the mesh diameter, and none of
+        // them can change the answer.
+        for v in 0..SCHEDULE_VARIANTS {
+            let run = run_mesh(&config, std::slice::from_ref(&s), v);
+            let net = network_stats(&run);
+            assert!(net.max_hops <= network::MAX_HOPS_4X4, "variant {v}");
+            assert!(net.hops >= run.remote_reads, "variant {v}");
+            assert!(power_estimate(&run).total_units > 0.0);
+            assert!(bit_identical(&run.bins[0], &run_mesh(&config, std::slice::from_ref(&s), 0).bins[0]));
+        }
     }
 
     // ---- task graph -------------------------------------------------------
