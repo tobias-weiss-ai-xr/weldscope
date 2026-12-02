@@ -38,6 +38,12 @@
 //! * [`simulate`] runs the whole contract (graph, clocks, golden agreement,
 //!   confluence over the schedule variants) and returns a [`SimReport`].
 //! * [`simulate_spectrum`] returns the `n/2` complex bins of one A-scan.
+//! * [`depth_profile`] is the post-processing adapter: spectrum → depth
+//!   profile ([`DepthProfile`], 1024 bins by default) plus the dominant peak,
+//!   which is what downstream feature/ai/control code consumes. **The profile
+//!   is a model output, not silicon**: it is computed from the simulated
+//!   spectrum with the corpus-validated intensity + percentile rule of
+//!   `docs/design-fpga-ai.md` §11.
 //! * [`run_mesh`] is the mesh itself: any batch of frames, any schedule seed,
 //!   with the full [`RunStats`] schedule record.
 //! * [`report`] / [`report_string`] are the JSON view of
@@ -90,10 +96,17 @@
 
 #![forbid(unsafe_code)]
 
+mod post;
+
 use std::collections::VecDeque;
 
 use num_complex::Complex64;
 use realfft::{RealFftPlanner, RealToComplex};
+
+pub use post::{
+    depth_profile, intensities, percentile, DepthProfile, DEFAULT_BINS as DEPTH_BINS, LOG_FLOOR,
+    MIN_BINS, NOISE_PERCENTILE, PEAK_MIN_RATIO,
+};
 
 // ---------------------------------------------------------------------------
 // Contract constants (the published defaults, and nothing more)
