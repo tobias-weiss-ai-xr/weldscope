@@ -570,3 +570,47 @@ only executable ground truth in this repo is the Rust/WASM pipeline; Phase 2
 must turn the ledger into measured cycle/area figures before the surrogate
 can be trusted. Until then, §8 is a specification for the AI loop, not a
 result of it.
+
+---
+
+## 9. What the oct-research corpus establishes — and what it does not
+
+The sibling repo [`oct-research`](https://github.com/tobias-weiss-ai-xr/oct-research)
+holds the machine-readable bibliography (`papers.yaml`, 60 entries,
+categories method / application / evaluation / survey) that `docs/literature.md`
+samples. Searching that corpus for `fpga`, `gpu`, `asic`, `hardware`,
+`accelerat` returns **no dedicated hardware-acceleration paper**. So the FPGA
+idea here is an engineering inference from the rates and algorithms the corpus
+reports, not a claim the corpus supports.
+
+What the corpus *does* fix:
+
+| Anchor | Value | Source in oct-research (`papers.yaml`) |
+|---|---|---|
+| Inline coherent imaging line rate | **312 kHz**, µs-duration capture, adaptive kW-class keyhole control | Webster et al. 2014, *Optics Letters*, doi:10.1364/ol.39.006217 |
+| ICI validated against synchrotron X-ray | **280 kHz** ICI vs 140 kHz radiography; **>80% within ±14 µm** | Fleming et al. 2023, *Additive Manufacturing*, doi:10.1016/j.addma.2023.103798 |
+| Closed-loop penetration control | CLIP monitoring requires real-time analytics + adaptive control architecture; **the loop deadline is not stated** | 2020, *J. Laser Appl.*, doi:10.2351/7.0000086 |
+| Real-time quality prediction | OCT depth signal + machine learning correlates with seam surface quality | 2020, *J. Laser Appl.*, doi:10.2351/7.0000077 |
+| Scanning-OCT depth algorithms | seven pipelines compared; **intensity accumulation** most accurate for a measurement line | 2022, *Micromachines*, doi:10.3390/mi13122243 |
+| Efficient depth extraction | DBSCAN noise removal + percentile filter; **<5%** mean error vs metallography | 2023, *Sensors*, doi:10.3390/s23115223 |
+| Lower-rate sensor fusion | OCT + photodiodes at **40 kHz**, 87% classification | 2023, *J. Laser Appl.*, doi:10.2351/7.0000803 |
+| Hidden T-joint seam tracking | OCT can predict misalignment before the beam misses the web | 2023, *J. Laser Appl.*, doi:10.2351/7.0001157 |
+
+Consequences for this design, stated honestly:
+
+1. **The rate envelope is sourced; the hardware is not.** 312 kHz (3.2 µs
+   interval) and 250 kHz (4 µs) are the corpus's real-time anchors. Every
+   FPGA timing/resource figure remains our derivation (§8), not a corpus claim.
+2. **Accuracy is externally bounded.** ±14 µm against radiography (>80%)
+   is the only published ICI accuracy bound in this corpus; it is a target for
+   the golden/corpus gate, not a guarantee of our simulation.
+3. **The control deadline stays open.** Paper 51 names closed-loop CLIP
+   monitoring but does not state the required latency — which is why §4.2
+   keeps `L` as a parameter and §8.2 refuses to assume a 4 µs latency.
+4. **Algorithms matter as much as silicon.** Intensity accumulation and
+   DBSCAN+percentile (§8.4's peak-region fidelity) are corpus-validated
+   extraction methods; the FPGA's prune/quantize actions must preserve the
+   chosen extractor's result, not just a pretty curve.
+5. **The feasibility simulation should test both anchors.** A 250 kHz
+   report is the preset; 312 kHz (3.2 µs) is the corpus's high-rate case and
+   is included as a second configuration in §10's simulation.
