@@ -64,6 +64,7 @@ web/             # GitHub Pages: Three.js demo + docs pages
 docs/wire-format.md
 docs/literature.md
 docs/seam-report.md
+docs/design-fpga-ai.md # design study: FPGA for the optics + AI-driven optimization
 ```
 
 `config/presets/*.json` holds the two sensor presets
