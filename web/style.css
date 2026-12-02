@@ -53,3 +53,13 @@ table.defects th, table.defects td { padding: .25rem .5rem;
 #report pre { margin: .5rem 0 0; padding: .5rem; background: var(--bg);
               border: 1px solid #22283a; border-radius: 6px; overflow-x: auto;
               font-size: .75rem; color: #9fb2cc; }
+
+/* defect legend under the trace */
+.legend { margin-top: 0.5rem; font-size: 0.8rem; color: #9fb2cc;
+          display: flex; gap: 1rem; flex-wrap: wrap; }
+.legend .sw { display: inline-block; width: 10px; height: 10px;
+              border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.legend .spatter { background: #ef4444; }
+.legend .incomplete { background: #f59e0b; }
+.legend .humping { background: #facc15; }
+.legend .pore { background: #a855f7; }

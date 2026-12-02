@@ -48,6 +48,12 @@
     <div class="card">
       <h2>Keyhole depth trace <span id="trace-caption" class="caption"></span></h2>
       <canvas id="trace" data-y-axis="bins" data-x-axis="frames"></canvas>
+      <div class="legend" id="legend">
+        <span class="sw spatter"></span>spatter
+        <span class="sw incomplete"></span>incomplete
+        <span class="sw humping"></span>humping
+        <span class="sw pore"></span>pore
+      </div>
     </div>
   </section>
   <section id="viz3d">
@@ -62,6 +68,7 @@
     <label>Frame
       <input id="frame" type="range" min="0" max="255" value="0" step="1">
     </label>
+    <span id="readout" class="hint"></span>
     <span id="status">loading wasm…</span>
   </section>
 

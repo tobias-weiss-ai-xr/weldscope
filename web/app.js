@@ -36,6 +36,32 @@ const CUSTOM_LABEL = "custom";
 const CUSTOM_SEED = 7;
 let run = 0; // play-run counter; each click reseeds for a fresh run
 
+// defect kinds -> band colours on the trace (legend in web/index.html)
+const DEFECT_COLORS = {
+  spatter: "#ef4444", incomplete: "#f59e0b", humping: "#facc15",
+  pore: "#a855f7", unknown: "#94a3b8",
+};
+
+// Defect windows of the ACTIVE recipe as [startFrame, endFrame, kind],
+// time-scaled onto the n-frame demo run. Frames = seconds * ascan_rate_hz;
+// without a physics block the legacy 80 kHz base rate holds.
+function defectBands() {
+  let recipe = {};
+  try { recipe = JSON.parse(state.recipeJson || "{}"); } catch (err) { recipe = {}; }
+  const rate = state.physics ? state.physics.ascan_rate_hz : 80000;
+  const list = Array.isArray(recipe.defects) ? recipe.defects : [];
+  return list.map((d) => ({
+    start: Number(d[0]) * rate,
+    end: Number(d[1]) * rate,
+    kind: String(d[2]).toLowerCase(),
+  })).filter((d) => isFinite(d.start) && isFinite(d.end));
+}
+
+function defectKindAt(frame) {
+  for (const d of defectBands()) if (frame >= d.start && frame < d.end) return d.kind;
+  return null;
+}
+
 // DEPTH_BINS is derived from the wasm buffer at init (SdOct depth_bins =
 // SPEC_BINS/2 = 1024 today; deriving keeps the two in lockstep).
 let DEPTH_BINS = 2048;
@@ -172,9 +198,36 @@ function reseededRecipe(recipeJson) {
   return JSON.stringify(recipe);
 }
 
+function fillDefectBands(ctx, xOf, y, h, w) {
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  for (const d of defectBands()) {
+    const x0 = xOf(d.start), x1 = xOf(d.end);
+    if (x1 <= x0) continue;
+    ctx.fillStyle = DEFECT_COLORS[d.kind] || DEFECT_COLORS.unknown;
+    ctx.fillRect(x0, y, Math.min(x1, w) - x0, h);
+  }
+  ctx.restore();
+}
+
+function drawFrameMarker(ctx, x, y, h) {
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x - 0.5, y, 1, h);
+}
+
+function updateReadout() {
+  const el = document.getElementById("readout");
+  if (!el) return;
+  const rate = state.physics ? state.physics.ascan_rate_hz : 80000;
+  const ms = (state.frame / rate) * 1000;
+  el.textContent = `frame ${state.frame} · ${ms.toFixed(2)} ms · ` +
+    (defectKindAt(state.frame) || "ok");
+}
+
 function drawAll() {
   drawTrace();
   drawAscan();
+  updateReadout();
 }
 
 function drawAscan() {
@@ -220,6 +273,7 @@ function drawTrace() {
     // no physics block: bins over frames, exactly as before
     c.dataset.yAxis = "bins";
     c.dataset.xAxis = "frames";
+    fillDefectBands(ctx, (f) => (f / state.n) * w, 0, h, w);
     ctx.beginPath();
     for (let i = 0; i < state.n; i++) {
       if (peaks[i] < 0) continue;
@@ -229,6 +283,7 @@ function drawTrace() {
     }
     ctx.strokeStyle = "#4ade80";
     ctx.stroke();
+    drawFrameMarker(ctx, (state.frame / state.n) * w, 0, h);
     return;
   }
 
@@ -278,6 +333,7 @@ function drawTrace() {
   ctx.beginPath();
   ctx.rect(mL, mT, pw, ph);
   ctx.clip();
+  fillDefectBands(ctx, (f) => X(f), mT, ph, mL + pw);
   ctx.beginPath();
   let started = false;
   for (let i = 0; i < state.n; i++) {
@@ -290,6 +346,7 @@ function drawTrace() {
   ctx.lineWidth = dp;
   ctx.stroke();
   ctx.restore();
+  drawFrameMarker(ctx, X(state.frame), mT, ph);
 }
 
 // ---- the per-seam quality record -----------------------------------------
@@ -499,7 +556,7 @@ document.getElementById("download-report").addEventListener("click", () => {
 
 document.getElementById("frame").addEventListener("input", (e) => {
   state.frame = parseInt(e.target.value, 10);
-  drawAscan();
+  drawAll();
 });
 
 await init();

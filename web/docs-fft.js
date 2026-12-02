@@ -1,15 +1,20 @@
-let wasm = null, state = { frame: 0, window: true, pad: true };
-const SIM_JSON = JSON.stringify({ seed: 1, noise_amp: 2.0, dc_level: 40.0,
-  peak_amp: 120.0, peak_width_bins: 4.0, depth0_bins: 300.0,
-  osc_amp_bins: 0.0, osc_hz: 0.0, defects: [] });
-const SPEC_BINS = 2048, DEPTH_BINS = 2048;
+let wasm = null, state = { window: true, depth: 300.0, amp: 60 };
+
+// Interactive recipe: `amp` scales the A-scan peak, `depth` walks the
+// keyhole position — both are what a changing weld does.
+function simJson() {
+  return JSON.stringify({ seed: 1, noise_amp: 2.0, dc_level: 40.0,
+    peak_amp: state.amp * 1.2, peak_width_bins: 4.0,
+    depth0_bins: state.depth, osc_amp_bins: 0.0, osc_hz: 0.0, defects: [] });
+}
+const SPEC_BINS = 2048;
 
 const canvas = document.getElementById("demo");
 const ctx = canvas.getContext("2d");
 
 function drawSpectrumRow() {
-  const spec = new Float32Array(wasm.generate_spectra(SIM_JSON, 1));
-  // plot raw + windowed + padded versions
+  const spec = new Float32Array(wasm.generate_spectra(simJson(), 1));
+  // plot raw + windowed + processed versions
   ctx.fillStyle = "#0e1116";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   const mid = canvas.height / 2;
@@ -21,11 +26,11 @@ function drawSpectrumRow() {
     plot(ctx, w, "#e879f9", mid, 0.45);
   }
   const profile = new Float32Array(wasm.process_spectrum(spec));
-  // without zero-padding the FFT runs on 2048 points: coarser depth sampling
-  const shown = state.pad ? profile : profile.subarray(0, SPEC_BINS);
-  plot(ctx, shown, "#4ade80", mid + mid * 0.9, 0.9);
+  plot(ctx, profile, "#4ade80", mid + mid * 0.9, 0.9);
   ctx.fillStyle = "#9fb2cc";
-  ctx.fillText("blue: spectrum · magenta: windowed · green: A-scan (|FFT|², log)", 10, 16);
+  ctx.fillText("blue: spectrum · magenta: windowed · green: A-scan (|FFT|², log) · " +
+    `step ${state.depth} bins`,
+    10, 16);
 }
 
 function plot(ctx, arr, color, yBase, scale) {
@@ -40,15 +45,15 @@ function plot(ctx, arr, color, yBase, scale) {
 }
 
 document.getElementById("d_play").onclick = () => {
-  state.frame += 40;
+  state.depth = state.depth >= 880 ? 80 : state.depth + 40; // walk the keyhole
+  drawSpectrumRow();
+};
+document.getElementById("d_amp").oninput = (e) => {
+  state.amp = Number(e.target.value);
   drawSpectrumRow();
 };
 document.getElementById("d_window").onclick = () => {
   state.window = !state.window;
-  drawSpectrumRow();
-};
-document.getElementById("d_pad").onclick = () => {
-  state.pad = !state.pad;
   drawSpectrumRow();
 };
 document.getElementById("d_status").textContent = "loading…";

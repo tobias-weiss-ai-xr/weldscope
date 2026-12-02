@@ -3,14 +3,17 @@ const fs = require('fs');
 
 // In-page canvas pixel summary: hash over all pixels + count of non-blank
 // pixels (clearRect leaves all-zero RGBA, so nonzero > 0 proves drawing).
+// NOTE: the hash packs all four channels - OR-ing them (r|g|b|a) would
+// collapse every opaque pixel to 255 and miss colour changes on filled
+// canvases (the docs-fft page paints an opaque background).
 const pixels = (page) => (sel) =>
   page.evaluate((s) => {
     const c = document.querySelector(s);
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let hash = 0, nonzero = 0;
     for (let i = 0; i < d.length; i += 4) {
-      const p = d[i] | d[i + 1] | d[i + 2] | d[i + 3];
-      if (p) nonzero++;
+      const p = (d[i] | (d[i + 1] << 8) | (d[i + 2] << 16) | (d[i + 3] << 24)) >>> 0;
+      if (d[i + 3]) nonzero++;
       hash = (Math.imul(hash, 31) + p) | 0;
     }
     return { hash: hash >>> 0, nonzero };
@@ -91,6 +94,71 @@ test('demo: wasm boot, canvases, controls, clean console', async ({ page }) => {
   expect(pageErrors, 'uncaught page errors').toEqual([]);
   const realErrors = consoleErrors.filter((m) => !m.includes('computeBoundingSphere'));
   expect(realErrors, 'unexpected console errors').toEqual([]);
+});
+
+test('demo: defect windows on the trace, frame marker, readout', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('./');
+  await expect(page.locator('#status'))
+    .toContainText('WASM fft computed 256 ascans', { timeout: 15000 });
+
+  // legend is visible and names all four defect kinds
+  await expect(page.locator('#legend')).toBeVisible();
+  for (const kind of ['spatter', 'incomplete', 'humping', 'pore']) {
+    await expect(page.locator('#legend')).toContainText(kind);
+  }
+
+  // readout starts at frame 0, outside any defect window (custom recipe:
+  // spatter 0.0004-0.0009 s, incomplete 0.0014-0.0022 s, humping 0.0024-
+  // 0.0031 s on the 80 kHz base -> frames ~32-72, 112-176, 192-248)
+  await expect(page.locator('#readout')).toContainText('frame 0');
+  await expect(page.locator('#readout')).toContainText(/· ok$/);
+
+  const setFrame = (f) => page.evaluate((v) => {
+    const el = document.querySelector('#frame');
+    el.value = String(v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, f);
+
+  // count pixels within `tol` of an RGB triple
+  const near = (rgb, tol) => (sel) =>
+    page.evaluate(({ sel, rgb, tol }) => {
+      const c = document.querySelector(sel);
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.abs(d[i] - rgb[0]) <= tol && Math.abs(d[i + 1] - rgb[1]) <= tol &&
+            Math.abs(d[i + 2] - rgb[2]) <= tol) n++;
+      }
+      return n;
+    }, { sel, rgb, tol });
+
+  // Bands fill at globalAlpha 0.22 over a TRANSPARENT canvas (clearRect),
+  // so getImageData reports the solid source colours with alpha < 1 — match
+  // the pure hex values. tol 8 keeps red/orange/yellow mutually distinct on
+  // the green channel.
+  const band = (r, g, b) => [r, g, b];
+
+  await setFrame(60); // inside spatter
+  await expect(page.locator('#readout')).toContainText(/spatter$/);
+  expect(await near([239, 68, 68], 8)('#trace'), 'spatter band drawn').toBeGreaterThan(0);
+  expect(await near([255, 255, 255], 8)('#trace'), 'frame marker visible at 60').toBeGreaterThan(20);
+
+  await setFrame(150); // inside incomplete
+  await expect(page.locator('#readout')).toContainText(/incomplete$/);
+  expect(await near([245, 158, 11], 8)('#trace'), 'incomplete band drawn').toBeGreaterThan(0);
+
+  await setFrame(220); // inside humping
+  await expect(page.locator('#readout')).toContainText(/humping$/);
+  expect(await near([250, 204, 21], 8)('#trace'), 'humping band drawn').toBeGreaterThan(0);
+
+  // the marker moves with the slider (trace redraws, not just the A-scan)
+  await setFrame(10);
+  await expect(page.locator('#readout')).toContainText(/· ok$/);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
 
 test('demo: presets/scenarios, physical units and the seam record', async ({ page }) => {
