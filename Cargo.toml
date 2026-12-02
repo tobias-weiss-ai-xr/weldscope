@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "crates/io", "crates/sim", "crates/core", "crates/features",
     "crates/ai", "crates/weldscope", "crates/webcore",
-    "crates/detect", "crates/report",
+    "crates/detect", "crates/report", "crates/fpgasim",
 ]
 
 [workspace.package]
