@@ -643,3 +643,152 @@ source of truth) is the anti-hallucination device. In this repo we adopt it
 This keeps the Lean layer lean: it answers exactly the question an AI rewrite
 search needs ("does fusing/reordering preserve confluence?") and refuses the
 questions that need measurement (§8.3).
+---
+
+## 10. Mesh simulation result (not silicon)
+
+> **This section is a model simulation, not silicon and not a synthesis
+> result.** Nothing was synthesized, placed, routed, simulated at RTL or
+> measured on hardware: no FPGA tool exists in this repository (§8.3). Every
+> number below is *counted inside a Rust program* (`crates/fpgasim`) that
+> models a 4×4 tile mesh as an architectural cartoon. The model's value is
+> that it is deterministic, contract-checked and reproducible — run
+> `cargo run -p fpgasim -- --report` and you get the same JSON numbers — not
+> that it predicts what a real FPGA would do.
+
+### 10.1 What was simulated
+
+The 2048-point R2C FFT that `crates/core` runs on every A-scan (`SPEC_BINS =
+PAD_LEN = 2048`, `depth_bins = 1024`), executed as an **interaction-net-style
+task graph on a 16-tile mesh**, i.e. the Frostbite machinery that §7 reads as a
+set of analogons:
+
+- **Task graph:** 11 radix-2 stages × 1024 butterflies = **11 264** butterfly
+  tasks (the §8.1 ledger). Each task names its two producers explicitly
+  (the butterflies — or raw samples — that last wrote its two input
+  elements), so a task can only issue when both inputs are ready. The graph,
+  not a schedule, is what bounds the parallelism.
+- **Tile mesh:** 16 tiles in a 4×4 grid, each with 128 words of local sample
+  memory and its **own** work queue ([`VecDeque`]). There is no central
+  scheduler object in the code: the simulator only advances the clock, and
+  every tile decides for itself — run my own ready task, else steal from a
+  neighbour with spare capacity, else park.
+- **Spatial pipelining:** nothing serialises stages. A butterfly of stage 9
+  runs as soon as *its* two parents are done, while other tiles are still
+  draining stage 7. In the baseline run, stages 7-10 overlap for 267 clocks
+  (448 → 714), and up to **4 different stages retire in the same clock**.
+- **Cost model:** one butterfly per tile per clock (a butterfly is one complex
+  multiply = 4 real multipliers ⇒ **4 DSP48 per tile, 64 DSP48 total**) at a
+  modelled **250 MHz** clock. Cross-tile reads are counted but charged no
+  extra clock.
+
+What is *not* in the model, stated plainly: arithmetic is `f64` (a real
+implementation would be fixed-point, so quantization error — §8.4 — is not
+measured here); network contention, BRAM ports, routing and clock gating are
+absent; and the clock is a parameter, not a timing result.
+
+### 10.2 Result at the two rate anchors
+
+Baseline placement (`fpgasim::BASELINE_VARIANT`), 250 MHz, 16 tiles × 4 DSP48:
+
+| Quantity | Value | Derivation |
+|---|---|---|
+| Butterflies per A-scan | 11 264 | 11 stages × 1024, §8.1 |
+| DSP48 estimate | 64 | 16 tiles × 4 real multipliers |
+| `clocks_to_complete` (steady state) | **713 clocks / A-scan** | 8 A-scans back-to-back: 5 702 clocks / 8 |
+| `latency_clocks` (one isolated A-scan) | **715 clocks = 2.86 µs** | counted from first sample to last bin |
+| Mesh utilisation | 98.5 % | 11 264 / (715 × 16) |
+| Work stealing | 847 steals | 7.5 % of the butterflies changed hands |
+| Idle tile-clocks | 176 (= 11 clocks × 16 tiles) | the whole of the lost parallelism |
+| Cross-tile reads | 4 897 of 22 528 inputs (21.7 %) | the four cross-tile stages (7-10) |
+| Golden agreement | **max abs error 1.5e-13** | vs `realfft` R2C on the same samples (bound 1e-4) |
+| Confluence | byte-identical over 4 schedules | different placements and steal orders |
+
+Against the two rate anchors of §1 and §9:
+
+| Anchor | Frame budget | Mesh throughput | Mesh latency | Verdict |
+|---|---|---|---|---|
+| **250 kHz preset** (`config/presets/coaxial-oct-250khz.json`, 4.0 µs/frame) | 4.0 µs | 350 631 A-scans/s | 2.86 µs | **met** (1.40× margin) |
+| **312 kHz ICI** (Webster et al. 2014, doi:10.1364/ol.39.006217, 3.2 µs/frame) | 3.2 µs | 350 631 A-scans/s | 2.86 µs | **met** (1.12× margin) |
+
+So *inside this model* a 16-tile mesh with local queues and neighbour stealing
+does close the OCT rate envelope at 64 DSP48 — roughly 7 % of the 900-DSP48
+class part the gate allows, and consistent with §8.2's `p ≈ 12` estimate
+(here p = 16, i.e. 11264 / 16 = 704 clocks is the hard floor, and the measured
+715 clocks sits 1.6 % above it).
+
+### 10.3 The finding that matters: placement, not the scheduler
+
+The same FFT was run under four different "tile assignment seeds" — where a
+butterfly of a cross-tile stage is homed is the only placement freedom the
+model has. **All four produce byte-identical output** (the confluence property
+of §3.3, checked bit-for-bit rather than to a tolerance), but their timing is
+not alike at all:
+
+| Placement | Clocks / A-scan | Latency @250 MHz | Throughput | 250 kHz | 312 kHz | Util. |
+|---|---|---|---|---|---|---|
+| blocked alternation (baseline) | 715 | 2.86 µs | 350 631 /s | met | met | 98.5 % |
+| data-local ("compute where the data is") | 851 | 3.40 µs | 293 772 /s | met | **missed** | 82.7 % |
+| data-local, upper output | 848 | 3.39 µs | 294 811 /s | met | **missed** | 83.0 % |
+| scattered (hash) | 1017 | 4.07 µs | 245 821 /s | **missed** | **missed** | 69.2 % |
+
+Read as an engineering result: **work stealing recovers most of a bad
+placement but not all of it.** With a purely data-local placement the late
+stages pile onto the tiles that own the low half of the array (per-tile loads
+511…851 butterflies instead of 688…715); stealing pulls the imbalance back
+from a potential 960-clock tail to 851 clocks — enough for the 250 kHz preset
+but **not** for the 312 kHz ICI anchor. The scattered placement shows real
+pipelining across all eleven stages and still loses, because every input
+crosses the mesh. The levers are exactly the two Frostbite knobs of §7.2
+(breadth = tiles, depth = pipeline) plus one the Frostbite report does not
+have: **where the tasks live**.
+
+This is also the honest limit of the claim: the model says a balanced
+placement on 16 tiles meets 312 kHz *at 250 MHz with one butterfly per tile
+per clock*. It does not say a real device achieves that clock, that a real
+network is free, or that 64 DSP48 is the synthesized count — those remain
+§8.6's "not yet knowable" until there is RTL to calibrate against.
+
+### 10.4 How to reproduce, and what the gate checks
+
+```sh
+cargo test -p fpgasim                                   # 11 tests
+cargo run -p fpgasim -- --report                        # one JSON object, last line
+python scripts/gates/gate_t9_fpga_sim.py                 # GATE PASS
+```
+
+The report has exactly the keys `butterflies, tiles, stolen, clocks,
+latency_clocks, dsp, deterministic, max_abs_error, schedule_variants, rates`,
+where `rates` carries one row per anchor (`rate_hz`, `latency_us`,
+`throughput_ascans_per_s`). The tests assert, independently of the report:
+
+1. the graph has 11 264 butterflies on 11 stages × 16 tiles (§8.1 shape);
+2. the mesh agrees with `realfft`'s R2C golden to ≤ 1e-4 (measured 1.5e-13);
+3. **no butterfly ever runs before both of its inputs are ready**, no tile
+   retires two butterflies in one clock, and no steal leaves the 4×4
+   neighbourhood;
+4. the same FFT is **byte-identical** across the schedule variants, and the
+   variants really do produce different schedules (different steal counts);
+5. spatial pipelining is real: ≥ 3 different stages retire in one clock,
+   steals and cross-tile reads both happen, utilisation > 80 %;
+6. throughput ≥ rate and latency ≤ frame at **both** 250 kHz and 312 kHz,
+   DSP48 ≤ 900, and `clocks` never below the 704-clock resource floor.
+
+### 10.5 What this does and does not change in the roadmap
+
+- **Changes nothing about §7.1's negative constraint for the product.** The
+  mesh is a *simulation vehicle* for the FFT kernel; the WeldScope pipeline
+  stays streaming, single-consumer Rust with no runtime scheduler. §7.1's
+  argument — that a fixed streaming kernel should not pay the 26 % network +
+  scheduler tax — is *confirmed* by the table above: the best placement is the
+  one that keeps 78 % of the butterfly inputs inside their own tile.
+- **Gives Phase 2 a concrete contract.** Phase 2's cycle-accurate model can
+  inherit the task graph, the golden comparison and the dependency /
+  serialisation assertions as-is, and replace the `f64` arithmetic with fixed
+  point under §8.4's gates.
+- **Does not license a hardware claim.** 312 kHz is Webster et al. 2014's line
+  rate (doi:10.1364/ol.39.006217) and 250 kHz is the preset; the ±14 µm
+  accuracy bound of Fleming et al. 2023 (doi:10.1016/j.addma.2023.103798) is a
+  property of their ICI validation against synchrotron X-ray, not of this
+  simulation. The mesh inherits the *rate* envelope from the corpus and
+  nothing else.
