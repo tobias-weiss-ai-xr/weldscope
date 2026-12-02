@@ -668,6 +668,24 @@ A-lines**, not the camera alone. A 280 kHz ICI is demonstrated; 1 MHz is
 ophthalmic-lab scale and not welding-proven. So the simulation's 312 kHz is a
 nominal-rate design point; the control loop should treat the effective rate as
 lower and tolerate dark measurements.
+### 9.3 Which parameters are online, and which are not
+
+The component primitives are sourceable; the design's area/timing is not.
+
+| Parameter | Grounded value | Online source |
+|---|---|---|
+| DSP48E1 multiplier/accumulator | 25 x 18 two's-complement multiplier, 48-bit accumulator, 3-stage pipeline for full-speed multiply | AMD UG479 (7 Series DSP48E1 Slice User Guide) |
+| DSP48E1 clock | up to 550 MHz on 7-series parts | AMD DS197 / DS180 |
+| Block RAM | 36 Kb dual-port, usable as two independent 18 Kb blocks; synchronous read/write | AMD DS180 and 7 Series Memory Resources UG |
+| Line-scan camera | 250 kHz = 4 us interval; 2 us exposure, 1.3-2 us readout; up to 312,000 lines/s (Basler Sprint) | Kocaoglu et al. 2014, doi:10.1364/BOE.5.004186; Povazay et al. 2008, doi:10.1117/12.817399 |
+| Multiplexed spectrometer | four 250 kHz cameras + <50 ns optical switch => 1 MHz; space-time-division multiplexing => 1 MHz | Kocaoglu 2014; Seong et al. 2021, doi:10.1109/tim.2021.3073701 |
+| Light source / axial resolution | Superlum BLM2D 864 +/- 37 nm; 6 um axial PSF | Fleming et al. 2023, doi:10.1016/j.addma.2023.103798 |
+| ICI rates | 312 kHz (Webster 2014); 280 kHz nominal, 81 kHz effective (Fleming 2023) | doi:10.1364/ol.39.006217; doi:10.1016/j.addma.2023.103798 |
+| ADC bandwidth | 2048 pixels x 250 kHz = 512 M samples/s (derived; the line camera, not a single ADC, is the component) | derived from the line-camera rate |
+| Area, timing, power | not available for this design without synthesis | no source; must be simulated or measured |
+
+So yes: **datasheet primitives and literature rates are online**. What is not online is our design's placed-and-routed area, timing, power and actual SNR; those remain model estimates.
+
 
 ---
 
