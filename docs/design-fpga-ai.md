@@ -686,6 +686,12 @@ The component primitives are sourceable; the design's area/timing is not.
 
 So yes: **datasheet primitives and literature rates are online**. What is not online is our design's placed-and-routed area, timing, power and actual SNR; those remain model estimates.
 
+§12 narrows exactly one of those four: the FFT kernel's DSP/BRAM/LUT/FF now
+has a **calibrated estimate** fitted to published out-of-context synthesis
+rows of a vendor FFT core, with an uncertainty band. That is an estimate of a
+*different* design, scaled by our multiplier count — not a synthesis of this
+design, and it says nothing about timing or power.
+
 
 ---
 
@@ -931,3 +937,142 @@ log-magnitude and CoM peak engines of §2 (§8.1: 1024 `log2` + ~1000 peak/CoM
 ops per A-scan), and a fixed-point implementation of them must pass §8.4's
 peak-region fidelity gate against this `f64` reference — the adapter is the
 oracle for that gate, not a claim about the gate's outcome.
+
+---
+
+## 12. Area model calibrated to published FFT synthesis (an estimate, not a synthesis)
+
+> **This section is an area *estimate*.** Nothing in it was synthesized,
+> placed or routed by us: the two rows it is fitted against are AMD's
+> published out-of-context synthesis of their own FFT IP, and our numbers are
+> that data scaled by our mesh's multiplier count. The value of the model is
+> that it is *grounded* (no invented LUT counts), *cheap* (one function call,
+> no tool flow) and *honest about its error* (a ± band on every fitted
+> number) — which is precisely what objective 3 of §6 ("DSP/BRAM/LUT
+> utilization ≤ budget") and the §8.3 surrogate need as an interim prior
+> until real synthesis runs exist.
+
+The model lives in `crates/fpgasim/src/area.rs`
+(`fpgasim::area::estimate(&SimConfig)`), uses no new dependency, and returns
+`AreaEstimate { dsp, bram36, lut, ff, lut_band, ff_band }`.
+
+### 12.1 What is counted exactly
+
+* **DSP48 = `tiles × dsp_per_tile`** — 64 for the default mesh (16 tiles × 4
+  real multipliers). Arithmetic, no band: one butterfly is one complex
+  multiply = 4 real multipliers.
+* **36 Kb block RAM = `ceil((n·64 + (n/2)·64) bits / 36 864)`** — 6 for
+  `n = 2048`. The mesh's sample memory is `n` 64-bit complex words (32-bit
+  real + 32-bit imaginary, i.e. 16-bit fixed-point data with guard bits per
+  §8.4) plus the `n/2` 64-bit complex bins of the R2C output that
+  `crates/core` consumes; a 7-series 36 Kb block RAM is 36 864 bits (UG473 /
+  DS180). Arithmetic, no band.
+
+### 12.2 What is fitted, and against what
+
+LUT and flip-flops cannot be counted, so they are fitted to the two published
+out-of-context rows of AMD's FFT v9.1 LogiCORE IP (pipelined streaming I/O,
+fixed point; PG109, <https://docs.amd.com/r/en-US/pg109-xilinx-fft>):
+
+| n | LUT | FF | DSP48 | BRAM |
+|---|-----|----|-------|------|
+| 1024 | 3329 | 5690 | 32 | 8 × 18 Kb |
+| 8192 | 5009 | 9510 | 50 | 1 × 36 Kb + 67 × 18 Kb |
+
+**The finding that makes the fit defensible:** over that 8× length range the
+logic-per-multiplier ratios barely move — 104.0 → 100.2 LUT/DSP48 (−3.7 %) and
+177.8 → 190.2 FF/DSP48 (+7.0 %). A pipelined streaming FFT pays for its length
+in block RAM, and its logic tracks its multiplier count. So the model has
+exactly the two regressors the mesh exposes, and the fit is solved at run time
+from the table above (no transcribed constants):
+
+```text
+lut = dsp × (116.869 − 1.284 · log2 n)      # LUT per DSP48
+ff  = dsp × (136.521 + 4.129 · log2 n)      # FF  per DSP48, dsp = tiles × dsp_per_tile
+```
+
+**2048 is held out.** Only the 1024 and 8192 rows enter the fit, so the
+default 2048-point mesh is a *prediction* at `log2 n = 11` — one third of the
+way along the calibrated span — and the 16-tile replication is an
+*extrapolation*: no published row describes a multi-engine mesh. The same
+property is what makes the model usable as a prior: `estimate` on a
+configuration shaped like a published engine (one tile, the IP's multiplier
+count) reproduces that row's LUT/FF to within 1e-9 — the fit is anchored, not
+free-floating.
+
+### 12.3 The band
+
+A two-point fit has zero residual by construction, so the band is derived from
+what the two rows actually disagree about — the spread of their per-DSP ratios
+(±1.9 % LUT, ±3.4 % FF around their mean) — and widened by prediction
+direction:
+
+| Configuration | Band | Why |
+|---|---|---|
+| 1024 ≤ n ≤ 8192 **and** `tiles == 1` | **±10 %** | ~3× the observed per-DSP spread |
+| every replicated mesh (`tiles > 1`), or any length outside 1024…8192 | **±20 %** | extrapolation with no published anchor |
+
+±20 % is the contract ceiling (`fpgasim::area::BAND_MAX_FRACTION`): no
+reported band is wider. The default mesh is in the second row — its
+replication is uncalibrated, so it gets the full allowance.
+
+### 12.4 The default mesh, and how it scales
+
+| Mesh (n / tiles / DSP48 per tile) | DSP48 | BRAM36 | LUT (band) | FF (band) |
+|---|---|---|---|---|
+| **2048 / 16 / 4 (default)** | **64** | **6** | **6576** (5261…7891) | **11 644** (9315…13 973) |
+| 1024 / 8 / 4 | 32 | 3 | 3329 (2663…3995) | 5690 (4552…6828) |
+| 2048 / 32 / 4 | 128 | 6 | 13 152 (10 521…15 782) | 23 289 (18 631…27 946) |
+| 8192 / 32 / 4 | 128 | 22 | 12 823 (10 258…15 388) | 24 346 (19 476…29 215) |
+
+Read as an engineering statement: at 64 DSP48 the default mesh is modelled at
+**≈6.6k LUT and ≈11.6k FF** — a few percent of a mid-range 7-series part,
+consistent with §10.2's "roughly 7 % of the 900-DSP48 class part". Note the
+1024/8/4 row: it has the same multiplier count as the published 1024-point
+core, and the model prices it at exactly that core's logic (3329 LUT / 5690
+FF) while its block-RAM count is ours (3 × 36 Kb, not the IP's 8 × 18 Kb) —
+the two columns come from different, and stated, places.
+
+Scaling is monotone where the physics says it should be: DSP/LUT/FF grow with
+replication (`tiles` or `dsp_per_tile`), block RAM grows linearly with `n`,
+FF grow mildly with the stage count, and LUT are near-flat in `n` (published:
+−3.7 % over three octaves) — length is paid in BRAM, not LUT.
+
+### 12.5 What is deliberately not in the model
+
+* **The tile network, work-stealing queues and crossbar muxes** are absent:
+  no published FFT row contains such structure, so there is nothing to
+  calibrate them against. This is the area-side twin of the timing model's
+  decision to charge cross-tile reads no extra clock.
+* **The published BRAM column is not used.** The IP keeps twiddle ROMs and
+  frame buffers in block RAM; our mesh counts only its sample and output
+  stores (§12.1). Same order of magnitude, different memory plan, stated
+  rather than blended.
+* **Nothing about timing or power.** §9.3's "area, timing, power" row stays
+  mostly red: only the DSP/BRAM/LUT/FF corner of it is now grey.
+
+### 12.6 How to reproduce, and what the tests check
+
+```sh
+cargo test -p fpgasim            # 11 area unit tests + 2 doctests, among the crate's tests
+cargo run -p fpgasim -- --area   # one JSON object, last line
+```
+
+The `--area` JSON carries the exact counts, the fitted numbers, both bands, the
+band fraction used and the "estimate, not a synthesis result" note, so a search
+loop can consume it without reading the source. The tests assert, independently of the report:
+
+1. the default estimate is `dsp = 64`, `bram36 = 6`, with positive LUT/FF;
+2. DSP and BRAM36 are exact arithmetic (`tiles × dsp_per_tile`;
+   `ceil(96·n / 36 864)` bits) at several lengths;
+3. **both published rows are reproduced exactly** when the mesh is configured
+   as that engine (one tile, the IP's multiplier count), and 2048 is absent
+   from the calibration set — it is a held-out prediction;
+4. every band is ordered (`low < estimate < high`), brackets its estimate and
+   never exceeds ±20 %, and extrapolated bands (the default) are wider than
+   calibrated ones (±10 %);
+5. scaling is monotone in replication, block RAM grows with `n`, FF grow with
+   the stage count, and LUT drift less than 5 % per octave — the published
+   trend;
+6. the estimate is a total function of the shape only: clock and rate anchors
+   cannot change an area figure.
