@@ -924,7 +924,7 @@ the `+1` keeping zero and silence finite); step 3 mirrors
 ### 11.2 What the gate checks, and what it does not
 
 ```sh
-cargo test -p fpgasim                       # 33 tests (9 of them on the adapter)
+cargo test -p fpgasim                       # 44 tests (9 of them on the adapter)
 python scripts/gates/gate_t13_fpga_post.py   # GATE PASS: POST
 ```
 
