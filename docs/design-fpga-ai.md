@@ -11,7 +11,9 @@
 > claim based on interaction nets (locality, parallelism, linearity). This
 > document asks: **what does that thesis say about a *domain-specific* FPGA
 > for a real-time OCT weld monitor, and where does AI actually move the
-> needle on that FPGA?**
+> needle on that FPGA?** §7 reads the first concrete named instantiation of
+> the thesis — Architect Labs' Frostbite (Nov 2026) — as a set of
+> *analogons* for this design.
 
 ---
 
@@ -89,9 +91,10 @@ synthesized)*:
 
 ## 3. Why the interaction-nets thesis is the right lens (and where it isn't)
 
-The Tendrils post sells interaction nets as a *general* architecture. For
-**this** domain, three of its properties are not a gimmick — they are the
-spec:
+The Tendrils post sells interaction nets as a *general* architecture. In
+November 2026 the post's thesis got its first named, engineered
+instantiation — Architect Labs' Frostbite (see §7). For **this** domain,
+three of its properties are not a gimmick — they are the spec:
 
 1. **Linearity (data used exactly once).** The OCT chain is linear by
    construction: a spectrum is consumed by resample, never read again; a depth
@@ -249,3 +252,167 @@ rebuild.
 - All §2 resource counts are planning estimates; the only synthesis
   ground-truth in this repo is the WASM/native Rust pipeline, which the design
   keeps as its verification reference throughout.
+- **Frostbite figures (Architect Labs, Nov 2026) are vendor-reported and
+  pre-silicon, against an unnamed modest baseline; this design carries them
+  as claims and comparisons, never as design targets** — see §7.
+
+---
+
+## 7. Frostbite (Nov 2026): the thesis instantiated — and six analogons
+
+In November 2026, Palo Alto startup Architect Labs published **Frostbite** —
+an AI-designed, general-purpose CPU whose microarchitecture executes
+*interaction nets* natively, citing the same Tendrils post (§3) as the
+recommended introduction to the model
+(architectlabs.com/blog/frostbite — all Frostbite facts below are
+vendor-reported and pre-silicon: simulation, synthesis and layout only, no
+manufactured part). It is the first named, engineered instantiation of the
+thesis this document adopted structurally in §3 — so instead of citing it for
+support, we read it for its **analogons**: what its published numbers and
+process imply for a *domain-specific* OCT FPGA and its AI-driven optimization.
+
+The architecture, in vendor-reported terms:
+
+- **16 tiles in a 4×4 mesh** (four quads); every tile has its own small local
+  memory and a hardware work queue; **no central scheduler**. A tile runs its
+  own work first, steals from a neighbour with spare capacity, and gates off
+  to save power — a self-balancing behaviour the company says emerged from
+  hill-climbing, not human specification.
+- **Spatial, not temporal, pipelining:** parallelism is derived at runtime
+  from the net state and mapped onto the mesh.
+- Stack: **Vine** (a new Rust-like language, open-source Apache-2.0, labelled
+  "experimental") → **Ivy** IR (interaction combinators) → **IVM** runtime.
+- Verification is a **machine-checkable spec**: the company's **ASL**
+  language describes the machine, refines to RTL/UVM/SVA, lowers to the Lean 4
+  theorem prover (800 000+ lines of Lean by the end), and backs AI-churned
+  changes with contracts. The system model, **Arcmodel**, claims 1–5% power/
+  performance accuracy at ~200× the speed of RTL simulation — but initially
+  diverged by ~250% from timing-converged, synthesis-clean RTL, and had to be
+  **recalibrated by tracing RTL power hotspots back to counters in the formal
+  spec** until model and RTL agreed within 5%.
+- Claimed results vs an unnamed, silicon-proven, **dual-issue in-order**
+  core ("TCPU", 0.895 mm², same 7 nm process; Frostbite quad 0.792 mm²,
+  800 MHz at synthesis / 500 MHz in layout): **4.59× performance-per-watt**
+  (geometric mean, 25 workloads) and **8.77× performance-per-area**; 6.02× on
+  the 10 workloads used to tune the design vs **3.83× on 15 held-out**; best
+  23.12× (conv2d, held-out), worst 1.15× (recursive Fibonacci, held-out).
+  Energy split (clock distribution excluded): TCPU 57% memory + 27%
+  fetch/decode/issue; Frostbite 38% + 6%, paying **26% for the on-chip
+  network and scheduler**.
+- Process: 4 searches plus an ablation round, **58 design ideas tried, 37
+  kept** (fine-grained clock gating on a running tile, smaller L3 tables…),
+  with cross-stack moves (a clock-gating trick coupled to a software-runtime
+  adjustment) made "in a matter of hours" against the fast calibrated model.
+  The 141-page human architecture PDF was **deleted once the first RTL
+  existed** — its numbers were "well off what was physically possible".
+
+### 7.1 Analog 1 — the scheduler tax is workload, not thesis
+
+Frostbite spends **26% of energy on network + work-stealing** precisely
+because its real workloads are irregular: branching, recursive, unbalanced
+(JSON parsing, Huffman, k-d trees, Fibonacci). A weld pipeline is the
+opposite: a **fixed, streaming, single-consumer kernel** (§2). Therefore the
+entire dynamic-scheduling subsystem — tile mesh, work queues, credit
+counters, steals — is deleted from our design by construction, and the 26%
+becomes 0% by design, not by good luck. The general machine pays a tax for
+workload generality; the domain-specific machine's *only* job is to not pay
+it. This makes §2's "each stage owns its input, consumes once" a *quantified*
+design reason, not just a style preference.
+
+### 7.2 Analog 2 — spatial pipelining is the same two knobs
+
+Frostbite's "pipelined **spatially** rather than temporally" is §2's fabric
+verbatim, and its two design handles are precisely our §3.2 breadth/depth:
+tile count = throughput (breadth), pipeline depth = latency (depth). A 2026
+engineered machine chosen to sweep these two axes independently — without a
+central scheduler — independently confirms we are on the right axis for the
+OCT chain. (We add a third knob Frostbite doesn't have: per-stage
+quantization, §4.2.)
+
+### 7.3 Analog 3 — the executable spec is the anti-hallucination device
+
+Frostbite's most transferable invention is not the CPU; it is the pipeline
+that makes AI-written hardware checkable: **ASL → RTL/UVM/SVA → Lean**, with
+AI outputs accepted only against contracts. The 141-page PDF was worthless
+because natural language could not carry the architecture; the contract
+could. Our equivalent already exists and is byte-for-byte stronger: the
+native Rust pipeline (`sim`→`core`→`features`→`ai`) **is** the executable
+spec, and the harness gates (`test_golden_accuracy`, `test_live_latency_*`,
+`test_soak_*`) are the contracts. Roadmap Phases 1–2 (§5) *are* Frostbite's
+ASL discipline, inherited for free — no new specification language, because
+we never left the executable-spec world. This is also the direct answer to
+"who checks the AI's hardware", which §4.2 needs: the goldens check it, and
+nothing is ever allowed to trade golden agreement for an area or latency win.
+
+### 7.4 Analog 4 — the fast model is the multiplier, and the 250% lesson
+
+Arcmodel — ~200× faster than RTL sim, recalibrated to ≤5% — is what let the
+agents iterate cross-stack "in hours" instead of days. Our §4.2 surrogate
+(GNN over the dataflow graph → area/timing/energy) plays Arcmodel's role.
+The cautionary analog is Frostbite's **~250% initial divergence**: a learned
+surrogate that is not calibrated against ground truth will silently mislead
+the search and produce a confident, wrong Pareto front. Consequence, folded
+into the roadmap (§7.7): the surrogate is trusted only after a recalibration
+pass against real synthesis runs — the streaming analogue of tracing RTL
+power hotspots back to counters — and the golden-agreement hard constraint
+is never relaxed to make a surrogate happy. A surrogate that disagrees with
+the goldens is a bug in the surrogate, not a discount on the goldens.
+
+### 7.5 Analog 5 — cross-stack co-design is real, and it is disciplined
+
+58 tried / 37 kept, clock gating discovered by hill-climbing, an
+RTL+runtime co-adjustment called "near-impossible in a traditional ASIC
+flow": this validates §4.2's premise that an agent over a contract-checked
+action space finds moves humans miss. Note the discipline, not the wizardry:
+every idea was proposed → checked against contracts → modelled → measured →
+**kept or dropped**. Our action space (fuse / parallelize / quantize / prune)
+is the streaming analogue of their tile/scheduler/clock-gating space, and
+the kept/dropped loop maps to our gates: a candidate that fails golden
+agreement or the ≤4 µs / ≥250 kHz constraints is dropped, with *abstain* as
+a legal answer — nothing is kept "because it is probably fine".
+
+### 7.6 Analog 6 — held-out discipline is measurable, and variance is huge
+
+6.02× in-sample vs 3.83× held-out openly quantifies how much of the reported
+advantage comes from optimizing against a known set, and 23.12× vs 1.15×
+across kernels shows per-workload variance dwarfs the headline mean. For
+us: §4.2 must report **both** an in-sample and a held-out Pareto front, where
+held-out means scenarios/defect classes never fed to the search — and a
+design is only ever claimed when it passes the *held-out* front. This is the
+search-side mirror of how the harness already splits conforming from
+non-conforming runs, and it is the single cheapest anti-overfit control the
+Frostbite report buys us.
+
+### 7.7 Roadmap deltas (folds back into §5)
+
+- **Phase 3 gains three requirements:** (a) report in-sample *and* held-out
+  Pareto fronts (Analog 6); (b) recalibrate the surrogate against real
+  synthesis runs before trusting any front (Analog 4); (c) golden agreement
+  stays a hard constraint, never an objective (Analogs 3, 5).
+- **Phase 5 sanity check:** Frostbite's per-quad split (38% memory / 6%
+  issue / 26% network) is a published data point to *test* §4.2's claim that
+  our power is engine-analytic and control traffic is negligible. If a
+  synthesis run of the §2 fabric shows interconnect/control >10%, revisit;
+  until then the YAGNI note in §4.2 stands.
+- **New negative constraint for all phases:** no tile mesh, no work
+  stealing, no runtime scheduler, and no new programming language — the
+  pipeline stays byte-compatible Rust/what it is today. Frostbite's own
+  report concedes the historical killer of dataflow machines is software and
+  ecosystem (Vine-only programming, a new OS to build); that killer is
+  structurally absent here because the goldens exist in Rust and never
+  change when silicon arrives. Deploying that advantage is itself an
+  upstream design decision worth writing down.
+
+### 7.8 What we deliberately do NOT adopt (kept honest)
+
+- The **4.59× / 8.77× numbers** are carried as vendor claims: pre-silicon,
+  vs an unnamed dual-issue in-order core (deliberately modest — not an OoO
+  or multicore x86/ARM), on workloads reduced 64× from SPLASH-2. None is a
+  design target here; §1's envelope comes from the optics, not from
+  Frostbite, and §6's honesty rules apply to its figures like any other
+  vendor's.
+- The **general reduction fabric** (tile mesh, stealing, dynamic parallelism)
+  and the **rewrite-the-world software story** (Vine/Ivy, new OS) — §3's
+  "where the thesis isn't our answer" applies to Frostbite's architecture
+  exactly; we keep its discipline (contracts, calibrated fast model,
+  kept/dropped, held-out reporting) and discard its machinery.
