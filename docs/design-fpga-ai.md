@@ -643,6 +643,32 @@ source of truth) is the anti-hallucination device. In this repo we adopt it
 This keeps the Lean layer lean: it answers exactly the question an AI rewrite
 search needs ("does fusing/reordering preserve confluence?") and refuses the
 questions that need measurement (§8.3).
+### 9.2 What a 280 kHz A-scan rate means optically
+
+A 280 kHz rate is a **nominal spectrometer readout rate**, not an effective
+depth-measurement rate. Fleming et al. (2023, doi:10.1016/j.addma.2023.103798)
+ran ICI at 280 kHz and report **71% "dark" A-lines**, giving an effective
+acquisition rate of **81 kHz** (66-97 kHz over 1 ms windows). The nominal rate
+is achievable with one high-speed line-scan spectrometer: 250 kHz is a 4 us
+frame, and 2 us exposure plus 1.3-2 us readout is the camera dead time that
+multiplexing avoids. Four 250 kHz spectrometers with a <50 ns optical switch
+reach **1 MHz** (Kocaoglu et al. 2014, 1 MHz AO-OCT; Seong et al. 2021,
+doi:10.1109/tim.2021.3073701). Other cutting-edge routes:
+
+- **Space-division multiplexing:** 8 beams x 100 kHz VCSEL = **800 000
+  effective A-scans/s** (Zhou et al. 2013, doi:10.1364/oe.21.019219).
+- **FDML / MEMS-VCSEL swept sources:** 1 MHz, 1.6-3.2 MHz, and up to 6.7 MHz
+  retinal OCT (Multi-MHz retinal OCT, PMC3799654; Britten et al. 2023).
+- **Photonic-integrated-circuit spectrometers:** 55 kHz demonstrated, with a
+  claimed 16x possible at faster ADC (Springer 2024,
+  doi:10.1186/s43074-024-00150-7).
+
+For welding, the binding limits are **light collection, shot noise and dark
+A-lines**, not the camera alone. A 280 kHz ICI is demonstrated; 1 MHz is
+ophthalmic-lab scale and not welding-proven. So the simulation's 312 kHz is a
+nominal-rate design point; the control loop should treat the effective rate as
+lower and tolerate dark measurements.
+
 ---
 
 ## 10. Mesh simulation result (not silicon)
