@@ -4,6 +4,7 @@
 //! cargo run -p fpgasim --bin fpgasim -- --report    # one JSON object on the last line
 //! cargo run -p fpgasim --bin fpgasim -- --area      # the calibrated area estimate, as JSON
 //! cargo run -p fpgasim --bin fpgasim -- --quant     # the fixed-point gate, as JSON
+//! cargo run -p fpgasim --bin fpgasim -- --control   # the closed loop on a depth ramp, as JSON
 //! cargo run -p fpgasim --bin fpgasim                # human-readable summary
 //! ```
 //!
@@ -13,7 +14,9 @@
 //! 4×4 mesh), including its `network` (routed tile-network traffic, counted)
 //! and `power` (activity weighed into relative model units, never watts);
 //! `--quant` prints the fixed-point arithmetic path's error against the same
-//! golden.
+//! golden; `--control` prints the laser actions the closed loop asks for on a
+//! synthetic depth ramp (a control law on simulated profiles — no plant, no
+//! weld recipe).
 
 use num_complex::Complex64;
 
@@ -33,6 +36,17 @@ fn main() {
     if args.iter().any(|a| a == "--quant") {
         let samples = config.samples();
         println!("{}", fpgasim::quant::quantization_report(&config, &samples));
+        return;
+    }
+
+    // The closed loop: one action per A-scan on a deterministic depth ramp
+    // that crosses the target bin. One mesh run over the whole sequence, then
+    // one `control::step` per frame's depth profile.
+    if args.iter().any(|a| a == "--control") {
+        let target = fpgasim::control::DEFAULT_TARGET_BIN;
+        let frames = fpgasim::control::ramp_frames(&config, target, fpgasim::control::RAMP_FRAMES);
+        let actions = fpgasim::closed_loop(&config, &frames, target);
+        println!("{}", fpgasim::control::summary(&actions));
         return;
     }
 
@@ -130,6 +144,23 @@ fn main() {
     println!(
         "  deterministic across {} schedule variants: {}",
         report.schedule_variants, report.deterministic
+    );
+
+    // The control link: what the closed loop asks for on this very A-scan.
+    let profile = fpgasim::depth_profile(single.spectrum(0)).expect("default spectrum");
+    let action = fpgasim::step(
+        &profile,
+        fpgasim::control::DEFAULT_TARGET_BIN,
+        fpgasim::control::BASE_POWER_W,
+        fpgasim::control::BASE_SPEED_MM_S,
+    );
+    println!(
+        "  control    : peak bin {} vs target {} -> {:.0} W, {:.1} mm/s, defect {} (control law on a model profile, not a weld recipe)",
+        profile.peak_bin,
+        fpgasim::control::DEFAULT_TARGET_BIN,
+        action.laser_power_w,
+        action.speed_mm_s,
+        action.defect.as_deref().unwrap_or("none")
     );
 
     // First bins, so a reader can eyeball the transform.

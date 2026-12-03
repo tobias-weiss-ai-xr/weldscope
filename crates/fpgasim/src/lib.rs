@@ -44,6 +44,13 @@
 //!   is a model output, not silicon**: it is computed from the simulated
 //!   spectrum with the corpus-validated intensity + percentile rule of
 //!   `docs/design-fpga-ai.md` §11.
+//! * [`step`] / [`closed_loop`] are the control link: one profile → one
+//!   [`ControlAction`] (laser power, travel speed, deviation label). A peak
+//!   deeper than the target reduces power and raises speed, a shallower one
+//!   does the opposite, and a dark A-scan holds the base action
+//!   (`docs/design-fpga-ai.md` §15). **A control law on simulated profiles, not
+//!   silicon and not a weld recipe**: no plant, no thermal lag and no
+//!   actuation deadline are modelled.
 //! * [`run_mesh`] is the mesh itself: any batch of frames, any schedule seed,
 //!   with the full [`RunStats`] schedule record.
 //! * [`report`] / [`report_string`] are the JSON view of
@@ -166,6 +173,14 @@ pub mod power;
 /// hardware arithmetic, not silicon.**
 pub mod quant;
 
+/// Closed-loop control: one [`DepthProfile`] per frame → one
+/// [`ControlAction`] (laser power, travel speed, deviation label), which is
+/// the monitoring → control link the crate exists to close. **A control *law*
+/// on simulated profiles, not silicon and not a weld recipe**: no plant, no
+/// thermal lag and no actuation deadline are modelled.
+pub mod control;
+
+pub use control::{closed_loop, step, ControlAction};
 pub use network::NetworkStats;
 pub use power::PowerEstimate;
 pub use quant::{fixed_fft, quantization_error};
