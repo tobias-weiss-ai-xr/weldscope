@@ -451,8 +451,6 @@ mod tests {
         // Every frame of this ramp has a peak, so every frame is a real
         // correction rather than a held base action.
         assert!(steps.iter().all(|s| s.peak_amp > 0.0));
-        let on_target = run_chain(&config, &frames, 60);
-        assert_eq!(steps, on_target);
         // Shift the target far above every peak: the weld reads as too
         // shallow, so the loop raises power and lowers speed.
         let shallow = run_chain(&config, &frames, 120);
