@@ -3,6 +3,7 @@
 //! ```
 //! cargo run -p fpgasim --bin fpgasim -- --report    # one JSON object on the last line
 //! cargo run -p fpgasim --bin fpgasim -- --area      # the calibrated area estimate, as JSON
+//! cargo run -p fpgasim --bin fpgasim -- --quant     # the fixed-point gate, as JSON
 //! cargo run -p fpgasim --bin fpgasim                # human-readable summary
 //! ```
 //!
@@ -10,7 +11,9 @@
 //! not silicon, not synthesis and not a measurement. The shape is
 //! [`fpgasim::SimConfig`]: `--report` prints the default (2048 points,
 //! 4×4 mesh), including its `network` (routed tile-network traffic, counted)
-//! and `power` (activity weighed into relative model units, never watts).
+//! and `power` (activity weighed into relative model units, never watts);
+//! `--quant` prints the fixed-point arithmetic path's error against the same
+//! golden.
 
 use num_complex::Complex64;
 
@@ -22,6 +25,14 @@ fn main() {
     // estimate needs no simulation, so it never runs the mesh.
     if args.iter().any(|a| a == "--area") {
         println!("{}", fpgasim::area::estimate(&config).to_json());
+        return;
+    }
+
+    // The fixed-point path against the f64 golden: widths, measured error,
+    // bound and verdict. Also no mesh run — `quant` is arithmetic only.
+    if args.iter().any(|a| a == "--quant") {
+        let samples = config.samples();
+        println!("{}", fpgasim::quant::quantization_report(&config, &samples));
         return;
     }
 
@@ -67,6 +78,11 @@ fn main() {
     println!(
         "  dsp48      : {} ({} real multipliers per tile)",
         report.dsp, config.dsp_per_tile
+    );
+    println!(
+        "  fixed point: max |i16/i32 fft - f64 golden| = {:.3e} (bound {:.0e}) — arithmetic model, not silicon",
+        fpgasim::quantization_error(&config, &samples),
+        fpgasim::quant::MAX_QUANT_ERROR
     );
     let net = &report.network;
     println!(

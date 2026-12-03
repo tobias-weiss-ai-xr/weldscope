@@ -547,6 +547,9 @@ from invented synthesis numbers. Concretely:
   the only fidelity-critical part; gate the extracted depth (and CoM) against
   the float golden bit-exactly or within a stated tolerance, per stage. The
   prune action (§4.2) is allowed only if the peak region still matches.
+  **§14 makes this gate executable**: an `i16`-in / `i32`-datapath radix-2 FFT
+  over the §10 task graph, gated at `MAX_QUANT_ERROR = 5e-3` against the same
+  golden.
 - **No untested quantization:** each width choice carries its own gate; a
   candidate that passes wide and fails narrow is dropped, not averaged.
 
@@ -931,7 +934,7 @@ the `+1` keeping zero and silence finite); step 3 mirrors
 ### 11.2 What the gate checks, and what it does not
 
 ```sh
-cargo test -p fpgasim                       # 64 tests (9 on the adapter, 17 on §13)
+cargo test -p fpgasim                       # 76 tests (9 on the adapter, 17 on §13, 12 on §14)
 python scripts/gates/gate_t13_fpga_post.py   # GATE PASS: POST
 ```
 
@@ -1244,7 +1247,7 @@ an independent result, since both read the same schedule.
 ### 13.5 How to reproduce, and what the tests check
 
 ```sh
-cargo test -p fpgasim                                   # 64 tests (17 on these two models)
+cargo test -p fpgasim                                   # 76 tests (17 on these two models)
 cargo run -p fpgasim --bin fpgasim -- --report          # one JSON object, last line
 python scripts/gates/gate_t14_fpga_net_power.py          # GATE PASS: NET/POWER
 ```
@@ -1283,3 +1286,169 @@ The tests assert, independently of the report:
    (`clocks == 713`, `latency_clocks == 715`, byte-identical spectra over all
    schedule variants) are unchanged, and both views are pure functions of the
    run.
+
+---
+
+## 14. Fixed-point arithmetic path and the quantization gate (a model, not silicon)
+
+> **This section is a model, not silicon.** There is no netlist, no DSP48
+> instantiation, no place-and-route and no timing-closure run behind it: the
+> datapath below is *arithmetic executed in Rust* with the widths a fabric
+> would use. No number here is a measurement of hardware, none of it is
+> synthesis output, and it does not change one clock of §10. What it is, is
+> the §8.4 quantization gate made executable: a candidate width is accepted or
+> dropped by a test, not by an argument.
+
+§10 stated its own limit plainly: "arithmetic is `f64` — a real implementation
+would be fixed-point". The mesh therefore proves the *algorithm* and the
+*schedule*, and says nothing about quantization. This section closes that gap
+at the only level a repository without a tool flow can close it honestly: by
+**executing the same transform in the widths a fabric has**, and gating the
+result against the same golden.
+
+```text
+samples (f64, peak |x| = 1)
+  │ quantize            round(x · 32767), saturating      → i16
+  │ integer_fft         radix-2 DIT over the §10 task graph,
+  │                     Q15 twiddle ROM, i32 datapath     → i32 bin pairs
+  │ fixed_fft           bin / 32767                       → Complex64, n/2 bins
+  └ quantization_error  |fixed_fft − simulate_spectrum|∞  → the gate
+```
+
+### 14.1 The datapath, and why it is the same transform
+
+| stage | width | what it holds |
+|-------|-------|---------------|
+| sample | `i16`, full scale `2^15−1` | one block-RAM word per real sample |
+| twiddle ROM | `Q15` (`i32` pair) | `cos`/`sin` rounded to 15 fractional bits, unit magnitude |
+| datapath | `i32` | every intermediate bin, all `log2(n)` stages |
+| multiply-accumulate | `i64` | `i32 × Q15` is a 47-bit product, rounded back to sample scale |
+
+Three choices make the comparison meaningful rather than a second, unrelated
+FFT:
+
+1. **It walks the §10 task graph.** `integer_fft` iterates `task_graph(&geom)`
+   — the identical butterfly order, the identical bit-reversed load and the
+   identical twiddle *angles* (the ROM is `twiddle_tables` rounded to `Q15`) —
+   so the only difference between the two paths is the arithmetic. The graph is
+   a DAG listed stage by stage, so a sequential pass is a legal execution of
+   it; the mesh's scheduling freedom is irrelevant to the answer (§10's
+   confluence), which is exactly why it can be flattened here.
+2. **It rounds once per butterfly, at the twiddle product.** `p = round(b·w /
+   2^15)`, then `a ± p` in `i32`. Every integer bit in between is kept: there is
+   no per-stage right shift and no block-floating-point exponent.
+3. **The scale is the golden's scale.** Quantizing with `2^15−1` (not `2^15`)
+   and dividing by the same number at the end means bin 0 of `n` samples of
+   value `v` is `n·v` on both paths, and the stimulus (peak `|x| = 1`) never
+   saturates. The `n/2 + 1` integer bins keep the Nyquist bin; `fixed_fft`
+   drops it for the same reason `simulate_spectrum` does (§11).
+
+**The headroom is arithmetic, not luck.** An output bin is a sum of at most `n`
+full-scale samples, so `|bin| ≤ n·32767` — 67 106 816 at the default shape, 32×
+inside `i32::MAX`, and the longest transform that fits is `i32::MAX / 32767` =
+65 538 points (65 536 as a power of two). `integer_fft` checks that bound at
+entry and refuses a longer shape instead of letting a bin wrap.
+
+### 14.2 The gate: measured error, bound and growth
+
+`quantization_error(config, samples)` is `max_abs_error(fixed_fft,
+simulate_spectrum)` — the largest distance between the fixed-point bins and the
+`f64` bins of the **same samples**, over the `n/2` complex bins. Measured on the
+crate's fixed stimulus (reproduce with `--quant`, §14.4):
+
+| n | measured max abs error | peak bin of the golden | relative error | bound |
+|---|------------------------|------------------------|----------------|-------|
+| 256 | 5.7e-4 | 36.8 | 1.5e-5 | 5e-3 |
+| 512 | 7.7e-4 | 79.0 | 9.7e-6 | 5e-3 |
+| 1024 | 1.41e-3 | 160.9 | 8.7e-6 | 5e-3 |
+| **2048 (default)** | **2.56e-3** | **311.9** | **8.2e-6** | **5e-3** |
+| 4096 | 4.55e-3 | 606.3 | 7.5e-6 | 5e-3, nearly exhausted |
+
+* **`MAX_QUANT_ERROR = 5e-3`** is the published gate, with ≈ 2× headroom at the
+  default shape. It is one number for every shape, and a test asserts it at
+  1024 and 2048 points; a candidate width that misses it is a **failed**
+  candidate, dropped rather than averaged (§8.4's "no untested
+  quantization").
+* **Where the error comes from.** `1.1e-3` of the 2.56e-3 is the 16-bit input
+  quantization alone — measured by transforming the *quantized samples* in
+  `f64` and comparing with the golden of the samples — and the remainder is the
+  `Q15` twiddle rounding of the `n − 1` butterflies that feed one output bin,
+  each rounded to half an LSB.
+* **It grows with `n`**, ≈ 1.8× per doubling, because one output bin is fed by
+  `n − 1` rounded twiddle products. The *relative* error falls with `n` (the
+  golden's peak grows linearly, faster than the error does), but the gate is
+  stated in absolute bin units, which is what a downstream comparison sees. At
+  4096 that absolute bound is nearly used up, and that is the honest reading of
+  the table: a longer transform needs a gate *of its own* (a wider ROM, guard
+  bits or a scaled FFT), not a wider tolerance.
+* **The peak region survives.** §8.4 makes the peak region the only
+  fidelity-critical part once log-magnitude compression is applied, and the
+  tests assert the argmax bin of the fixed-point spectrum equals the argmax bin
+  of the golden at both 1024 and 2048 points.
+
+### 14.3 What is deliberately not in the model
+
+* **It is not a bit-accurate model of any FFT core.** A real datapath rounds
+  where its own pipeline rounds — per stage with guard bits, or a *scaled* FFT
+  that shifts right every stage, or block-floating point — and its twiddle ROM
+  has the width that core chose. This model rounds only at the twiddle product,
+  keeps every integer bit in between and uses one `Q15` ROM. It is a
+  *conservative cartoon*: it demonstrates that the hardware path is expressible
+  in 16-bit samples and 32-bit intermediates inside a stated error, and it does
+  not predict the error of any shipped core.
+* **No rounding mode is attributed to a DSP48.** Half-away-from-zero at the
+  input, round-half-up on the arithmetic shift, saturation instead of wrap at
+  the `i16` ends — chosen because they are pure functions of the input, not
+  because a vendor primitive behaves that way.
+* **Quantization costs no clock.** The §10 timing model is untouched: 715
+  clocks, 713 clocks, the same network traffic and the same power counts.
+  Whether a fixed-point datapath meets 250 MHz is a place-and-route question
+  this repository cannot ask (§12.5).
+* **The mesh itself still runs in `f64`.** `simulate`, `--report` and the §10
+  numbers are byte-identical to before this section existed; `quant` is a
+  separate path that shares the graph, not a change to the simulator.
+* **No dither, no clipping analysis, no stimulus beyond the fixed seed.** The
+  stimulus peaks at `|x| = 1` by construction, so saturation is exercised by
+  the unit tests (`quantize` on `±2.0`) and never by the reported figure.
+
+### 14.4 How to reproduce, and what the tests check
+
+```sh
+cargo test -p fpgasim                                   # 76 tests (12 on this section)
+cargo run -q -p fpgasim --bin fpgasim -- --quant        # one JSON object
+python scripts/gates/gate_t15_fpga_quant.py             # GATE PASS: QUANT
+```
+
+`--quant` prints the gate as one JSON object: `n`, `sample_bits`, `twiddle_bits`,
+`bins`, `max_abs_error`, `bound`, `pass` and a `units` label ("absolute
+complex-bin error vs the f64 realfft golden"), so nothing downstream can
+mistake it for a measurement of silicon. The library exposes the path as
+`fpgasim::fixed_fft` / `fpgasim::quantization_error` (re-exported from `lib.rs`)
+plus `fpgasim::quant::{quantize, integer_fft, quantize_twiddles,
+quantization_report, MAX_QUANT_ERROR}`.
+
+The tests assert, independently of the JSON:
+
+1. **Quantization is exact where it must be**: `±1.0 → ±32767`, `0 → 0`,
+   half-away-from-zero rounding, saturation at `±2.0` (never a wrap), and a
+   non-finite sample becomes a zero sample;
+2. **The ROM is `Q15` and unit magnitude**: one table per stage of length
+   `2^stage`, every `|w|²` within one LSB² of `2^30`, the DC twiddle of every
+   stage exactly `1 + 0i`;
+3. **The transform is an FFT**: an impulse at full scale gives a flat spectrum
+   within `log2(n)` LSB per bin, and a constant input gives exactly `n·c` in bin
+   0 with every other bin exactly zero;
+4. **The default gate holds**: the 2048-point error is finite, `<= 5e-3`,
+   non-zero (the path really rounds) and below `1e-4` of the golden's peak;
+5. **The non-default shape holds too**: 1024 points, 512 bins, error `<= 5e-3`
+   and strictly smaller than the 2048-point error;
+6. **The peak bin is preserved** at 1024 and 2048 points (§8.4);
+7. **It is deterministic**: repeated runs are bit-identical, the error is
+   bit-identical, and `integer_fft` is a pure function of the `i16` samples;
+8. **The headroom is arithmetic**: `n·32767` fits `i32` with 32× to spare at
+   both published shapes, the measured peak integer is inside that bound, the
+   `i32 × Q15` product fits `i64`, `MAX_TRANSFORM == 65 538`, and a 131 072-point
+   transform is refused rather than wrapped;
+9. **The report carries its verdict and its units**, and the lengths are
+   enforced: a wrong-length input panics in `fixed_fft`, `integer_fft` and
+   `quantization_error`.
