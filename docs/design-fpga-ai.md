@@ -1783,3 +1783,203 @@ The tests assert, independently of the JSON:
 13. **Only the effective band depends on the effective rate**, and Fleming's
     97 kHz window figure widens nothing because it is already inside the
     anchors.
+
+---
+
+## 17. Downstream chain simulation: one A-scan through every stage (a model, not silicon)
+
+> **This section is a model of assumptions, not silicon — and not a weld
+> recipe.** `crates/chain` composes stages that each already had a section and
+> a gate of their own; it adds no new physics, no new hardware and no new
+> claim. The spectrum comes out of the §10 mesh model, the profile out of §11's
+> extraction rule, the class out of `ai/weights.json` (a model fitted on
+> *simulated* features), and the action out of §15's chosen, uncalibrated law.
+> No number below is a measurement, a datasheet value or a synthesis result.
+
+§§10–16 built the downstream path one stage at a time, each with its own gate:
+the mesh that produces a spectrum, the adapter that turns a spectrum into a
+depth profile, the control law that turns a profile into an action. What none
+of them showed is **one A-scan travelling the whole distance** — which is the
+only way to see the assumptions the stages make about each other. That is what
+`crates/chain` is for:
+
+```text
+frame -> simulate_spectrum -> depth_profile -> peak_bin ------> FeatureExtractor
+        (§10, 16 tiles)      (§11)             |                (crates/features)
+                                               |                       |
+                                          Option<f32>             features::to_vec
+                                          depth in bins,               |
+                                          None if dark           ai::Classifier::predict
+                                          (no invented depth)          |
+                                                          class + confidence
+                                                               |
+                                                    fpgasim::control::step (§15)
+                                                               |
+                                              ControlAction: laser_power_w (W), speed_mm_s (mm/s)
+```
+
+`chain::run_chain(config, frames, target_bin)` runs that **once per frame** and
+returns one `ChainStep` per frame: the frame index, the profile's peak
+(`peak_bin`, `peak_amp`), the feature window the extractor emitted at that
+frame (`None` while the window is still filling), the class and confidence the
+classifier gave that window (`"warmup"` / `0.0` when there is none), and §15's
+`ControlAction` for that frame's own profile. `--report` prints the whole run
+as one JSON object (`{"steps": [...]}`) with a `units` label on every step and
+a `model` disclaimer on the whole report.
+
+### 17.1 The joints, and the unit at each of them
+
+| joint | value | unit | status |
+|---|---|---|---|
+| spectrum -> profile | `depth_profile` (§11) | `log2(|z|^2 + 1)` per bin, `peak_amp = |z|` | §11's rule, unchanged |
+| profile -> features | `peak_bin as f32`, or `None` when `peak_amp == 0` | **bins** | the repo's own unit; no conversion faked |
+| feature window | `FeatureExtractor::new(80, 250.0, 15.0)` | 80 frames, 250 bins, 15 bins | the `features` service's own constants, not new tunables |
+| features -> verdict | `ai::Classifier::predict(&features::to_vec(f))` | 8 features in, one of 5 classes out | `ai/weights.json`, compiled in |
+| profile -> action | `control::step(profile, target_bin, 1000.0, 50.0)` | W, mm/s | §15's arbitrary operating point and chosen gains |
+
+Three unit facts are worth stating plainly, because they are where such a
+chain usually goes wrong:
+
+* **Depth is in bins, everywhere.** `AGENTS.md`'s invariant holds here too:
+  micrometres exist only through a recipe's optional `physics` block, which
+  this crate does not read. The feature extractor's `250.0` penetration
+  threshold and `15.0` spatter delta are therefore **bins**, not micrometres —
+  exactly as they are in `crates/features`'s own binary, which feeds
+  `peak_of`'s bin index into the same extractor. Nothing in this chain
+  multiplies a bin by a scale factor it cannot justify.
+* **Confidence is unitless, in `0.0..=1.0`.** It is the softmax probability of
+  the predicted class, and it is *not* a probability that the weld is sound:
+  the model was fitted on simulated features (assumption 4 below), so its
+  confidence measures agreement with that training distribution and nothing
+  else.
+* **The action is a model operating point.** `1000 W` and `50 mm/s` are §15's
+  arbitrary round numbers; every action carries
+  `model operating point (W, mm/s) — not a weld recipe, not silicon`.
+
+### 17.2 What the chain assumes (stated, not smuggled in)
+
+1. **The peak *is* the depth.** One `f32` per frame — the peak's bin, no
+   averaging, no sub-bin centroid. §11's `peak_bin` is an integer bin; a real
+   tracker would follow the peak over time. The simplification is deliberate:
+   the chain is about the composition, not a better depth estimator.
+2. **A dark A-scan is a missing sample, not a depth.** When nothing stands
+   above the noise floor (`peak_amp == 0`) the chain pushes `None` into the
+   window — the extractor's own "invalid sample" — instead of inventing a depth
+   out of an argmax. A frame whose spectrum is not finite degrades the same way
+   rather than aborting the run, matching §15's `closed_loop`.
+3. **Windows do not overlap, so a verdict is not per frame.** The extractor
+   emits one window per 80 frames, so the first 79 frames of any run are
+   `class = "warmup"`, `confidence = 0.0`, `features = None` — and so is every
+   frame after a window is emitted while the next one fills. `"warmup"` is
+   deliberately **not** one of the model's five classes (`humping`,
+   `incomplete`, `ok`, `pore`, `spatter`), so a reader can never mistake "no
+   verdict yet" for a prediction. An all-dark stretch *does* close a window
+   (every feature is `0.0`) and the model *does* name a class for it — which is
+   precisely why a dark run must not be read as a verdict.
+4. **The classifier is the repo's model, fitted elsewhere.** `ai/weights.json`
+   is written by `harness/scripts/train_model.py`, a multinomial logistic
+   regression fitted on features reproduced from `crates/sim`'s KeyholeModel
+   depth dynamics, with `config/sim.json` as ground truth (`depth0_bins =
+   300`, 80 kHz, 80-frame windows). The chain's peak bins land in that same
+   few-hundred-bin range, which is why the verdicts are not noise — but **the
+   spectra here come from `fpgasim`'s mesh, not from `crates/sim`**, so this is
+   a *distribution assumption*: the chain assumes the two paths produce
+   comparable features, and no experiment in this repo tests that assumption.
+5. **The frames are the input, not the plant's answer.** `run_chain` maps a
+   *given* sequence of A-scans to one action per frame. Frame *i+1* is not
+   computed from the action at frame *i*: there is no melt pool, no thermal
+   lag, no actuator. `control::ramp_frames` (which `--report` uses) is a
+   *stimulus* in the sense `sample_spectrum` is — a depth ramp crossing the
+   target, not a weld pool answering the loop (§15.2).
+6. **The law's gains are chosen, not calibrated** (`GAIN_PER_BIN = 0.005`,
+   `MAX_ADJUST = 0.20`, `DEAD_BAND_BINS = 0`, all from §15). Nothing here
+   identifies a gain, and the ±20 % clamp is not a process window.
+
+### 17.3 What is deliberately not in the model
+
+* **No closed physical loop.** The chain ends at an action; nothing feeds the
+  action back into the frames. It shows *monitoring -> decision* on simulated
+  data, not control of a weld, and it says nothing about stability, overshoot
+  or settling time.
+* **No latency or deadline claim for the AI stage.** The 80-frame window is a
+  *feature latency in frames*; converting it to milliseconds needs an A-scan
+  rate and a scheduler this chain does not model, and §9's "the control
+  deadline stays open" stays open. The softmax is a handful of multiplies in
+  plain Rust — no DSP48, LUT, BRAM or clock is attributed to it, and §12's
+  area estimate is unchanged.
+* **No fusion with `crates/detect`.** The class here is the classifier's raw
+  argmax over one window. Deciding whether a *run* of frames is a fault, and
+  what to do about it, is `crates/detect`'s verdict (§15.1); the chain does
+  not vote, smooth or threshold its classes.
+* **No retraining, no calibration, no held-out split.** `weights.json` is read,
+  never written. Whether it generalises outside `config/sim.json`'s recipe is
+  `harness/scripts/train_model.py`'s question, not this crate's.
+* **No micrometres, no weld recipe.** Depth stays in bins and the action stays
+  a model operating point, because mapping a bin error to micrometres and a
+  depth error to a *heat input* error is process knowledge this repo does not
+  have (§15.2).
+* **Nothing is synthesized.** No stage of this chain is hardware: the mesh is a
+  schedule model, the classifier is `f32` arithmetic on a host, and the action
+  is two numbers. §10's clocks and §12's area estimate are untouched by it.
+
+### 17.4 How to reproduce, and what the tests check
+
+```sh
+cargo test -p chain                                     # 16 tests + 1 doctest
+cargo run -q -p chain --bin chain -- --report           # one JSON object, last line
+cargo run -q -p chain --bin chain                       # human-readable summary
+python scripts/gates/gate_t18_chain.py                  # GATE PASS: CHAIN
+```
+
+`--report` runs 192 frames of §15's depth ramp around target bin 300 — two
+full 80-frame windows and the tail of a third — so the JSON carries two
+verdicts (frames 79 and 159) plus the warmup that surrounds each of them, one
+action per frame in both directions of §15's rule, per-class counts, and the
+`units` / `model` labels. The library exposes `chain::run_chain`,
+`chain::ChainStep` (with `ChainStep::to_json`), `chain::report` and the
+constants `chain::{WINDOW, PENE_THRESH, SPIKE_DELTA, CLASSES, WARMUP,
+WEIGHTS_JSON, UNITS, MODEL}`. No third-party dependency was added: the crate
+depends on `fpgasim`, `features`, `ai` and the workspace's `serde_json`.
+
+The tests assert, independently of the JSON:
+
+1. **96 frames yield a verdict from the five classes**: at least one frame is
+   classified, its class is one of `ai/weights.json`'s five, and it carries a
+   feature window;
+2. **A verdict lands once per window and nowhere else**: over 192 frames the
+   non-warmup frames are exactly 79 and 159, with `features = Some` on those
+   two frames only, and the two windows differ (different halves of the ramp);
+3. **Confidence is a probability**: finite and inside `0.0..=1.0` for every
+   frame, exactly `0.0` during warmup, strictly positive for a real verdict;
+4. **Warmup precedes the first window**: frames `0..79` have `features = None`,
+   `class = "warmup"`, `confidence = 0.0`, and frame 79 closes the window;
+5. **It is deterministic**: two runs are equal field by field, bit-identical in
+   `confidence` and `peak_amp`, and give the same JSON string;
+6. **Every step's action is §15's law of that frame's own profile**: the
+   actions equal `fpgasim::closed_loop` on the same frames, frame for frame;
+7. **The chain adds no state of its own**: replaying the recorded peak bins
+   through a fresh `FeatureExtractor::new(80, 250.0, 15.0)` reproduces every
+   window bit for bit;
+8. **A dark frame has no peak and holds the base action**: 96 silent frames
+   give `peak_amp == 0`, `defect == None` and the base W / mm/s on every frame,
+   and their one closed window is all-zero features;
+9. **A bad frame degrades instead of aborting**: a NaN frame and a silent frame
+   in the middle of a run both become dark A-scans with the base action, and
+   the run still returns one step per frame;
+10. **The target bin moves the action**: the same frames against a target above
+    every peak raise power and lower speed on every frame
+    (`incomplete_penetration`), against a target below every peak do the mirror
+    image (`over_penetration`), and the peaks and classes are unchanged by the
+    target — only the law's answer moves;
+11. **The ramp drives the action both ways**: some frames raise and some reduce
+    power, and power never rises as the keyhole deepens;
+12. **The JSON carries its units and its disclaimer**: every step has `frame`,
+    `peak_bin`, `peak_amp`, `features`, `class`, `confidence` and `action` plus
+    the `units` label, the report has one step per frame, and both the report's
+    `model` and the `units` label say "not silicon" / "not a weld recipe";
+13. **The contract is enforced**: an empty sequence gives no steps, an invalid
+    `SimConfig` panics with the crate's message, and a wrong-length frame
+    panics the way `simulate_spectrum` does;
+14. **The compiled-in weights are the repo's model**: `WEIGHTS_JSON` is
+    byte-identical to `ai/weights.json` on disk, so the crate cannot drift from
+    the file the `ai` service loads.
