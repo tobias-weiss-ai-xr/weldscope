@@ -61,6 +61,12 @@
 //!   multiplies, 2 BRAM reads and 2 BRAM writes per butterfly, plus the
 //!   network hops and the idle tile-clocks, weighed with named *relative*
 //!   weights into `*_units` (`power`). **Relative model units, never watts.**
+//! * [`fixed_fft`] is the *arithmetic* view: the same samples quantized to
+//!   `i16`, transformed by an integer radix-2 FFT over the same task graph
+//!   (`Q15` twiddle ROM, `i32` datapath) and scaled back to `f64` bins;
+//!   [`quantization_error`] is its distance from [`simulate_spectrum`], gated
+//!   by [`quant::MAX_QUANT_ERROR`] (`quant`). **A model of the hardware
+//!   arithmetic, not silicon** — the mesh itself still runs in `f64`.
 //!
 //! ## What is modelled
 //!
@@ -104,8 +110,13 @@
 
 //! ## What is *not* modelled (kept honest)
 
-//! * Arithmetic is `f64`. A real implementation would be fixed-point; the
-//!   f64 model checks the *algorithm and the schedule*, not quantization.
+//! * **The mesh's arithmetic is `f64`.** The mesh checks the *algorithm and
+//!   the schedule*, not quantization; quantization is a separate path
+//!   ([`quant`]), which walks the same task graph in `i16`/`i32` and is gated
+//!   against the same golden. Its rounding convention (round at the twiddle
+//!   product, keep every integer bit in between, one `Q15` ROM) is a
+//!   *conservative cartoon*, not the datapath of any shipped FFT core: a real
+//!   one rounds per stage with guard bits or block-floating point.
 //! * Network contention is *counted*, not simulated: [`network`] reports how
 //!   often two words wanted the same link in the same clock, but it does not
 //!   serialise them and it changes no clock count. Cross-tile reads are
@@ -149,8 +160,15 @@ pub mod network;
 /// **Relative model units, never watts.**
 pub mod power;
 
+/// The fixed-point arithmetic path: `i16` samples, a `Q15` twiddle ROM, an
+/// `i32` integer radix-2 FFT over the crate's own task graph, and the
+/// quantization gate that compares it with the `f64` golden. **A model of the
+/// hardware arithmetic, not silicon.**
+pub mod quant;
+
 pub use network::NetworkStats;
 pub use power::PowerEstimate;
+pub use quant::{fixed_fft, quantization_error};
 
 use std::collections::VecDeque;
 
