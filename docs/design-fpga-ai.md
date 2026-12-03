@@ -2052,6 +2052,17 @@ Rates are in **Hz**, frame periods in **µs**, depth in **bins**, and the action
 in **W and mm/s** — `chain::UNITS`, unchanged. No micrometre, millisecond or
 weld-recipe conversion is faked anywhere in the crate.
 
+### 18.2a The optimised 330 MHz / 330 kHz variant
+
+At the same 715-clock task graph, raising the model clock from 250 MHz to
+**330 MHz** changes the FPGA latency from 2.86 µs to **2.17 µs**
+(`715 / 330 MHz`). With the same 0.5 µs API and 0.2 µs downstream cost, the
+per-frame service demand is **2.87 µs**, which fits inside the **3.03 µs**
+period of a **330 kHz** line rate. The queue stays empty and no frame is
+dropped. This is the optimized variant: a higher clock, not a shorter FFT and
+not a new sensor. It remains a model estimate — the 330 MHz clock is a chosen
+operating point, not a timing-closure measurement.
+
 ### 18.2 The queue, and what a drop means
 
 One server, first in first out, `service_time_us` per frame. Frame `i` arrives

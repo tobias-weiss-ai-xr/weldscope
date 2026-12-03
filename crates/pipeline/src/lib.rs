@@ -596,4 +596,21 @@ mod tests {
         });
         assert!(err.is_err(), "a negative API cost must panic");
     }
+
+    /// Optimised 330 MHz / 330 kHz variant: the same 715-clock task graph at a
+    /// higher clock closes the 330 kHz frame period with a 0.5 us API.
+    #[test]
+    fn optimised_330_mhz_meets_330_khz() {
+        let config = SimConfig::default().with_clock_hz(330.0e6);
+        let frames = ramp_frames(&config, DEFAULT_TARGET_BIN, 96);
+        let r = run_pipeline(&config, &frames, DEFAULT_TARGET_BIN, 330_000.0, 0.5, 4);
+        assert!((r.frame_period_us - 1.0e6 / 330_000.0).abs() < 1e-9);
+        assert!((r.fpga_latency_us - 715.0 / 330.0).abs() < 1e-9);
+        assert!((r.service_time_us - (715.0 / 330.0 + 0.5 + 0.2)).abs() < 1e-9);
+        assert!(r.meets_rate);
+        assert_eq!(r.drops, 0);
+        assert_eq!(r.queue_max, 0);
+        assert_eq!(r.frames, r.steps.len());
+    }
+
 }
