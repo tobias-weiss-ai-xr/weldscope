@@ -5,6 +5,7 @@
 //! cargo run -p fpgasim --bin fpgasim -- --area      # the calibrated area estimate, as JSON
 //! cargo run -p fpgasim --bin fpgasim -- --quant     # the fixed-point gate, as JSON
 //! cargo run -p fpgasim --bin fpgasim -- --control   # the closed loop on a depth ramp, as JSON
+//! cargo run -p fpgasim --bin fpgasim -- --uncertainty # the clock/latency/rate bands, as JSON
 //! cargo run -p fpgasim --bin fpgasim                # human-readable summary
 //! ```
 //!
@@ -16,7 +17,8 @@
 //! `--quant` prints the fixed-point arithmetic path's error against the same
 //! golden; `--control` prints the laser actions the closed loop asks for on a
 //! synthetic depth ramp (a control law on simulated profiles — no plant, no
-//! weld recipe).
+//! weld recipe); `--uncertainty` prints those point outputs as intervals
+//! (clock, latency, rate, effective rate).
 
 use num_complex::Complex64;
 
@@ -36,6 +38,15 @@ fn main() {
     if args.iter().any(|a| a == "--quant") {
         let samples = config.samples();
         println!("{}", fpgasim::quant::quantization_report(&config, &samples));
+        return;
+    }
+
+    // The uncertainty view: the same point outputs as intervals — the clock
+    // envelope, the latency recomputed at both of its ends, and the two rate
+    // bands (nominal and effective). One mesh run, for the clock count.
+    if args.iter().any(|a| a == "--uncertainty") {
+        let u = fpgasim::bands(&config, fpgasim::uncertainty::EFFECTIVE_RATE_LOW_HZ);
+        println!("{}", u.to_json());
         return;
     }
 
@@ -131,6 +142,18 @@ fn main() {
         area.bram36
     );
     println!("  clock      : {:.0} MHz", config.clock_hz / 1.0e6);
+    let u = fpgasim::bands(&config, fpgasim::uncertainty::EFFECTIVE_RATE_LOW_HZ);
+    println!(
+        "  uncertainty: clock {:.0}..{:.0} MHz, latency {:.2}..{:.2} us, rate {:.0}..{:.0} kHz, effective rate {:.0}..{:.0} kHz (bands on literature anchors and a stated clock limit — not a measurement)",
+        u.clock_band.low / 1.0e6,
+        u.clock_band.high / 1.0e6,
+        u.latency_band.low,
+        u.latency_band.high,
+        u.rate_band.low / 1.0e3,
+        u.rate_band.high / 1.0e3,
+        u.effective_rate_band.low / 1.0e3,
+        u.effective_rate_band.high / 1.0e3,
+    );
     for row in &report.rates {
         println!(
             "  rate {:>6.0} Hz: frame {:>4.1} us, throughput {:>9.0} A-scans/s, latency {:>4.2} us -> {}",

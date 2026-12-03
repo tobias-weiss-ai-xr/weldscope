@@ -702,6 +702,11 @@ the "counted but never priced" gap for the network and give the optimizer a
 schedule-to-schedule power ordering. Neither produces a watt, a joule or a
 nanosecond: the row above stays as it is.
 
+§16 brackets the *point outputs* of §10–§15 as **intervals** — clock, latency,
+rate and effective rate — which narrows nothing further but stops a single
+number from being quoted as though the fabric clock and the dark-A-line
+fraction were known. The row above stays as it is.
+
 
 ---
 
@@ -1613,3 +1618,168 @@ The tests assert, independently of the JSON:
     messages;
 12. **The JSON carries its units and its verdict**, and `summary` counts the
     frames and the two directions.
+
+---
+
+## 16. Uncertainty bands: outputs as intervals, not false point estimates (a model, not silicon)
+
+> **This section is a model, not silicon.** The bands below are intervals
+> *around* the §10–§15 model outputs, anchored on literature rates and on a
+> *stated* engineering clock limit. Nothing was synthesized, placed, routed,
+> timed or measured, no band is a confidence interval (no distribution, no
+> variance, no sample size stands behind any end of one), and no band changes
+> a clock of §10. What the bands do change is how the numbers may be *quoted*.
+
+Every earlier section answers with a number: 715 clocks, 2.86 µs, 350 631
+A-scans/s, 6576 LUT. Each is honest about being counted in a model — and each
+is still a **false point estimate** the moment a reader asks "at which clock?",
+"for which sensor?" or "how many of those A-lines were dark?". §12 already
+brackets its *fitted* LUT/FF with a band; this section brackets the *point
+outputs* with the range of their inputs, which is a different operation and
+needs its own anchors.
+
+```text
+clock            250 MHz ……………………… 600 MHz     modelled clock → engineering limit
+latency          1.19 µs ……………………… 2.86 µs     the SAME 715 clocks, divided by both
+rate             250 kHz ……………………… 312 kHz     coaxial OCT preset → Webster 2014
+effective rate    81 kHz ……………………… 312 kHz     Fleming 2023 → Webster 2014
+```
+
+### 16.1 The four bands, and where each end comes from
+
+| band | low end | high end | what kind of number the ends are |
+|---|---|---|---|
+| **clock** | 250 MHz = `fpgasim::CLOCK_HZ`, the clock every §10 figure is reported at | 600 MHz = `CLOCK_MAX` of `scripts/fpga_feasibility.py` | an engineering envelope, not a datasheet row |
+| **latency** | one isolated A-scan **at 600 MHz** (1.19 µs) | the same A-scan **at 250 MHz** (2.86 µs) | a *derived* band: one clock count, two clocks |
+| **rate** | 250 kHz, `config/presets/coaxial-oct-250khz.json` (4 µs frame) | 312 kHz, Webster et al. 2014, doi:10.1364/ol.39.006217 | literature / product-class anchors (§9.3) |
+| **effective rate** | 81 kHz, Fleming et al. 2023, doi:10.1016/j.addma.2023.103798 | 312 kHz, Webster et al. 2014 | a *measured effective* rate and a *nominal* line rate |
+
+Three bands are spans of the world — the clock a fabric might close at, the
+rate a sensor might demand, the rate a loop might actually get. The latency
+band is the interesting one, because it is **propagated rather than guessed**:
+the mesh counts clocks, and a clock count is a property of the task graph and
+the placement, not of the clock (`run_mesh` never reads `SimConfig::clock_hz`).
+So `uncertainty::bands` measures the latency **once** — the same 715 clocks
+`simulate` reports — and divides it by both ends of the clock band. No second
+simulation, no ±20 % rule of thumb: the band is exactly as wide as the clock
+uncertainty that causes it.
+
+**Why 600 MHz is not a timing claim.** AMD's DS197/DS180 quote the DSP48E1
+slice at up to 550 MHz on 7-series parts (§9.3), and 600 MHz is the
+`CLOCK_MAX` the feasibility sweep already uses as a *conservative DSP-heavy
+timing-closure limit*. The band's top therefore sits above the one datasheet
+figure in this area **on purpose**: a multiplier toggling at 550 MHz says
+nothing about whether *this* mesh closes timing at 600 MHz, and nothing in this
+repository claims it does. The band says "anywhere in this range"; it does not
+say "we reach the top of it". Likewise 250 MHz is the conservative end — §10.3
+shows a 1017-clock placement that already misses 312 kHz at 250 MHz.
+
+**Why the effective-rate band is not the rate band.** §9.2 established the
+distinction: Fleming et al. ran inline coherent imaging at a **280 kHz
+nominal** rate and report **71 % "dark" A-lines**, i.e. **81 kHz effective**
+(66–97 kHz over 1 ms windows). The nominal band is what the sensor delivers;
+the effective band is what the loop *gets*. Its upper end is the nominal line
+rate itself — the no-dark-A-line case — so the same Webster anchor closes both
+bands. Two honest asymmetries, stated rather than smoothed over:
+
+* the low end is the published **mean** effective rate, so a 1 ms window can dip
+  to 66 kHz, *below* the band; the per-window spread is a second-order widening
+  this model does not fake;
+* the two ends are different *kinds* of number (a measured effective rate and a
+  nominal line rate), which is why every band carries its anchor labels into
+  JSON instead of just its two numbers.
+
+### 16.2 The contract a caller can check
+
+1. **Ordered** — `low <= high` for every band, for every input. `Band::new`
+   sorts its ends and collapses a non-finite end to `0.0`, so no NaN can
+   produce an inverted interval.
+2. **Bracketing** — each band *contains* the point value it brackets: the
+   configured clock, the configuration's own rate anchors, the caller's
+   effective-rate estimate, and the latency at the configured clock. A point
+   outside the anchors **widens** the band (`Band::including`) instead of
+   falling out of it, because an interval that excluded its own point estimate
+   would be the false precision this section exists to remove.
+3. **Deterministic** — the clock count comes from one mesh run of the crate's
+   fixed stimulus under `BASELINE_VARIANT`, so the same `SimConfig` gives the
+   same bands bit for bit.
+4. **Labelled** — `--uncertainty` prints each band as `[low, high]` with its
+   unit, its two anchor labels and a `note` that says the bands are not
+   silicon, not a synthesis result, not a measurement and not a confidence
+   interval.
+
+### 16.3 What the bands do and do not change
+
+* **What changes is the quoting.** "The mesh answers in 2.86 µs" becomes "the
+  mesh answers in **1.19–2.86 µs** over the 250–600 MHz envelope", and "the loop
+  runs at 312 kHz" becomes "the loop gets **81–312 kHz** of usable A-lines".
+  Both are true at once; only the second survives contact with a fabric that
+  closes at 400 MHz and a weld that returns 70 % dark A-lines.
+* **What does not change is any §10 verdict.** The bands are intervals *over*
+  the model, not a re-run of it: 715 clocks, 713 clocks, the traffic counts,
+  the power units and the §12 area estimate are byte-identical, and
+  `--report`/`--area`/`--quant`/`--control` print what they printed before.
+* **The band is not a worst-case analysis.** Nothing combines the bands: a
+  600 MHz fabric *and* a 312 kHz rate *and* zero dark A-lines is not a joint
+  claim, and the band edges are not simultaneous. Reading them as a corners
+  analysis would invent a correlation this repository has no source for.
+* **No distribution, no probability.** A value in the middle of a band is not
+  more likely than one at its ends; the bands are the furthest-apart defensible
+  anchors, which is all the sources support (§6).
+
+### 16.4 How to reproduce, and what the tests check
+
+```sh
+cargo test -p fpgasim                     # 116 tests (15 on this section) + 12 doctests
+cargo run -q -p fpgasim --bin fpgasim -- --uncertainty       # one JSON object, last line
+python scripts/gates/gate_t17_fpga_uncert.py                 # GATE PASS: UNCERT
+```
+
+The library exposes the bands as `fpgasim::bands` / `fpgasim::Band` /
+`fpgasim::UncertaintyReport` (re-exported from `lib.rs`) plus
+`fpgasim::uncertainty::{latency_clocks, latency_us, CLOCK_LOW_HZ,
+CLOCK_HIGH_HZ, RATE_LOW_HZ, RATE_HIGH_HZ, EFFECTIVE_RATE_LOW_HZ,
+EFFECTIVE_RATE_HIGH_HZ}` and the anchor labels. `bands(&config,
+effective_rate_hz)` takes the caller's point estimate of the effective rate,
+because that estimate is the one input the configuration does not carry.
+
+The tests assert, independently of the JSON:
+
+1. **`low <= high` for every band**, on the default mesh and on five other
+   shapes/rates — including a NaN effective rate and an infinite one — and
+   every band is non-negative and contains its own ends;
+2. **The default bands contain the point values**: the modelled 250 MHz, the
+   reported 2.86 µs (equal to `simulate`'s own `latency_us`, and the band's
+   high end), both configured rate anchors, and the effective rate passed in;
+3. **The effective-rate band is the literature span** — exactly 81 kHz to
+   312 kHz, containing both — and the nominal rate band is exactly 250 kHz to
+   312 kHz;
+4. **The latency band is recomputed, not guessed**: `latency_clocks` is 715 and
+   equals `SimReport::latency_clocks`, the band ends are that count divided by
+   both ends of the clock band, and the band is a real interval (1.19 µs to
+   2.86 µs, not collapsed);
+5. **It is deterministic**: two calls are bit-identical (`to_bits` on every
+   end) and give the same JSON;
+6. **The clock band is the published envelope** — 250…600 MHz, containing the
+   550 MHz DSP48E1 figure rather than claiming to beat it — and the latency
+   band follows the mesh (a 1024/8 mesh is faster at both ends);
+7. **Out-of-band points widen instead of escaping**: a 125 MHz or 700 MHz
+   configured clock, a 500 kHz rate anchor and a 500 kHz effective-rate
+   estimate each stretch their band and leave the literature anchor inside it;
+8. **`Band::new` is total and ordered**: swapped ends are sorted, and a NaN or
+   infinite end collapses to `0.0` (`Band::ZERO`) instead of poisoning the
+   ordering; `including` never shrinks a band and ignores non-finite values;
+9. **An unusable clock has no finite latency**: `latency_us(715, 0)` is `inf`
+   rather than a plausible-looking number, while `latency_us(715, 250 MHz)` is
+   exactly 2.86 µs;
+10. **The JSON carries its units, its anchors and its disclaimer**: both DOIs
+    appear in the effective-rate labels, the units are `Hz`/`us`, every band
+    serialises as an ordered `[low, high]`, and the note says "not silicon" and
+    "not a confidence interval";
+11. **The anchors agree with the crate's own constants** (`RATE_PRESET_HZ`,
+    `RATE_ICI_HZ`, `CLOCK_HZ`) and name their sources;
+12. **An invalid `SimConfig` panics the way the rest of the crate does** instead
+    of silently producing bands;
+13. **Only the effective band depends on the effective rate**, and Fleming's
+    97 kHz window figure widens nothing because it is already inside the
+    anchors.

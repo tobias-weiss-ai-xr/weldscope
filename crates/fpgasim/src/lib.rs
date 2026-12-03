@@ -74,6 +74,13 @@
 //!   [`quantization_error`] is its distance from [`simulate_spectrum`], gated
 //!   by [`quant::MAX_QUANT_ERROR`] (`quant`). **A model of the hardware
 //!   arithmetic, not silicon** — the mesh itself still runs in `f64`.
+//! * [`bands`] is the *uncertainty* view of a [`SimConfig`]: the point
+//!   outputs as intervals — the clock band (250…600 MHz), the latency band
+//!   (the same clock count recomputed at both ends of it), the rate band
+//!   (250…312 kHz) and the effective-rate band (81 kHz Fleming et al. 2023 …
+//!   312 kHz Webster et al. 2014) ([`uncertainty`]). **Anchors on literature
+//!   and on stated engineering limits — not a measurement, not a synthesis
+//!   result, and not a confidence interval.**
 //!
 //! ## What is modelled
 //!
@@ -173,6 +180,12 @@ pub mod power;
 /// hardware arithmetic, not silicon.**
 pub mod quant;
 
+/// Uncertainty bands over clock, latency, rate and effective rate: the crate's
+/// point outputs as intervals anchored on the modelled clock, a stated
+/// engineering clock limit and the literature rate anchors. **Anchors, not a
+/// measurement, not a synthesis result and not a confidence interval.**
+pub mod uncertainty;
+
 /// Closed-loop control: one [`DepthProfile`] per frame → one
 /// [`ControlAction`] (laser power, travel speed, deviation label), which is
 /// the monitoring → control link the crate exists to close. **A control *law*
@@ -184,6 +197,7 @@ pub use control::{closed_loop, step, ControlAction};
 pub use network::NetworkStats;
 pub use power::PowerEstimate;
 pub use quant::{fixed_fft, quantization_error};
+pub use uncertainty::{bands, Band, UncertaintyReport};
 
 use std::collections::VecDeque;
 
