@@ -1983,3 +1983,178 @@ The tests assert, independently of the JSON:
 14. **The compiled-in weights are the repo's model**: `WEIGHTS_JSON` is
     byte-identical to `ai/weights.json` on disk, so the crate cannot drift from
     the file the `ai` service loads.
+
+---
+
+## 18. Whole-chain pipeline simulation: sensor → FPGA → API → downstream (a model of assumptions, not silicon)
+
+> **This section is a model of assumptions — not a physical sensor, not
+> silicon, not an API implementation and not a weld recipe.** `crates/pipeline`
+> composes stages that each already had a section and a gate of their own
+> (§10's mesh, §17's chain); it adds no new physics, no new hardware and no new
+> claim. What it adds is *timing*: the four latencies of the path and the queue
+> that forms when they overrun the frame period. **Three of the four latencies
+> are stated assumptions, and none of the numbers below is a measurement, a
+> datasheet value or a synthesis result.**
+
+§§10–17 answered one stage at a time whether that stage could keep up. None of
+them could answer the question the system actually asks: **with a camera
+delivering a frame every 4 µs, does the whole path keep up — and what happens
+to a frame when it does not?** `crates/pipeline` answers that, and answers it
+in the only honest way available, which is to say which of its inputs are
+counted and which are assumed:
+
+```text
+camera ----------> FPGA ------------------> realtime API --------> chain (§17)
+frame i            run_mesh                 api_latency_us         chain::run_chain
+arrives at         BASELINE_VARIANT         per profile            per frame
+i * 1e6 / rate     latency_clocks
+                   / clock_hz * 1e6
+                   |
+                   +--> one FIFO server: service = fpga + api + downstream <---+
+                                   queue_cap frames of waiting room,          |
+                                   a frame that finds it full is dropped -----+
+```
+
+`pipeline::run_pipeline(config, frames, target_bin, sensor_rate_hz,
+api_latency_us, queue_cap)` runs that once and returns one `PipelineReport`:
+the four latencies, the service time they add up to, the queue's high-water
+mark and drop count, the verdict `meets_rate`, and §17's steps (one
+`ChainStep` per frame — a dropped frame still gets its step, because the drop
+models the *queue*, not the chain). `--report` prints the whole run as one JSON
+object with a `units` label and a `model` disclaimer.
+
+### 18.1 The four latencies, and the status of each
+
+| stage | value (default mesh) | unit | status |
+|---|---|---|---|
+| sensor: line-camera exposure + readout | 3.3 | **µs** | **assumption** — `pipeline::SENSOR_LATENCY_US`; no datasheet in `docs/literature.md` states it |
+| FPGA: one isolated A-scan through the mesh | 715 / 250 MHz = **2.86** | **µs** | **counted** by §10's `run_mesh` on `BASELINE_VARIANT` — a model count, not silicon |
+| realtime API: one profile | 0.5 in the demo | **µs** | **assumption** — a caller-supplied argument, not a benchmark of any API |
+| downstream: §17's `chain::run_chain` | 0.2 | **µs** | **assumption** — `pipeline::DOWNSTREAM_LATENCY_US`, not a benchmark of that Rust code |
+| **service time** of one frame | 2.86 + 0.5 + 0.2 = **3.56** | **µs** | derived: the three terms above |
+| **end to end** (exposure → action, no queue wait) | 3.3 + 3.56 = **6.86** | **µs** | derived: `sensor_latency_us + service_time_us` |
+
+Two things are easy to get wrong here and are therefore written down:
+
+* **The sensor latency is not in the service time.** It delays *every* frame by
+  the same amount, so it shifts the answer and changes no rate arithmetic; the
+  queue is about the server, which starts when the frame is delivered. Add it
+  with `PipelineReport::end_to_end_us` for the latency of one frame.
+* **The FPGA term is a latency, not a throughput.** `fpgasim::simulate`
+  measures `latency_clocks` on a *single isolated A-scan*; `RunStats::clocks`
+  is the makespan of whatever batch it was given, so `crates/pipeline` runs the
+  batch (as the frame sequence demands) *and* one isolated A-scan, and takes
+  the latency from the latter. The batch's makespan per frame is the
+  steady-state cost, which is a throughput figure and is reported by §10.
+
+Rates are in **Hz**, frame periods in **µs**, depth in **bins**, and the action
+in **W and mm/s** — `chain::UNITS`, unchanged. No micrometre, millisecond or
+weld-recipe conversion is faked anywhere in the crate.
+
+### 18.2 The queue, and what a drop means
+
+One server, first in first out, `service_time_us` per frame. Frame `i` arrives
+at `i * 1e6 / sensor_rate_hz` µs; if the previous service is still running it
+waits, and if `queue_cap` frames are already waiting it is **dropped** —
+counted in `drops`, never served, and it consumes no server time. `queue_max`
+is the high-water mark of frames *waiting* (a frame being served is not
+waiting), so `queue_max <= queue_cap` holds for every capacity, and a chain
+that keeps up reports `queue_max = 0`. `meets_rate` is
+`service_time_us <= frame_period_us && drops == 0`.
+
+On the default mesh with 192 frames of §15's ramp, an API cost of 0.5 µs and a
+four-frame queue:
+
+| sensor rate | frame period | service time | queue cap | queue max | drops | meets rate |
+|---|---|---|---|---|---|---|
+| 250 kHz (§1 preset) | 4.000 µs | 3.560 µs | 4 | 0 | 0 of 192 | **yes** |
+| 312 kHz (§1 inline coherent imaging) | 3.205 µs | 3.560 µs | 4 | 4 | 16 of 192 | **no** |
+
+The reading is the one §10 already gave, now with the queue made explicit: the
+250 kHz preset fits with 0.44 µs of slack per frame, and the 312 kHz line rate
+does not — the backlog grows by 0.355 µs per frame until the four-frame queue
+is full, and from frame 41 the queue loses **one frame in ten** (16 of the 192
+in this run). **That is a property of the assumed latencies, not of any
+hardware**: change `api_latency_us` from 0.5 µs to 0.3 µs and the 312 kHz row
+stops dropping. The crate's job is to make that trade-off visible with its
+assumptions attached, not to predict a production system's drop rate. The
+arithmetic of the row is worth stating plainly, because it is the row's whole
+content: the 312 kHz frame leaves `3.205 - 2.86 - 0.2 = 0.145 µs` for the API,
+so the assumed 0.5 µs API cannot fit and an API cost of 0.1 µs would (service
+3.16 µs, no drops) — the mesh latency is counted, the rest is a choice.
+
+### 18.3 What is deliberately not in the model
+
+* **No sensor.** Frame `i` arriving at `i * 1e6 / sensor_rate_hz` is a
+  constant-rate line camera with no jitter, no exposure overlap and no
+  readout pipeline; the 3.3 µs is an estimate, not a measurement.
+* **No API.** `api_latency_us` is a number the caller supplies. Nothing here
+  models a transfer, a driver, a zero-copy path, a kernel bypass or a
+  scheduler; the realtime API is a service time and nothing more.
+* **No queueing theory.** One deterministic FIFO server with a finite waiting
+  room: no burstiness, no priority, no reordering, no back-pressure into the
+  sensor (a real camera would be told to stop, not silently lose frames).
+* **No cost for the drop.** A dropped frame costs nothing downstream and the
+  chain still produces its step, so the report shows what the *queue* lost and
+  not what the control loop would have done without that frame.
+* **No plant.** The frames are §15's stimulus: no weld pool answers the action
+  (§15.2), so the pipeline monitors and decides; it does not close a physical
+  loop, and its end-to-end latency is not an actuation deadline.
+* **No measurement anywhere.** The FPGA term is counted inside a mesh model,
+  the other three are assumptions, and the classifier's weights were fitted on
+  simulated features (§17).
+
+### 18.4 How to reproduce, and what the tests check
+
+```sh
+cargo test -p pipeline                                     # 9 tests + 1 doctest
+cargo run -q -p pipeline --bin pipeline -- --report        # one JSON object, last line
+cargo run -q -p pipeline --bin pipeline                    # human-readable summary
+python scripts/gates/gate_t19_pipeline.py                  # GATE PASS: PIPELINE
+```
+
+`--report` runs 192 frames of §15's depth ramp around target bin 300 at the
+250 kHz preset, with an API cost of 0.5 µs and a four-frame queue, so the JSON
+carries every latency, the service time, the queue's high-water mark and drop
+count, the `meets_rate` verdict, one step per frame with its own `units` label,
+and the `model` disclaimer. The library exposes `pipeline::run_pipeline`,
+`pipeline::PipelineReport` (with `end_to_end_us` and `to_json`) and the
+constants `pipeline::{SENSOR_LATENCY_US, DOWNSTREAM_LATENCY_US, UNITS, MODEL}`.
+No third-party dependency was added: the crate depends on `fpgasim`, `chain`
+and the workspace's `serde_json`.
+
+The tests assert, independently of the JSON:
+
+1. **250 kHz meets the rate and drops nothing**: the service time fits the
+   4.000 µs frame, `meets_rate` is set, `drops == 0` and `queue_max == 0`;
+2. **312 kHz misses the rate and drops**: the same service time overruns the
+   3.205 µs frame, `meets_rate` is cleared, and `drops > 0` with a non-empty
+   backlog;
+3. **The queue cap is respected**: for capacities 0, 1, 2, 4 and 8 the
+   high-water mark never exceeds the capacity, a wider queue never drops more
+   frames than a tighter one, capacity 0 drops the frames that arrive behind a
+   busy server but still serves the first of each lull, and a chain that keeps
+   up reports `(queue_max, drops) == (0, 0)` at every capacity;
+4. **`frames == steps.len()`**, frame by frame, and the steps are exactly §17's
+   (`chain::run_chain` on the same input) — including for a run that drops
+   frames;
+5. **The service time is the sum of the three stages**: `fpga + api +
+   downstream` to within 1e-12, the sensor and downstream terms are the
+   published constants, `end_to_end_us` adds the sensor term, and the FPGA term
+   is `run_mesh`'s own clock count of one isolated A-scan at the config's
+   clock;
+6. **It is deterministic**: two runs are equal field by field, give the same
+   JSON string, and agree bit for bit in `confidence` and `peak_amp`;
+7. **The JSON carries its units and its disclaimer**: every field is present,
+   `frames` / `drops` / `meets_rate` match the report, there is one step per
+   frame with the chain's `units` label on it, and `model` says "not a sensor"
+   and "not a weld recipe";
+8. **The queue model is one FIFO server**: hand-checked arrival, service,
+   waiting and drop sequences, including a capacity that is one frame too
+   narrow and one that is just wide enough;
+9. **The contract is enforced**: an empty sequence gives no steps and no
+   queueing but still measures the FPGA latency, a wrong-length frame panics
+   the way `run_mesh` does, and a non-positive rate or a negative API cost is
+   refused.
+
