@@ -612,7 +612,8 @@ Consequences for this design, stated honestly:
    the golden/corpus gate, not a guarantee of our simulation.
 3. **The control deadline stays open.** Paper 51 names closed-loop CLIP
    monitoring but does not state the required latency — which is why §4.2
-   keeps `L` as a parameter and §8.2 refuses to assume a 4 µs latency.
+   keeps `L` as a parameter, §8.2 refuses to assume a 4 µs latency, and §15's
+   control law (depth → laser action) claims no deadline either.
 4. **Algorithms matter as much as silicon.** Intensity accumulation and
    DBSCAN+percentile (§8.4's peak-region fidelity) are corpus-validated
    extraction methods; the FPGA's prune/quantize actions must preserve the
@@ -934,7 +935,7 @@ the `+1` keeping zero and silence finite); step 3 mirrors
 ### 11.2 What the gate checks, and what it does not
 
 ```sh
-cargo test -p fpgasim                       # 76 tests (9 on the adapter, 17 on §13, 12 on §14)
+cargo test -p fpgasim                       # 101 tests (9 on the adapter, 17 on §13, 12 on §14, 25 on §15)
 python scripts/gates/gate_t13_fpga_post.py   # GATE PASS: POST
 ```
 
@@ -1247,7 +1248,7 @@ an independent result, since both read the same schedule.
 ### 13.5 How to reproduce, and what the tests check
 
 ```sh
-cargo test -p fpgasim                                   # 76 tests (17 on these two models)
+cargo test -p fpgasim                                   # 101 tests (17 on these two models)
 cargo run -p fpgasim --bin fpgasim -- --report          # one JSON object, last line
 python scripts/gates/gate_t14_fpga_net_power.py          # GATE PASS: NET/POWER
 ```
@@ -1414,7 +1415,7 @@ crate's fixed stimulus (reproduce with `--quant`, §14.4):
 ### 14.4 How to reproduce, and what the tests check
 
 ```sh
-cargo test -p fpgasim                                   # 76 tests (12 on this section)
+cargo test -p fpgasim                                   # 101 tests (12 on this section)
 cargo run -q -p fpgasim --bin fpgasim -- --quant        # one JSON object
 python scripts/gates/gate_t15_fpga_quant.py             # GATE PASS: QUANT
 ```
@@ -1452,3 +1453,163 @@ The tests assert, independently of the JSON:
 9. **The report carries its verdict and its units**, and the lengths are
    enforced: a wrong-length input panics in `fixed_fft`, `integer_fft` and
    `quantization_error`.
+
+---
+
+## 15. Closed-loop control: from depth profile to laser action (a model, not silicon)
+
+> **This section is a model, not silicon — and not a weld recipe.** Nothing
+> here drives a laser, closes a loop on a real machine or holds a validated
+> process window. The "actuator" is two `f64` numbers computed from the §11
+> depth profile in plain Rust, with gains that were *chosen* and not
+> identified from any process. No number in this section is a measurement, a
+> datasheet value or a synthesis result, and it changes no clock of §10.
+
+§11 stopped at monitoring: it turned the simulated spectrum into a depth
+profile and its dominant peak. That is the last *observation* in the chain, and
+a monitor that only observes is not a controller. This section closes the loop
+the project is actually about — *measured depth → laser action* — at the only
+level this repository can close it honestly: as a **control law on simulated
+profiles**, executable and testable, with the plant it would act on left
+explicitly out of the model.
+
+```text
+SimConfig -> run_mesh -> depth_profile (§11) -> control::step -> ControlAction
+  2048 pts     16 tiles      peak_bin, peak_amp      |       laser_power_w (W)
+                                         peak deeper? ---->  speed_mm_s (mm/s)
+                                         peak shallower?     defect
+                                         no peak? hold
+```
+
+`fpgasim::control::closed_loop(config, frames, target_bin)` runs that chain
+over a sequence of A-scans and returns **one action per frame**;
+`fpgasim::control::step(profile, target_bin, base_power_w, base_speed_mm_s)`
+is the single-step law for a caller that already holds a profile.
+
+### 15.1 The rule
+
+Depth bins grow with depth, so "the measured peak is deeper than the target" is
+`peak_bin > target_bin`. Heat input per millimetre has to fall when the weld
+penetrates too far and rise when it does not penetrate far enough, and the two
+actuators move heat input in the same direction — power up, or slower travel,
+means more energy per millimetre. The law therefore moves **both** knobs
+together, by one signed fraction:
+
+| measured peak | `u` | `laser_power_w` | `speed_mm_s` | `defect` |
+|---|---|---|---|---|
+| deeper than target (`err > 0`) | `+` | below base | above base | `over_penetration` |
+| shallower than target (`err < 0`) | `-` | above base | below base | `incomplete_penetration` |
+| on target (`err == 0`) | `0` | base | base | `None` |
+| **no peak** (dark A-scan) | - | base | base | `None` |
+
+with `err = peak_bin - target_bin` in bins and
+`u = clamp(err * GAIN_PER_BIN, +-MAX_ADJUST)`.
+
+| constant | value | status |
+|---|---|---|
+| `GAIN_PER_BIN` | 0.005 per bin | **chosen**, round, uncalibrated — no source identifies it |
+| `MAX_ADJUST` | 0.20 (±20 % per frame) | **chosen**: bounds one frame's demand and keeps both actuators positive |
+| `DEAD_BAND_BINS` | 0 | **chosen**: every measurable bin corrects; a real loop would want hysteresis here |
+| `BASE_POWER_W` / `BASE_SPEED_MM_S` | 1000 W / 50 mm/s | **an arbitrary model operating point**, not a datasheet value and not a weld recipe |
+| `DEFECT_SHALLOW` | `incomplete_penetration` | the repo's own defect class (`crates/sim::Defect::Incomplete`), anchored by Sokolov et al. 2020, doi:10.2351/7.0000086 |
+| `DEFECT_DEEP` | `over_penetration` | **this module's symmetric label** for "deeper than target", not a class from the corpus |
+
+Three properties of the rule are asserted rather than argued:
+
+1. **A dark A-scan is not a correction.** When nothing stands above the noise
+   floor (§11's `peak_amp == 0`) there is no depth to correct against, so the
+   loop holds the operating point and reports `defect = None` instead of
+   inventing an error out of an argmax. Whether a *run* of dark frames is a
+   fault (optics blocked, keyhole lost) is `crates/detect`'s verdict, not this
+   law's.
+2. **The law is bounded and scale-free.** The clamp keeps a wild frame from
+   demanding an impossible action (never a negative power, never a negative
+   speed), and because the law is multiplicative its behaviour does not depend
+   on the arbitrary operating point — doubling the base doubles the action and
+   changes nothing else.
+3. **The result does not depend on the mesh's schedule.** §10's confluence
+   carries through: the same frames under any schedule seed give bit-identical
+   actions, because the profile is a pure function of the spectrum and the
+   spectrum is confluent.
+
+### 15.2 What is deliberately not in the model
+
+* **No plant.** `closed_loop` maps a *given* sequence of A-scans to actions;
+  the frames are the input, not the consequence of the previous action. A real
+  loop closes through the melt pool — milliseconds of thermal inertia, a laser
+  that ramps, a stage that accelerates — and none of that is here, so this
+  section says nothing about stability, overshoot, gain margins or settling
+  time. `control::ramp_frames`, which `--control` uses, is a *stimulus* (a
+  depth ramp crossing the target) in exactly the sense `sample_spectrum` is: it
+  is not a weld pool answering the loop.
+* **No deadline is claimed.** The decision is arithmetic on the §11 profile and
+  adds no clock to the §10 mesh count, but whether decision + actuation fits
+  inside the weld's response time is precisely §9's "the control deadline stays
+  open" — a real-time claim this repository cannot make.
+* **The gains are not identified.** No paper in `docs/literature.md` gives a
+  gain for OCT-in-the-loop laser welding, and no experiment here identifies
+  one. The constants make the law's *shape* executable and testable; they are
+  not a tuning, and the ±20 % clamp is not a process window.
+* **No unit conversion, no `physics` block.** The error is in bins and the
+  actuators are in W and mm/s because the caller names the operating point.
+  Mapping a bin error to micrometres (the optional `physics` block of a recipe)
+  and a depth error to a *heat input* error is process knowledge this repo does
+  not have, so it is not faked here.
+* **Nothing is synthesized.** The law is a handful of multiplies on a value the
+  §2 peak/CoM engine already produces; no DSP48, BRAM, LUT or clock is
+  attributed to it, and §12's area estimate is unchanged.
+
+### 15.3 How to reproduce, and what the tests check
+
+```sh
+cargo test -p fpgasim                                    # 101 tests (25 on this section)
+cargo run -q -p fpgasim --bin fpgasim -- --control       # one JSON object, last line
+python scripts/gates/gate_t16_fpga_control.py            # GATE PASS: CONTROL
+```
+
+`--control` prints the loop over a 9-frame depth ramp that crosses the target
+bin (300, the keyhole bin of the crate's own stimulus): four frames shallower
+than the target ask for more power and less speed, one frame lands on target
+and holds the base action, four deeper frames ask for less power and more
+speed. Every action carries `laser_power_w`, `speed_mm_s`, `defect` and a
+`units` label ("model operating point (W, mm/s) — not a weld recipe, not
+silicon"), and the sequence carries `frames`, `held`, `reduced_power`,
+`raised_power`, the gains and a `model` disclaimer, so nothing downstream can
+mistake it for a measurement of a laser. The library exposes the law as
+`fpgasim::step` / `fpgasim::closed_loop` / `fpgasim::ControlAction` (re-exported
+from `lib.rs`) plus `fpgasim::control::{correction, depth_stimulus, ramp_frames,
+summary}` and the constants of §15.1.
+
+The tests assert, independently of the JSON:
+
+1. **Deep reduces, shallow raises**: a peak 20 bins deeper than the target
+   gives 900 W / 55 mm/s, and a peak 20 bins shallower gives 1100 W / 45 mm/s —
+   both actuators, by the same fraction, in opposite directions, and exactly
+   mirrored around the base;
+2. **A single bin corrects** (`DEAD_BAND_BINS == 0`), and an out-of-range
+   target clamps instead of panicking;
+3. **A dark profile holds the base action** with `defect == None` — for a
+   silent spectrum, a flat spectrum, an empty profile, and a frame whose samples
+   are not finite (which degrades to a dark frame instead of aborting the run);
+4. **On target holds the base action**, also with `defect == None`;
+5. **The correction is bounded** at ±20 % of either actuator, keeps both
+   actuators positive, and the two fractions always sum to zero;
+6. **The law is scale-free**: the action scales with the operating point and
+   its label does not change;
+7. **The stimulus is honest**: `depth_stimulus` really puts the peak at the
+   requested bin (256 and 2048 points, four depths), reproduces byte for byte,
+   and refuses a depth or a length it cannot build;
+8. **The loop returns one action per frame**, each equal to the `step` of that
+   frame's own profile, and the sequence tracks the ramp (shallower frames
+   raise power, deeper ones reduce it, power falls monotonically as the ramp
+   deepens, the on-target frame holds);
+9. **It is deterministic and confluent**: repeated runs are bit-identical, and
+   the same frames under any of the crate's schedule variants give the same
+   actions;
+10. **It runs on the published default shape**, where the crate's own stimulus
+    peaks at bin 300 and the loop therefore holds the base action;
+11. **The contract is enforced**: an empty sequence gives no actions, and an
+    invalid `SimConfig` or a wrong-length frame panics with the crate's usual
+    messages;
+12. **The JSON carries its units and its verdict**, and `summary` counts the
+    frames and the two directions.
