@@ -1,0 +1,18 @@
+[package]
+name = "pipeline"
+version.workspace = true
+edition.workspace = true
+
+# The only dependencies this crate is allowed (workspace-inherited): the two
+# crates whose chain it composes (fpgasim for the mesh, chain for the
+# downstream path) and the report (serde_json). Nothing is added for a
+# different sensor rate, API cost or queue depth - those are runtime arguments
+# (`run_pipeline`).
+[dependencies]
+fpgasim = { path = "../fpgasim" }
+chain = { path = "../chain" }
+serde_json.workspace = true
+
+[[bin]]
+name = "pipeline"
+path = "src/main.rs"
