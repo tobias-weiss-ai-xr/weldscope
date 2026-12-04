@@ -1,0 +1,23 @@
+{
+  "name": "power-drift",
+  "joint": "alcu-foil",
+  "seam_mm": 4.2,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.024,
+  "disturbances": [
+    {
+      "at_s": 0.008,
+      "kind": "power_drift",
+      "amount": {
+        "offset_w": -30.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000336",
+    "10.3390/pr10071422"
+  ],
+  "notes": "The laser's delivery drifts a further -30 W away from its command at 8 ms, on top of the -30 W offset the actuator already carries (both figures are the ledger's laser.power_offset_w, Schmoeller et al. 2022, doi:10.3390/pr10071422 - outside the embedded corpus snapshot, so a labelled assumption). WHAT THE MODEL ACTUALLY DOES, stated plainly: the open loop's depth falls by about 18 um and stays there (mean |error| 33 um over the seam). The closed loop does NOT reject this drift, because by 8 ms it is already at the FLOOR of its +/-20 % band, still chasing a target (600 um) that sits below the depth the nominal power gives (633 um): with a quarter-power depth law the band moves the depth by only about +/-5 %, and the loop has spent all of that in its first 4 ms. Its mean |error| is lower (21 um) because it started trimming before the drift, not because it answered the drift. A seam long enough for the loop to settle at its target would show rejection; this one is honest about the band's limit. The joint and speed are Sokolov et al. 2020 (doi:10.2351/7.0000336). 4.2 mm of seam at 175 mm/s = 24 ms."
+}

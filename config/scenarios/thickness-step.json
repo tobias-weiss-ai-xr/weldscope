@@ -1,0 +1,23 @@
+{
+  "name": "thickness-step",
+  "joint": "alcu-foil",
+  "seam_mm": 6.3,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.036,
+  "disturbances": [
+    {
+      "at_s": 0.024,
+      "kind": "thickness_step",
+      "amount": {
+        "top_um": 400.0,
+        "bottom_um": 225.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000336"
+  ],
+  "notes": "G1, the disturbance the closed loop exists for: the joint changes thickness mid-seam. At 24 ms of a 36 ms seam the top sheet drops from the 450 um of Sokolov's Al 1050 foil to 400 um and the bottom sheet from 300 um to 225 um, so the acceptance window moves from [450, 750] um to [400, 625] um. THE THICKNESS STEP ITSELF IS A MODEL CHOICE, not a sourced figure: no paper in the corpus welds this joint with a step in it, and the two numbers were chosen so that the open loop's steady depth (638 um at the nominal 650 W with the actuator's -30 W offset) lands OUTSIDE the new window while the closed loop's trimmed depth (about 616 um after 24 ms of trimming) lands inside it - a margin of about 9 um at the window's upper edge, which is the honest size of the thing: with a quarter-power depth law the actuator's +/-20 % band moves the depth by only about +/-5 %, so that is all the separation any controller can buy here. A real thickness step would have to be measured. The joint, the speed and the acceptance window's definition are Sokolov et al. 2020 (doi:10.2351/7.0000336). 6.3 mm of seam at 175 mm/s = 36 ms."
+}

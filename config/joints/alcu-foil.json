@@ -1,0 +1,20 @@
+{
+  "name": "alcu-foil",
+  "architecture": "lap",
+  "top_um": 450.0,
+  "top_material": "Al 1050",
+  "bottom_um": 300.0,
+  "bottom_material": "Ni-plated Cu",
+  "nominal_power_w": 650.0,
+  "speed_mm_s": 175.0,
+  "ledger_keys": {
+    "top_um": "joint.alcu.top_um",
+    "bottom_um": "joint.alcu.bottom_um",
+    "nominal_power_w": "joint.alcu.core_min_w",
+    "speed_mm_s": "joint.alcu.speed_mm_s"
+  },
+  "sources": [
+    "10.2351/7.0000336"
+  ],
+  "notes": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (inside the embedded corpus snapshot): an Al 1050 foil of 450 um lap-joined to a Ni-plated Cu foil of 300 um, remote-laser-welded at 175 mm/s. 650 W core power is the minimum that penetrates the joint; 800 W core-only gives 0.68 +- 0.03 mm and 650 W core + 900 W ring gives 0.78 +- 0.02 mm. The three (power, depth) pairs are the only anchors the corpus carries for this joint, and the reactive plant's steady-depth map is fixed by two of them - it is a shape, not a fit. NO target percentage of the bottom sheet is stated for this joint, so the model aims at the middle of the acceptance window (bottom_penetration_pct defaults to 50) and labels that a model choice. nominal_power_w is the operating point the model starts both controllers from, not a weld recipe: nothing here prescribes a weld, and no number in this file is a predicted penetration."
+}

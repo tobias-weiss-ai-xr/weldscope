@@ -1,0 +1,15 @@
+{
+  "name": "open-warmup",
+  "joint": "alcu-foil",
+  "seam_mm": 10.5,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.06,
+  "disturbances": [],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.05,
+  "sources": [
+    "10.2351/7.0000336",
+    "10.3390/pr10071422"
+  ],
+  "notes": "An open-loop start: the loop holds the joint's nominal power for the first 50 ms and only then engages. The 50 ms is the task's own scenario figure and is a MODEL CHOICE - the ledger's control.open_loop_warmup_s (0.24 s = 10 x the laser's 24 ms step response) is a different quantity, the window the open-loop BASELINE is averaged over, and it is not used here. The seam is 60 ms (10.5 mm at 175 mm/s) so there is 10 ms of closed loop left to watch; that makes this the most expensive scenario to run (187 control windows), which is why the acceptance gate does not run it. The joint and speed are Sokolov et al. 2020 (doi:10.2351/7.0000336)."
+}

@@ -194,7 +194,9 @@ version = "0.1.0"
 dependencies = [
  "chain",
  "fpgasim",
+ "serde",
  "serde_json",
+ "sim",
 ]
 
 [[package]]

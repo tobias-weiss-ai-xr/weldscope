@@ -2200,3 +2200,325 @@ The tests assert, independently of the JSON:
    the way `run_mesh` does, and a non-positive rate or a negative API cost is
    refused.
 
+---
+
+## 19. Closed loop on one seam: reactive plant, battery joint, G1–G3 (a model, not silicon)
+
+> **Model, not silicon.** Nothing in this section is a weld recipe, a laser, a
+> sensor, a measurement or a synthesis result, and **no molten metal is
+> simulated anywhere in it**: the "weld pool" is a first-order ODE on a
+> three-anchor depth map, the "laser" is a 24 ms first-order lag, and the
+> "cell" is one thermal time constant against a 65 °C limit. Every number is
+> either read from `config/sources.json` or labelled as a model choice in the
+> prose. **This is not a weld recipe**, and nothing here predicts a weld
+> penetration.
+
+§15 produced a `ControlAction` and stopped; §17 carried one A-scan through
+every stage and stopped at the action; §18 timed that path and stopped at the
+queue. Each of them ended at the same place — **"the frames are the input, not
+the plant's answer"** — which is the honest way to say that no loop had been
+closed. `crates/sim`'s reactive plant and `crates/pipeline`'s closed loop close
+it, on one seam, with the KPIs of a model that knows what it is:
+
+```text
+        ┌──────────────── one window: 80 A-scans = 320 us at 250 kHz ────────────────┐
+        │                                                                             │
+        │  sim::KeyholeModel::advance_with_input(P_delivered, v)                      │
+        │     d_dot = (d_ss - d) / tau,  d_ss = clamp(k P^1/4 (v/v_a)^-1, 0, t1 + t2)  │
+        │     80 A-scans of that keyhole                                               │
+        │            │                                                                 │
+        │            v                                                                 │
+        │  pipeline::run_pipeline (mesh -> API -> features -> ai -> control)           │
+        │     one action per window:  fpgasim::control::step(profile, target_bin, ...)  │
+        │            │                                                                 │
+        └────────────┤                                                                 ▼
+                     └──> sim::Actuator::request(W)  ──  first-order lag 24 ms,  -30 W offset,
+                          per-step clamp ±20 % of base  ──►  next window's delivered power
+```
+
+### 19.1 Reactive keyhole plant
+
+The plant is `crates/sim`'s `KeyholeModel`, and the legacy path is untouched:
+`KeyholeModel::advance() -> Vec<f32>` still reads `config/sim.json`'s script
+(`depth0_bins`, `osc_amp_bins`, the defect windows) for the browser demo, the
+presets and every test that existed before. What is new is one method,
+**`advance_with_input(power_w, speed_mm_s) -> Vec<f32>`**, which reads the
+power and speed the loop just asked for and moves the keyhole towards the
+depth they imply. No new dependency was added to the crate.
+
+```text
+d_ss(P, v) = k * P^p * (v / v_anchor)^q        p = 1/4   (plant.depth_exponent_p)
+             clamped to [0, top_um + bottom_um]  q = -1   (plant.depth_exponent_v)
+d_dot      = (d_ss - d) / tau
+tau        = d_ss / v*        when the keyhole grows (v* = keyhole.growth_speed_min_m_s)
+            = sqrt(r0^3 rho / gamma) = 55 us when it collapses (Kroos et al. 1993)
+```
+
+* **`p = 1/4` is Semak's**, carried as a labelled assumption: the paper is
+  outside the embedded corpus snapshot and the corpus holds no `d(P)` law at
+  all. `q = -1` is derived in the ledger from `d = v* t_i` with an interaction
+  time `t_i ~ D_spot / v_feed`. **No map was fitted**: the corpus gives three
+  anchors for the Al-Cu battery tab — 650 W penetrates, 800 W core-only gives
+  0.68 ± 0.03 mm, 650 W core + 900 W ring gives 0.78 ± 0.02 mm — and `k` is
+  fixed by **one** of them (800 W, 175 mm/s → 680 µm). Three anchors are the
+  maximum, and the third one (the ring) is deliberately *not* on the map; the
+  plant's own test asserts that the map does not claim it.
+* **The map is clamped to the joint it is drilling.** `d_ss` saturates at
+  `top_um + bottom_um`, and the plant reports that as *blow-through* — the
+  keyhole has left the joint — which the verdict treats as scrap rather than as
+  a depth.
+* **Two time constants, and they are not symmetric.** Growth is limited by the
+  growth front (`tau_up = d_ss / v*`, 300 µs for a 450 µm keyhole at 1.5 m/s);
+  collapse is capillary (`tau_down = 55 µs`). Collapse outruns growth, which
+  the plant's tests assert.
+* **Fail closed, with the name.** Every constant comes from
+  `config/sources.json` (compiled in with `include_str!`, so a missing file does
+  not build) and `KeyholeModel::new` resolves all of them before anything else
+  exists: **a missing required key panics with `config/sources.json: required
+  key '<name>' is absent`**. There is no default and no fallback anywhere in
+  the crate — `sim::sources` has no `unwrap_or` on a ledger value.
+* **The measurement is quantised** to the loop mesh's depth bin (8 µm), the
+  same order as the ±14 µm ICI-vs-X-ray agreement the ledger carries
+  (`oct.error_vs_xray_um`).
+* **`osc_hz = 120` in `config/sim.json` is an unsourced script** — a fixed
+  120 Hz keyhole oscillation that no paper in the corpus states and that the
+  ledger does not carry. It stays exactly as it is, because it is the legacy
+  behaviour the demo and the presets are built on (`AGENTS.md`'s backward
+  compatibility invariant), and the reactive plant does **not** use it: it gets
+  its dynamics from `d_ss` and the two time constants instead.
+
+### 19.2 Battery joint and scenarios
+
+Two joints, both battery-tab architectures, both read from `config/joints/` at
+run time and **verified against the ledger** (`joint.verify` refuses a joint
+whose figures disagree with `config/sources.json`):
+
+| joint | top | bottom | target | status |
+|---|---|---|---|---|
+| `alcu-foil` | Al 1050 **450 µm** | Ni-plated Cu **300 µm**, lap | 450 + 50 % of 300 = **600 µm** | **sourced**: Sokolov et al. 2020, doi:10.2351/7.0000336 (in the corpus snapshot). The 50 % is a **model choice** — the paper states no target percentage, so the model aims at the middle of the acceptance window and says so |
+| `busbar-21700` | busbar **900 µm** | 21700 cell terminal **300 µm** | 900 + 63 % of 300 = **1089 µm** | **labelled assumption**: Kumar et al. 2024, doi:10.1016/j.jmrt.2024.10.012 (outside the snapshot). 63 % of the bottom sheet is penetrated; full penetration leads to electrolyte leakage and thermal runaway. The map is **not** anchored on this joint, so any KPI on it is a statement about the model |
+
+Six scenarios in `config/scenarios/`, each with `joint`, `seam_mm`,
+`speed_mm_s`, `duration_s`, `disturbances [{at_s, kind, amount}]`, `tcrit_c`
+and `notes` naming its sources:
+
+| scenario | seam | what hits the seam | what the model does with it |
+|---|---|---|---|
+| `thickness-step` | 6.3 mm / 36 ms | at 24 ms the joint steps 450/300 → **400/225 µm** | the acceptance window moves from [450, 750] to [400, 625] µm under the loop. **The step itself is a model choice** — no paper in the corpus welds this joint with a step in it |
+| `cu-to-al` | 8.4 mm / 48 ms | at 12 ms the bottom sheet becomes **2 mm Al 1050** | the geometry is sourced (doi:10.2351/7.0000803); no material factor is invented for `d_ss`, so the target (1450 µm) is unreachable and the loop saturates high |
+| `gap` | 8.4 mm / 48 ms | at 10 ms the interface disappears (`bottom_um` → 2000) | the window's upper edge runs away; the loop aims at 1450 µm, saturates, and the seam scraps on temperature |
+| `power-drift` | 4.2 mm / 24 ms | at 8 ms the delivery drifts a further **−30 W** | the open loop's depth falls and stays; the closed loop does **not** reject it (it is already at the band floor) — stated plainly rather than claimed as a win |
+| `open-warmup` | 10.5 mm / 60 ms | none; the first **50 ms** are open loop | the loop holds the nominal power until 50 ms and only then engages |
+| `beam-offset` | 4.2 mm / 24 ms | at 8 ms the OCT spot moves **34 µm** off the keyhole | the returning light scales with the leftover overlap (`1 − offset/spot`), the A-scans go dark, §15's law holds the operating point and the loop stops closing |
+
+Every scenario states `tcrit_c = 65 °C` (the ledger's `cell.tcrit_c`, Kaufmann
+et al. 2023, doi:10.3390/ma16031069 — outside the snapshot, so a labelled
+assumption); `run_closed_loop` **refuses** a scenario whose `T_crit` is not the
+ledger's, because a scenario must not be able to invent its own thermal limit.
+An unknown disturbance `kind` panics instead of running as an undisturbed seam.
+
+### 19.3 The actuator
+
+`sim::Actuator` is the laser as the loop sees it: **a first-order lag on power,
+24 ms** (`laser.step_response_s`, Schmoeller et al. 2022, doi:10.3390/pr10071422
+— a labelled assumption), **a −30 W delivery offset** (`laser.power_offset_w`,
+same paper) and **two clamps** — a single step may move the command by at most
+`±20 %` of the base operating point (the band §15's law can ask for,
+`control::MAX_ADJUST`) and at most `laser.power_step_limit_w` = 150 W (the
+largest single power change Sokolov's published window supports, 800 − 650 W).
+When either clamp binds the actuator reports `saturated`, which is a KPI and
+never a silently clipped action. **Travel speed is not actuated**: `v` is a
+scenario constant per seam, so the loop takes the power half of §15's action.
+
+### 19.4 Closed loop: G1–G3 status
+
+`pipeline::run_closed_loop(config, joint, scenario, controller,
+loop_latency_us) -> ClosedLoopReport` runs one seam: per window it applies the
+disturbances that have fired, generates 80 A-scans with
+`advance_with_input` at the delivered power, runs `run_pipeline` over them
+(the whole §18 chain: mesh → API → features → ai → control), turns the window's
+last profile into one action, and hands that action to the actuator
+`loop_latency_us` late. `Controller` is `Open` (hold the joint's nominal
+power), `P` (§15's `control::step`, once per window) or `PI` (the same plus an
+integral term, `KI_PER_BIN`, chosen round and uncalibrated like every other
+gain). The chain runs on a **256-point / 4-tile mesh** (`LOOP_MESH_N`) — a
+compute-budget choice, not a hardware claim: the reference 2048-point mesh
+costs ~1 s of host time per window inside this discrete-event model, which no
+test could afford.
+
+Measured KPIs on the shipped scenarios (`--controller p` unless stated), all
+**relative statements between controllers on the same seam**:
+
+| scenario | controller | samples | in_tolerance | mean abs error | saturation | peak T | verdict |
+|---|---|---|---|---|---|---|---|
+| `thickness-step` | **P** | 8960 | **1.000** | 50.3 µm | 0.929 | 63.2 °C | **pass** |
+| `thickness-step` | open | 8960 | 0.679 | 62.0 µm | 0.000 | 63.2 °C | scrap (blow-through) |
+| `cu-to-al` | P | 12000 | 1.000 | 608.2 µm | **0.933** | **65.8 °C** | **scrap** (over `T_crit`) |
+| `gap` | P | 12000 | 1.000 | 638.0 µm | 0.933 | 66.2 °C | scrap (over `T_crit`) |
+| `power-drift` | P / open | 6000 | 1.000 / 1.000 | 20.9 / 32.8 µm | 0.893 / 0 | 63.2 °C | pass / pass |
+| `beam-offset` | P / open | 6000 | 1.000 / 1.000 | 26.5 / 38.0 µm | 0.227 / 0 | 63.2 °C | pass / pass |
+| `open-warmup` | P | 14960 | 1.000 | 37.3 µm | 0.112 | 63.2 °C | pass |
+
+* **G1 — the closed loop holds the window where the open loop does not
+  (thickness step): MET.** 1.000 against 0.679 on the same seam, and the open
+  loop's miss is a real one: its depth (638 µm at the nominal power with the
+  actuator's −30 W offset) ends up above the thinned joint's total thickness
+  (625 µm), so the map clamps it and reports blow-through. The closed loop's
+  trimmed depth (616 µm when the step lands, 611 µm at the end of the seam)
+  sits inside the new window `[400, 625]`. **The corridor is narrow**: it
+  clears the upper edge by ~9 µm at the step, because with a quarter-power
+  depth law the actuator's ±20 % band moves the depth by only about ±5 % — that
+  is all the separation any controller can buy on this seam, and it is stated
+  rather than hidden.
+* **G2 — Cu→Al drives the controller into saturation and the run completes:
+  MET.** `saturation_frac = 0.933`, verdict `scrap` (the delivered power rises
+  above the anchor and the model has no thermal headroom above `T_crit`), and
+  the run still returns one record per A-scan to the end of the seam. That is
+  the model saying "no map for this joint", not a prediction about an
+  Al-bottom weld.
+* **G3 — the FPGA loop latency changes no KPI, a software loop does: MET.**
+  `loop_latency_us` is applied as an extra delay in **whole control windows**,
+  which is the only unit the loop has. The published whole-chain figure
+  **6.86 µs** (§18's `end_to_end_us`) is a 47th of a 320 µs window, so it
+  rounds to zero windows and the KPIs are *identical* to a 0 µs run — that is
+  the G3 claim, and it is why FPGA-only and 0 µs are the same run. A **50 ms**
+  software loop is **156 windows late**, and it changes them: `in_tolerance`
+  falls from 1.000 to 0.679 and the verdict flips to scrap, i.e. the loop is
+  answering the seam it saw 50 ms ago.
+
+### 19.5 The KPI definitions, and the units
+
+| KPI | definition |
+|---|---|
+| `samples` | A-scans in the run = `windows × 80` (one record per A-scan, whatever the queue did) |
+| `in_tolerance_frac` | fraction of A-scans whose **true** depth is inside the joint's acceptance window `[t1, t1 + t2)` **and** not blow-through |
+| `mean_abs_error_um` | mean `abs(true depth − target)`, with `target = t1 + t2 · bottom_penetration_pct / 100` |
+| `saturation_frac` | fraction of control windows in which the actuator clipped the law's request |
+| `verdict` | `pass` iff every A-scan was inside the window and no A-scan was above `T_crit`; else `scrap` |
+| `peak_temp_c` | highest probe temperature of the seam |
+| `sources` | DOIs of every ledger entry the run used — each one must resolve in `config/sources.json` (the gate enforces it) |
+| `disclaimer`, `model` | what the run is *not*: "not a weld recipe, not silicon, not real sensor data", "model, not silicon" |
+
+Units: **depth in µm, power in W, speed in mm/s, time in s, temperature in °C,
+latency in µs** (`pipeline::LOOP_UNITS`). This is the one place in the repo
+where a micrometre is meaningful, and only because the loop's recipe carries a
+`physics.depth_bin_um`; the rest of the chain still speaks bins, and the target
+bin the chain is given is `target_um / depth_bin_um`.
+
+### 19.6 The `config/sources.json` ledger
+
+Every constant the end-to-end model uses is an entry in
+`config/sources.json` — value, unit, `kind` (`sourced` / `derived` /
+`assumption`) and a `doi` or an explicit "the sources are silent". The model
+**reads it and fails closed**; no crate can grow a private constant the ledger
+does not know about. The entries this section's loop reads:
+
+| key | value | kind | source |
+|---|---|---|---|
+| `keyhole.collapse_time_s` | 5.5e-5 s | derived | Kroos et al. 1993, doi:10.1088/0022-3727/26/3/022 — `sqrt(r0^3 rho / gamma)`, r0 = 100 µm (a model choice: no paper states the keyhole radius) |
+| `keyhole.growth_speed_min_m_s` | 1.5 m/s | assumption | Semak 1994, doi:10.2351/1.5058872 (outside the snapshot) |
+| `plant.depth_exponent_p` | 0.25 | assumption | Semak 1994 — `d ~ P^1/4`; the corpus holds no `d(P)` law |
+| `plant.depth_exponent_v` | −1 | derived | `d = v* t_i`, `t_i ~ D_spot / v_feed` |
+| `plant.thermal_tau_s` | 0.02 s | assumption | no source; a model choice, labelled |
+| `laser.step_response_s` | 0.024 s | assumption | Schmoeller et al. 2022, doi:10.3390/pr10071422 |
+| `laser.power_offset_w` | −30 W | assumption | same |
+| `laser.power_step_limit_w` | 150 W | derived | Sokolov 2020: 800 − 650 W, the largest change the published window supports |
+| `joint.alcu.*` | 450 / 300 µm, 175 mm/s, 650 W, 0.68 mm, 0.78 mm | **sourced** | Sokolov et al. 2020, doi:10.2351/7.0000336 (in the corpus snapshot) |
+| `joint.cual.bottom_um` | 2000 µm | **sourced** | Brežan et al. 2023, doi:10.2351/7.0000803 (in the snapshot) |
+| `joint.busbar.*` | 900 / 300 µm, 63 % | assumption | Kumar et al. 2024, doi:10.1016/j.jmrt.2024.10.012 (outside the snapshot) |
+| `cell.tcrit_c` | 65 °C | assumption | Kaufmann et al. 2023, doi:10.3390/ma16031069 |
+| `sensor.oct_spot_um` | 34 µm | derived | Dib et al. 2026, doi:10.1016/j.jajp.2026.100396 |
+
+The rule the ledger follows: a `sourced` entry must cite a DOI that resolves
+inside the embedded corpus snapshot; papers that are real but outside it are
+carried as `assumption` (or `derived` where the arithmetic is shown), so the
+ledger never claims a corpus verification it does not have.
+
+### 19.7 What is deliberately not in the model — the honest caveat
+
+* **The plant is only as honest as `d_ss(P, v)` — the corpus has three anchors,
+  not a map; every seam KPI is a RELATIVE statement between controllers, not a
+  predicted penetration.** The quarter-power shape is an assumption that joins
+  two anchors; it is not fitted, not validated away from the Al-Cu tab, and it
+  says nothing about any other joint. A reader who wants "will 650 W penetrate
+  450 µm of Al?" is asking a question this model cannot answer.
+* **No molten metal, no fluid dynamics, no plasma, no multiple reflections, no
+  keyhole instability.** The "pool" is one ODE; the "keyhole" is one depth.
+  Spatter, humping and pores exist only as `crates/sim`'s scripted defects on
+  the legacy path, and the classifier's verdicts are a distribution assumption
+  (§17.2) — the spectra here come from `fpgasim`'s mesh, not from the plant.
+* **The thermal path is one line, anchored at `T_crit`.** `T_ss(P) = T_amb +
+  (T_crit − T_amb) · P / P_anchor` makes the nominal power sit *exactly* at
+  `T_crit`, so the loop has no thermal headroom: every watt it adds to chase
+  depth is bought with cell temperature. That is a deliberate, labelled model
+  choice, not a thermal model of a cell.
+* **The gains are chosen, not calibrated** (`GAIN_PER_BIN = 0.005`,
+  `MAX_ADJUST = 0.20`, `KI_PER_BIN = 0.0005`). No paper identifies them and no
+  experiment in this repo does either.
+* **The loop is one seam long.** 24–60 ms per scenario: long enough for the
+  laser's 24 ms lag to matter, too short for a settling-time or
+  disturbance-rejection claim. `power-drift` says so in its own notes.
+* **The browser demo is a playback of a deterministic model run — not real
+  time, not a weld pool, not a weld recipe.** The demo's frames come from
+  `config/sim.json`'s script through `KeyholeModel::advance()`, which this
+  section leaves untouched: the demo shows what the model computes, once per
+  frame, at whatever rate the browser repaints — never a live weld, never a
+  molten pool, and never a parameter set a machine could run.
+* **Nothing is synthesized, nothing is measured.** The mesh is a discrete-event
+  model, the plant is an ODE, the actuator is a lag and the KPIs are arithmetic
+  on all three.
+
+### 19.8 How to reproduce, and what the tests check
+
+```sh
+cargo test -p sim -p pipeline                 # 71 tests: 45 in sim (8 on the reactive plant), 26 in pipeline
+cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p --report
+cargo run -q -p pipeline --bin e2e -- --list  # the scenarios
+python scripts/gates/gate_t21_e2e.py           # GATE PASS: E2E
+```
+
+`e2e --report` prints **one JSON object on the last line**: `samples`,
+`windows`, `kpis` (§19.5), `sources`, `chain` (§18's timing of the last
+window), one `trace` point per control window, `units`, `model` and the
+`disclaimer`. Flags: `--scenario <name>`, `--controller open|p|pi`,
+`--loop-latency-us <us>` (default 6.86 µs; 0 for the FPGA-only comparison) and
+`--report`. No third-party dependency was added: `crates/pipeline` gained the
+workspace's own `sim` crate (the plant) and the workspace's `serde` next to
+`fpgasim`, `chain` and `serde_json`; `crates/sim` itself gained nothing.
+
+The tests assert, independently of the JSON:
+
+1. **G1: the closed loop beats the open loop on the thickness step** — 1.000
+   against 0.679, the open loop's miss is a blow-through, and the chain's
+   measured depth tracks the plant's true depth to within two depth bins;
+2. **G3: the latency knob is live but the FPGA latency is not** — 6.86 µs and
+   0 µs give *identical* KPIs, 50 ms is 156 windows late and changes them, and
+   a negative or NaN latency is refused;
+3. **G2: Cu→Al saturates the loop** — `saturation_frac > 0`, the target really
+   moved to the 2 mm plate, and the run completes;
+4. **The plant answers energy input**: the depth is **monotone in `P`** and
+   **monotone in `v`**, a step up deepens the keyhole and a step back down
+   shallows it reversibly, the keyhole lags a power step (it moves within one
+   A-scan but does not arrive), and collapse outruns growth;
+5. **Fail closed**: the real ledger with any one required key removed makes
+   `KeyholeModel::new` panic with **that key's name** and the ledger's path —
+   for every key the plant needs, not one example;
+6. **The actuator saturates at ±20 % of base**: a wild request is clipped to
+   `base ± 20 %`, a single step may move at most that, and the clip is reported
+   rather than silently applied;
+7. **The joint clamps the map** and the clamp reads as blow-through;
+8. **The PI controller is live and stays inside the band** — its KPIs differ
+   from the P controller's and no command leaves `base ± 20 %` in either;
+9. **The report carries its KPIs, units, sources and disclaimer**, and every
+   DOI it cites is a ledger DOI;
+10. **A blind loop is not the open loop** — after the spot leaves the keyhole
+    nothing is measured, the command freezes, nothing is clipped, the depth
+    only follows the laser's own lag, and it differs from the open loop's
+    answer to the nominal power;
+11. **The contract is enforced**: an open-loop warm-up holds the nominal power
+    until it ends, the busbar joint reports that it is outside the map, an
+    unknown disturbance kind and a non-ledger `T_crit` are refused, and a
+    recipe without a `physics` block cannot be welded in.
+
+---
+

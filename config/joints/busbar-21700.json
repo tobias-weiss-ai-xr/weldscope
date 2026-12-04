@@ -1,0 +1,20 @@
+{
+  "name": "busbar-21700",
+  "architecture": "lap",
+  "top_um": 900.0,
+  "top_material": "busbar (copper)",
+  "bottom_um": 300.0,
+  "bottom_material": "21700 cell terminal",
+  "bottom_penetration_pct": 63.0,
+  "nominal_power_w": 650.0,
+  "speed_mm_s": 175.0,
+  "ledger_keys": {
+    "top_um": "joint.busbar.top_um",
+    "bottom_um": "joint.busbar.terminal_um",
+    "bottom_penetration_pct": "joint.busbar.bottom_penetration_pct"
+  },
+  "sources": [
+    "10.1016/j.jmrt.2024.10.012"
+  ],
+  "notes": "Kumar et al. 2024, J. Mater. Res. Technol. (doi:10.1016/j.jmrt.2024.10.012, OUTSIDE the embedded corpus snapshot, so every figure below is a labelled assumption in config/sources.json rather than a corpus-verified number): a 0.9 mm busbar laser-welded to the 0.3 mm terminal of a 21700 Li-ion cell. About 63 % of the bottom sheet is penetrated; full penetration leads to electrolyte leakage and thermal runaway, which is why the acceptance window's upper edge is the joint's total thickness and the target sits below it. The joint architecture follows Zwicker et al. 2020, 'Automotive battery pack manufacturing - a review of battery to tab joining' (doi:10.1016/j.jajp.2020.100017), also outside the snapshot. nominal_power_w and speed_mm_s are NOT anchored for this joint: the ledger carries no busbar power or speed, so the model borrows the Al-Cu tab's operating point and says so - the steady-depth map is anchored on the Al-Cu tab only, and any KPI on this joint is a statement about the model, not about a busbar weld."
+}

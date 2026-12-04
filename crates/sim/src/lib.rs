@@ -138,6 +138,16 @@ use rand_distr::Normal;
 use rustfft::FftPlanner;
 use serde::{Deserialize, Serialize};
 
+mod actuator;
+mod joint;
+mod plant;
+mod sources;
+
+pub use actuator::{Actuator, MAX_ADJUST};
+pub use joint::{Joint, DEFAULT_BOTTOM_PENETRATION_PCT, JOINTS_DIR};
+pub use plant::{PlantConstants, AMBIENT_C};
+pub use sources::{LedgerEntry, Sources, EMBEDDED, LEDGER_PATH};
+
 pub const SPEC_BINS: usize = 2048;
 
 /// A-scan rate of the legacy time base (`1 / 80_000` s per A-scan), used by
@@ -233,18 +243,279 @@ pub struct KeyholeModel {
     c2c: std::sync::Arc<dyn rustfft::Fft<f32>>,
     tmp: Vec<Complex32>,
     noise: Normal<f32>,
+    // ---- the reactive plant (see `advance_with_input`) ----
+    /// Length of the spectrum the model emits: [`SPEC_BINS`] for a
+    /// recipe-driven model, or the transform length of the mesh a closed loop
+    /// runs (a shorter mesh is affordable, a longer one is not).
+    spectrum_bins: usize,
+    /// Every constant the plant uses, resolved from `config/sources.json` at
+    /// construction. There is no default: a missing key panics in `new`.
+    plant: PlantConstants,
+    /// True keyhole depth of the reactive plant, in **µm** (0 before the first
+    /// `advance_with_input`).
+    depth_um: f64,
+    /// Top and bottom sheet of the joint being welded, in µm. The steady-state
+    /// depth map is clamped to `top_um + bottom_um`.
+    joint: (f64, f64),
+    /// Peak temperature at the probe, in °C (a thermal lag of the delivered
+    /// power; see [`PlantConstants::temp_ss_c`]).
+    temp_c: f64,
+    /// How much of the keyhole light comes back: `1.0` when the OCT spot sits
+    /// on the keyhole, `0.0` when it has moved off it (then the A-scan is
+    /// dark). Set by a scenario's beam offset.
+    measurement_gain: f32,
+    /// µm per depth bin of the recipe (`physics.depth_bin_um`); `None` when the
+    /// recipe carries no `physics` block, i.e. no length scale at all.
+    depth_bin_um: Option<f64>,
+    /// Whether the steady-state map wanted more depth than the joint has: the
+    /// keyhole has left the joint (blow-through), which a verdict treats as
+    /// scrap rather than as a depth.
+    blow_through: bool,
+    /// Whether the reactive state has been initialised (the depth starts at the
+    /// steady state of the first input rather than at an arbitrary zero).
+    reactive_ready: bool,
 }
 
 impl KeyholeModel {
+    /// Build a model from a recipe, reading every plant constant from
+    /// `config/sources.json`.
+    ///
+    /// **Fails closed**: the ledger is compiled in with `include_str!` (a
+    /// missing file does not build), and a required key that is absent panics
+    /// out of here with the key's name — there is no silent default anywhere.
     pub fn new(cfg: SimConfig) -> Self {
+        Self::with_sources(cfg, Sources::load())
+    }
+
+    /// [`KeyholeModel::new`] against an explicit ledger, for a caller that
+    /// reads its constants from somewhere else (a test of the fail-closed
+    /// path, a tool diffing two ledgers).
+    pub fn with_sources(cfg: SimConfig, sources: &Sources) -> Self {
+        Self::build(cfg, sources, SPEC_BINS)
+    }
+
+    /// A model whose spectrum has `spectrum_bins` samples, for a closed loop
+    /// that runs the chain on a mesh of that transform length.
+    ///
+    /// The recipe **must** carry a `physics` block: without `depth_bin_um`
+    /// there is no length scale, so the plant cannot put the keyhole at a depth
+    /// bin at all (it panics, naming the reason, rather than guessing one).
+    pub fn reactive(cfg: SimConfig, sources: &Sources, spectrum_bins: usize) -> Self {
+        assert!(
+            spectrum_bins.is_power_of_two() && spectrum_bins >= 32,
+            "the reactive plant needs a power-of-two spectrum length >= 32, got {spectrum_bins}"
+        );
+        assert!(
+            cfg.physics
+                .as_ref()
+                .map(|p| p.depth_bin_um.is_finite() && p.depth_bin_um > 0.0)
+                .unwrap_or(false),
+            "the reactive plant needs a recipe with a physics block carrying a positive \
+             depth_bin_um: without it there is no length scale to weld in"
+        );
+        Self::build(cfg, sources, spectrum_bins)
+    }
+
+    fn build(cfg: SimConfig, sources: &Sources, spectrum_bins: usize) -> Self {
+        // Fail closed first: resolve every constant before anything else
+        // exists, so a missing key panics out of the constructor.
+        let plant = PlantConstants::from_sources(sources);
         let dt = 1.0 / ascan_rate_hz_of(&cfg);
         let rng = StdRng::seed_from_u64(cfg.seed);
         let noise = Normal::new(0.0, cfg.noise_amp.max(1e-6)).unwrap();
         let mut planner = FftPlanner::<f32>::new();
-        let c2c = planner.plan_fft_inverse(SPEC_BINS);
-        let tmp = vec![Complex32::new(0.0, 0.0); SPEC_BINS];
-        KeyholeModel { cfg, t: 0.0, dt, rng, c2c, tmp, noise }
+        let c2c = planner.plan_fft_inverse(spectrum_bins);
+        let tmp = vec![Complex32::new(0.0, 0.0); spectrum_bins];
+        let depth_bin_um = cfg
+            .physics
+            .as_ref()
+            .map(|p| f64::from(p.depth_bin_um))
+            .filter(|v| v.is_finite() && *v > 0.0);
+        KeyholeModel {
+            cfg,
+            t: 0.0,
+            dt,
+            rng,
+            c2c,
+            tmp,
+            noise,
+            spectrum_bins,
+            plant,
+            depth_um: 0.0,
+            joint: (0.0, 0.0),
+            temp_c: AMBIENT_C,
+            measurement_gain: 1.0,
+            depth_bin_um,
+            blow_through: false,
+            reactive_ready: false,
+        }
     }
+
+    /// The constants this plant runs on, all of them from the ledger.
+    pub fn plant(&self) -> &PlantConstants {
+        &self.plant
+    }
+
+    /// The joint the plant is welding, as `(top_um, bottom_um)`.
+    pub fn joint_um(&self) -> (f64, f64) {
+        self.joint
+    }
+
+    /// Weld a different joint: the steady-state depth map is clamped to
+    /// `top_um + bottom_um` from the next A-scan on.
+    pub fn set_joint(&mut self, top_um: f64, bottom_um: f64) {
+        assert!(top_um.is_finite() && top_um > 0.0, "top_um must be positive: {top_um}");
+        assert!(bottom_um.is_finite() && bottom_um >= 0.0, "bottom_um must be >= 0: {bottom_um}");
+        self.joint = (top_um, bottom_um);
+    }
+
+    /// How much keyhole light comes back (`1.0` = the OCT spot is on the
+    /// keyhole, `0.0` = it has moved off and the A-scan is dark).
+    pub fn measurement_gain(&self) -> f32 {
+        self.measurement_gain
+    }
+
+    /// Scale the returning keyhole light by `gain` (a beam offset scenario).
+    pub fn set_measurement_gain(&mut self, gain: f32) {
+        assert!(gain.is_finite() && (0.0..=1.0).contains(&gain), "gain must be in 0..=1: {gain}");
+        self.measurement_gain = gain;
+    }
+
+    /// µm per depth bin of the recipe, when it carries a `physics` block.
+    pub fn depth_bin_um(&self) -> Option<f64> {
+        self.depth_bin_um
+    }
+
+    /// Number of samples of the spectrum the model emits.
+    pub fn spectrum_bins(&self) -> usize {
+        self.spectrum_bins
+    }
+
+    /// The **true** keyhole depth of the reactive plant, in µm.
+    pub fn true_depth_um(&self) -> f64 {
+        self.depth_um
+    }
+
+    /// Whether the steady-state map is asking for more depth than the joint
+    /// has: the keyhole has left the joint (blow-through).
+    pub fn blow_through(&self) -> bool {
+        self.blow_through
+    }
+
+    /// Peak temperature at the probe, in °C.
+    pub fn peak_temp_c(&self) -> f64 {
+        self.temp_c
+    }
+
+    /// Generate the next A-scan **of a keyhole that answers the laser**, and
+    /// advance simulated time.
+    ///
+    /// This is the plant §15's `control::step` was missing: `advance()` reads a
+    /// script (`depth0_bins`, `osc_hz`, the defect windows), while this reads
+    /// the *power and speed the loop just asked for* and moves the keyhole
+    /// towards the depth they imply. **Model-level only: it predicts no weld
+    /// penetration** — the steady depth comes from a three-anchor map, not from
+    /// a fit (see [`plant`]'s module docs).
+    ///
+    /// ```text
+    /// d_ss   = clamp( k * P^(1/4) * (v/v_anchor)^-1 , 0, top_um + bottom_um )
+    /// d_dot  = (d_ss - d) / tau      tau = d_ss / v*  when growing (Semak)
+    ///                                      = Kroos collapse time when closing
+    /// T_dot  = (T_ss(P) - T) / thermal_tau                    (a labelled choice)
+    /// ```
+    ///
+    /// The A-scan is the depth-domain reflectivity of a keyhole bottom at
+    /// `depth_um / depth_bin_um`, inverse-transformed, AC-coupled and
+    /// Hann-windowed — the shape the chain's FFT expects — with the recipe's
+    /// noise and peak amplitude, scaled by [`KeyholeModel::measurement_gain`].
+    /// `power_w` is the power the laser **delivers** (after its lag and offset)
+    /// and `speed_mm_s` the seam's travel speed; both must be finite, and the
+    /// speed positive. Panics when the recipe has no `physics` block (no length
+    /// scale) or when no joint has been set.
+    pub fn advance_with_input(&mut self, power_w: f64, speed_mm_s: f64) -> Vec<f32> {
+        assert!(
+            power_w.is_finite() && power_w >= 0.0,
+            "the plant needs a finite, non-negative power, got {power_w}"
+        );
+        assert!(
+            speed_mm_s.is_finite() && speed_mm_s > 0.0,
+            "the plant needs a finite, positive speed, got {speed_mm_s}"
+        );
+        let bin_um = self.depth_bin_um.unwrap_or_else(|| {
+            panic!(
+                "the reactive plant needs a physics block with depth_bin_um: '{}' has none, \
+                 so there is no length scale to put the keyhole in",
+                "this recipe"
+            )
+        });
+        assert!(self.joint.0 > 0.0, "call KeyholeModel::set_joint before advance_with_input");
+
+        let (top_um, bottom_um) = self.joint;
+        let (d_ss, blow_through) =
+            self.plant
+                .d_ss_um(power_w, speed_mm_s, top_um, bottom_um);
+        // The depth starts at the steady state of the first input, and the
+        // thermal state at that power's steady temperature: the model begins
+        // mid-seam, not with a cold keyhole.
+        if !self.reactive_ready {
+            self.depth_um = d_ss;
+            self.temp_c = self.plant.temp_ss_c(power_w);
+            self.reactive_ready = true;
+        }
+        let tau = self.plant.tau_s(self.depth_um, d_ss);
+        let a = (self.dt / tau).clamp(0.0, 1.0);
+        self.depth_um += (d_ss - self.depth_um) * a;
+        let t_ss = self.plant.temp_ss_c(power_w);
+        let b = (self.dt / self.plant.thermal_tau_s).clamp(0.0, 1.0);
+        self.temp_c += (t_ss - self.temp_c) * b;
+        self.blow_through = blow_through;
+
+        let z = (self.depth_um / bin_um) as f32;
+        self.t += self.dt;
+        self.emit_reactive(z)
+    }
+
+    /// The A-scan of a keyhole bottom at depth bin `z`: its depth-domain
+    /// reflectivity, inverse-transformed, with the recipe's noise, scaled by
+    /// the measurement gain.
+    ///
+    /// Deliberately *not* the legacy `advance()` recipe (a DC pedestal, clipped
+    /// at zero): that one is the browser demo's contract and stays untouched.
+    /// This one is what an OCT chain's FFT wants — a zero-mean interferogram
+    /// whose magnitude peaks at `z` — so the peak the chain finds is the
+    /// keyhole and not bin 0. No window is applied: a narrow depth-domain
+    /// reflectivity already inverse-transforms into a compact wavepacket at the
+    /// start of the A-scan, and windowing it would throw the keyhole away with
+    /// the edges.
+    fn emit_reactive(&mut self, z: f32) -> Vec<f32> {
+        let cfg = &self.cfg;
+        let n = self.spectrum_bins;
+        self.tmp.fill(Complex32::new(0.0, 0.0));
+        let w = cfg.peak_width_bins;
+        let nf = n as f32;
+        for (b, slot) in self.tmp.iter_mut().enumerate() {
+            let d1 = (b as f32 - z) / w;
+            let d2 = (nf - b as f32 - z) / w;
+            let g = (-0.5 * d1 * d1).exp() + (-0.5 * d2 * d2).exp();
+            *slot = Complex32::new(cfg.peak_amp * g, 0.0);
+        }
+        self.c2c.process(&mut self.tmp);
+        let mut spec = vec![0.0f32; n];
+        for (i, c) in self.tmp.iter().enumerate() {
+            let noise: f32 = if cfg.noise_amp > 0.0 {
+                self.noise.sample(&mut self.rng)
+            } else {
+                0.0
+            };
+            // The whole A-scan — signal and its noise — is scaled by the
+            // measurement gain: a spot that misses the keyhole returns silence
+            // (a dark A-scan, which §15's law holds the operating point on)
+            // rather than detector noise it could mistake for a depth.
+            spec[i] = ((c.re + noise) * self.measurement_gain) as f32;
+        }
+        spec
+    }
+
 
     fn frame(&self) -> u64 {
         (self.t / self.dt) as u64
@@ -303,7 +574,7 @@ impl KeyholeModel {
                 Defect::Humping => z + 20.0 * (p * 24.0).sin(),
             };
         }
-        z.clamp(1.0, SPEC_BINS as f32 * 0.45)
+        z.clamp(1.0, self.spectrum_bins as f32 * 0.45)
     }
 
     /// Current keyhole depth in **micrometres** when the recipe carries a
@@ -325,14 +596,15 @@ impl KeyholeModel {
         // so the inverse FFT yields a real-valued spectrum).
         self.tmp.fill(Complex32::new(0.0, 0.0));
         let w = cfg.peak_width_bins;
-        for b in 0..SPEC_BINS {
+        let n = self.spectrum_bins;
+        for b in 0..n {
             let d1 = (b as f32 - z) / w;
-            let d2 = (SPEC_BINS as f32 - b as f32 - z) / w;
+            let d2 = (n as f32 - b as f32 - z) / w;
             let g = (-0.5 * d1 * d1).exp() + (-0.5 * d2 * d2).exp();
             self.tmp[b] = Complex32::new(cfg.peak_amp * g, 0.0);
         }
         self.c2c.process(&mut self.tmp);
-        let mut spec = vec![0.0f32; SPEC_BINS];
+        let mut spec = vec![0.0f32; n];
         for (i, c) in self.tmp.iter().enumerate() {
             let v = c.re + cfg.dc_level;
             let n: f32 = if cfg.noise_amp > 0.0 { self.noise.sample(&mut self.rng) } else { 0.0 };

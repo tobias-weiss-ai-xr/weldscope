@@ -1,0 +1,24 @@
+{
+  "name": "cu-to-al",
+  "joint": "alcu-foil",
+  "seam_mm": 8.4,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.048,
+  "disturbances": [
+    {
+      "at_s": 0.012,
+      "kind": "material",
+      "amount": {
+        "bottom_material": "Al 1050",
+        "bottom_um": 2000.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000336",
+    "10.2351/7.0000803"
+  ],
+  "notes": "G2, the disturbance that saturates the loop: the bottom sheet stops being Cu and becomes Al. The geometry is SOURCED - Brezan et al. 2023, J. Laser Appl. 35, 1 (doi:10.2351/7.0000803, in the embedded corpus snapshot) weld 0.2 mm Cu foils on 2 mm thick Al 1050 plates, so the model switches the bottom sheet to the 2 mm Al 1050 plate of that work (the ledger's joint.cual.bottom_um = 2000 um). What the model deliberately does NOT do is invent a material factor for d_ss(P, v): the corpus carries no depth map for an Al bottom, so the Al-Cu-anchored map is kept and the loop is asked for a target (450 + 50 % of 2000 = 1450 um) that its +/-20 % band cannot reach. It saturates high for the rest of the seam and the seam scraps on temperature (the delivered power rises above the anchor, and the model has no thermal headroom above it). That is the model saying 'no map for this joint', not a prediction about an Al-bottom weld."
+}

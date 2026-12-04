@@ -1,0 +1,23 @@
+{
+  "name": "gap",
+  "joint": "alcu-foil",
+  "seam_mm": 8.4,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.048,
+  "disturbances": [
+    {
+      "at_s": 0.01,
+      "kind": "gap",
+      "amount": {
+        "bottom_um": 2000.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000336",
+    "10.2351/7.0000803"
+  ],
+  "notes": "A gap opens under the top sheet: the 300 um Cu bottom is replaced by 2000 um of material (the ledger's joint.cual.bottom_um, Brezan et al. 2023, doi:10.2351/7.0000803), so the top/bottom interface the depth was measured against disappears and the acceptance window's upper edge runs away to 2450 um. The loop is now aiming at 1450 um, which its +/-20 % band cannot reach: it saturates high, the delivered power climbs above the anchor, and the model scraps the seam on temperature. The scenario exists to show the failure mode the model can represent honestly: an unreachable target does not silently become 'in tolerance' just because the window got wider - the thermal verdict still binds. 2000 um is sourced; the moment the gap opens (10 ms) is a model choice."
+}
