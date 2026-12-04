@@ -1,0 +1,23 @@
+{
+  "name": "beam-offset",
+  "joint": "alcu-foil",
+  "seam_mm": 4.2,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.024,
+  "disturbances": [
+    {
+      "at_s": 0.008,
+      "kind": "beam_offset",
+      "amount": {
+        "offset_um": 34.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000336",
+    "10.1016/j.jajp.2026.100396"
+  ],
+  "notes": "The measuring spot moves off the keyhole: 34 um at 8 ms, which is the OCT spot diameter of the ledger's sensor.oct_spot_um (Dib et al. 2026, doi:10.1016/j.jajp.2026.100396 - outside the embedded corpus snapshot). The model scales the returning keyhole light with the leftover overlap (1 - offset/spot), so at one spot diameter nothing comes back and every A-scan after the offset is dark. Sokolov et al. 2020 (doi:10.2351/7.0000336) report that a 'distinct' OCT signal needs an error below 0.15 mm at a modality index above 0.3 - this is the opposite regime. With nothing to measure, fpgasim::control::step holds the operating point (its documented dark-A-scan rule): the command freezes where the trim had got to (520 W, the floor of the band) and the loop stops correcting. Its depth trace then follows the plant exactly as the open loop's does, which is the honest statement: a loop that cannot measure cannot close, and no amount of FPGA bandwidth changes that. The overlap law is a model choice; no paper in the corpus states a reflectivity-versus-offset curve."
+}

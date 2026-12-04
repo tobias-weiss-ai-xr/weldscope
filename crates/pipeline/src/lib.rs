@@ -84,6 +84,35 @@ use std::collections::VecDeque;
 
 use fpgasim::{run_mesh, SimConfig, BASELINE_VARIANT};
 
+mod closed_loop;
+mod scenario;
+
+pub use closed_loop::{
+    run_closed_loop, ClosedLoopReport, Controller, DISCLAIMER, FrameRecord, LoopConfig,
+    Verdict, FPGA_LOOP_LATENCY_US, KI_PER_BIN, LOOP_API_LATENCY_US, LOOP_DEPTH_BIN_UM,
+    LOOP_MESH_N, LOOP_MESH_TILES, LOOP_MODEL, LOOP_QUEUE_CAP, LOOP_UNITS,
+};
+pub use scenario::{Disturbance, Scenario, SCENARIOS_DIR};
+
+/// The recipe the closed loop runs on: the project's 250 kHz coaxial OCT preset
+/// (`config/presets/coaxial-oct-250khz.json`), read at run time from the
+/// repository root.
+///
+/// It supplies the sensor's time base and amplitudes — **not** a weld recipe.
+/// The preset's `osc_hz` and defect windows are the legacy script of
+/// `KeyholeModel::advance()`; the reactive plant (`advance_with_input`) reads
+/// neither, because the keyhole's answer comes from the laser and not from a
+/// script.
+pub fn reference_recipe() -> sim::SimConfig {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../config/presets/coaxial-oct-250khz.json"
+    );
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_else(|e| panic!("the reference recipe {path} is missing ({e})"));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path} is not a recipe: {e}"))
+}
+
 // ---------------------------------------------------------------------------
 // Contract constants (stated assumptions, not new tunables)
 // ---------------------------------------------------------------------------

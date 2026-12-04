@@ -1,0 +1,1138 @@
+//! The closed loop: **plant → 80 A-scans → chain → action → actuator → plant**.
+//!
+//! This is the loop that was open before: `fpgasim::control::step` produced a
+//! [`ControlAction`] and nothing answered it — "the frames are the input, not
+//! the plant's answer". Here the plant *is* the answer, so the depth the loop
+//! measures is the depth its own previous action caused.
+//!
+//! ```text
+//!        ┌──────────────────────────── one window (80 A-scans, 320 us at 250 kHz) ───────────────┐
+//!        │                                                                                         │
+//!        │  sim::KeyholeModel::advance_with_input(delivered W, v)  ── 80 A-scans ──┐             │
+//!        │  1 keyhole grows/collapses towards d_ss(P, v)                            │             │
+//!        │  2 the A-scan of that keyhole                                             v             │
+//!        │                                        pipeline::run_pipeline (mesh → API → features     │
+//!        │                                        → ai → control) → one action per window   │
+//!        │                                                                     │             │
+//!        └─────────────────────────────────────────────────────────────────────┤             ▼
+//!                                                              sim::Actuator::request(action W)
+//!                                                              first-order lag, 24 ms, -30 W offset,
+//!                                                              +/-20 % band  ──► next window's power
+//! ```
+//!
+//! # What is compared, and what is not
+//!
+//! **Every KPI in [`ClosedLoopReport`] is a *relative* statement between
+//! controllers on the same seam** — never a predicted penetration. The plant's
+//! steady depth comes from a map with three anchors and a quarter-power shape
+//! (`sim::PlantConstants`), the gains are §15's chosen, uncalibrated ones, and
+//! the actuator's 24 ms lag is a labelled assumption. What the loop *can* say
+//! is: on this seam, with this controller, the true depth spent this fraction of
+//! its A-scans inside the joint's acceptance window, and the actuator clipped
+//! this fraction of the law's requests.
+//!
+//! # The loop latency knob
+//!
+//! `loop_latency_us` is an **extra delay per window**: the action computed at
+//! window `k` reaches the actuator at window `k + round(latency / window)`. The
+//! FPGA-only comparison passes `0`; the published whole-chain figure
+//! ([`FPGA_LOOP_LATENCY_US`] = 6.86 µs) is a 47th of a window and therefore
+//! changes nothing, which is exactly the claim G3 makes. A 50 ms software loop
+//! is 156 windows late and does change the KPIs.
+//!
+//! # Model, not silicon
+//!
+//! Nothing here is a weld recipe, a sensor or a measurement. The mesh is a
+//! discrete-event model, the plant is a two-time-constant ODE on a three-anchor
+//! map, and the seam KPIs are only as honest as `d_ss(P, v)`.
+
+use std::collections::VecDeque;
+
+use fpgasim::control::{self, ControlAction, GAIN_PER_BIN, MAX_ADJUST};
+use fpgasim::DepthProfile;
+use serde_json::json;
+
+use crate::scenario::Scenario;
+use crate::{run_pipeline, PipelineReport};
+
+// ---------------------------------------------------------------------------
+// Contract constants (stated assumptions and model choices, not tunables)
+// ---------------------------------------------------------------------------
+
+/// Transform length of the mesh the closed loop runs the chain on.
+///
+/// **A compute-budget choice, not a claim about the hardware.** The reference
+/// 2048-point / 16-tile mesh costs ~6 ms of *host* time per A-scan inside this
+/// discrete-event model, i.e. ~1 s per 80-frame window; a 24 ms seam would then
+/// take six minutes per run and no test could afford the comparison this crate
+/// exists to make. The 256-point / 4-tile shape runs the *same* mesh model, the
+/// same chain and the same control law at ~0.1 s per window. It changes the
+/// latency figures the pipeline reports (which is why the loop latency is an
+/// explicit input, [`FPGA_LOOP_LATENCY_US`]) and nothing about the depth KPIs.
+pub const LOOP_MESH_N: usize = 256;
+
+/// Tiles of that mesh.
+pub const LOOP_MESH_TILES: usize = 4;
+
+/// µm per depth bin the closed loop runs at: 128 depth bins x 8 µm = 1.024 mm,
+/// which covers the Al-Cu tab (750 µm) and the band the loop can reach.
+///
+/// **A model choice for the 256-point shape** — the 2048-point reference preset
+/// keeps its 5 µm (`config/presets/coaxial-oct-250khz.json`). The measurement
+/// is therefore quantised to 8 µm, which is the same order as the ±14 µm
+/// ICI-vs-X-ray agreement the ledger carries (`oct.error_vs_xray_um`).
+pub const LOOP_DEPTH_BIN_UM: f32 = 8.0;
+
+/// Realtime-API cost of one profile in the loop, in µs — the standing 0.5 µs
+/// assumption of the `pipeline` demo.
+pub const LOOP_API_LATENCY_US: f64 = 0.5;
+
+/// Frames the loop's realtime queue can hold behind the one being served.
+pub const LOOP_QUEUE_CAP: usize = 4;
+
+/// Loop latency of the FPGA-only comparison, in µs: the published whole-chain
+/// figure `sensor + fpga + api + downstream` = 3.3 + 2.86 + 0.5 + 0.2 µs of the
+/// reference 2048-point mesh at 250 MHz. A model count, not silicon.
+pub const FPGA_LOOP_LATENCY_US: f64 = 6.86;
+
+/// Integral gain of the optional `PI` controller, per accumulated bin of depth
+/// error and per window. **Chosen round and uncalibrated**, exactly like §15's
+/// `GAIN_PER_BIN`: no paper identifies it, no experiment in this repo does, and
+/// it is published so a reader can see it and change it.
+pub const KI_PER_BIN: f64 = 0.0005;
+
+/// Units label every closed-loop JSON report carries.
+pub const LOOP_UNITS: &str = "um (depth), W (power), mm/s (speed), s (time), degC (temperature), \
+                        us (latency)";
+
+/// Disclaimer every JSON report carries: what this loop is *not*.
+pub const DISCLAIMER: &str = "Model-level only. Not a weld recipe, not silicon, not real sensor \
+                             data. The plant's steady depth is a three-anchor map with a \
+                             quarter-power shape, not a fit; every seam KPI is a RELATIVE \
+                             statement between controllers, not a predicted weld penetration.";
+
+/// Short model tag every closed-loop JSON report carries.
+pub const LOOP_MODEL: &str = "model, not silicon";
+
+// ---------------------------------------------------------------------------
+// Inputs
+// ---------------------------------------------------------------------------
+
+/// Which controller closes the loop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Controller {
+    /// No controller: the actuator holds the joint's nominal power for the
+    /// whole seam. The baseline every closed loop is compared against.
+    Open,
+    /// §15's law, `fpgasim::control::step`, applied once per window to the
+    /// chain's last profile of that window.
+    P,
+    /// The same law plus an integral term ([`KI_PER_BIN`]).
+    PI,
+}
+
+impl Controller {
+    /// The name the CLI and the JSON report use.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Controller::Open => "open",
+            Controller::P => "p",
+            Controller::PI => "pi",
+        }
+    }
+
+    /// Parse `open|p|pi` (case-insensitive), or `None` for anything else.
+    pub fn parse(s: &str) -> Option<Controller> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "open" => Some(Controller::Open),
+            "p" => Some(Controller::P),
+            "pi" => Some(Controller::PI),
+            _ => None,
+        }
+    }
+}
+
+/// Everything the loop needs besides the seam: the sensor's recipe and the
+/// mesh the chain runs on.
+#[derive(Clone, Debug)]
+pub struct LoopConfig {
+    /// The sensor: its time base (`physics.ascan_rate_hz`), its amplitudes and
+    /// its length scale (`physics.depth_bin_um`, which [`LoopConfig::new`]
+    /// rescales to [`LOOP_DEPTH_BIN_UM`] for the loop's mesh).
+    pub recipe: sim::SimConfig,
+    /// The mesh `run_pipeline` runs the chain on.
+    pub mesh: fpgasim::SimConfig,
+    /// Realtime-API cost of one profile, in µs (an assumption).
+    pub api_latency_us: f64,
+    /// Frames the realtime queue can hold behind the one being served.
+    pub queue_cap: usize,
+}
+
+impl LoopConfig {
+    /// A loop on `recipe`, running the chain on the 256-point mesh.
+    ///
+    /// The recipe must carry a `physics` block: without a time base there is no
+    /// window, and without a length scale the plant cannot place the keyhole.
+    /// Panics, saying which, when it does not.
+    pub fn new(mut recipe: sim::SimConfig) -> Self {
+        assert!(
+            recipe.physics.is_some(),
+            "the closed loop needs a recipe with a physics block: no time base, no length scale"
+        );
+        // The loop's mesh has 128 depth bins; rescale the recipe's length scale
+        // so those bins span the joint (see LOOP_DEPTH_BIN_UM).
+        recipe
+            .physics
+            .as_mut()
+            .expect("checked above")
+            .depth_bin_um = LOOP_DEPTH_BIN_UM;
+        LoopConfig {
+            recipe,
+            mesh: fpgasim::SimConfig {
+                n: LOOP_MESH_N,
+                tiles: LOOP_MESH_TILES,
+                ..Default::default()
+            },
+            api_latency_us: LOOP_API_LATENCY_US,
+            queue_cap: LOOP_QUEUE_CAP,
+        }
+    }
+
+    /// A-scan rate of the seam, in Hz.
+    pub fn rate_hz(&self) -> f64 {
+        let rate = f64::from(
+            self.recipe
+                .physics
+                .as_ref()
+                .map(|p| p.ascan_rate_hz)
+                .unwrap_or(sim::LEGACY_ASCAN_RATE_HZ),
+        );
+        assert!(rate.is_finite() && rate > 0.0, "the recipe's ascan_rate_hz must be positive");
+        rate
+    }
+
+    /// Seconds per A-scan.
+    pub fn dt_s(&self) -> f64 {
+        1.0 / self.rate_hz()
+    }
+
+    /// µm per depth bin the loop measures in.
+    pub fn depth_bin_um(&self) -> f64 {
+        f64::from(
+            self.recipe
+                .physics
+                .as_ref()
+                .map(|p| p.depth_bin_um)
+                .unwrap_or(LOOP_DEPTH_BIN_UM),
+        )
+    }
+
+    /// A-scans per control window: the chain's own feature window (`chain::WINDOW`).
+    pub fn window_frames(&self) -> usize {
+        chain::WINDOW
+    }
+
+    /// Duration of one control window, in seconds.
+    pub fn window_s(&self) -> f64 {
+        self.window_frames() as f64 * self.dt_s()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The report
+// ---------------------------------------------------------------------------
+
+/// One A-scan's journey: what the keyhole was doing, what the chain measured,
+/// and what the verdict on it is.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FrameRecord {
+    /// Index of the A-scan in the seam.
+    pub frame: usize,
+    /// Time of the A-scan, in seconds from the start of the seam.
+    pub t_s: f64,
+    /// The plant's **true** depth, in µm.
+    pub true_depth_um: f64,
+    /// The depth the chain measured, in µm (`None` for a dark A-scan).
+    pub measured_depth_um: Option<f64>,
+    /// The depth the loop was aiming at, in µm.
+    pub target_depth_um: f64,
+    /// Inside the joint's acceptance window (`top <= depth < top + bottom`).
+    pub in_window: bool,
+    /// The keyhole has left the joint (blow-through).
+    pub blow_through: bool,
+    /// At or below the scenario's `T_crit`.
+    pub temp_ok: bool,
+    /// The actuator clipped the law's last request.
+    pub saturated: bool,
+    /// Power the laser was asked for, in W.
+    pub power_command_w: f64,
+    /// Power the laser was delivering, in W.
+    pub power_delivered_w: f64,
+    /// Peak temperature at the probe, in °C.
+    pub peak_temp_c: f64,
+    /// The chain's own verdict on this frame (`warmup`, `ok`, `spatter`, ...).
+    pub class: String,
+}
+
+impl FrameRecord {
+    /// The JSON object of one frame, with the units spelled out.
+    pub fn to_json(&self) -> serde_json::Value {
+        json!({
+            "frame": self.frame,
+            "t_s": self.t_s,
+            "true_depth_um": self.true_depth_um,
+            "measured_depth_um": self.measured_depth_um,
+            "target_depth_um": self.target_depth_um,
+            "in_window": self.in_window,
+            "blow_through": self.blow_through,
+            "temp_ok": self.temp_ok,
+            "saturated": self.saturated,
+            "power_command_w": self.power_command_w,
+            "power_delivered_w": self.power_delivered_w,
+            "peak_temp_c": self.peak_temp_c,
+            "class": self.class,
+            "units": LOOP_UNITS,
+        })
+    }
+}
+
+/// The seam's verdict: one window outside the acceptance window, or one above
+/// `T_crit`, scraps the seam.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    /// Every A-scan was inside the window and below `T_crit`.
+    Pass,
+    /// At least one A-scan was not.
+    Scrap,
+}
+
+impl Verdict {
+    /// The name the JSON report uses.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Verdict::Pass => "pass",
+            Verdict::Scrap => "scrap",
+        }
+    }
+}
+
+/// One closed-loop run: the KPIs, the per-frame record, and the provenance.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClosedLoopReport {
+    /// Scenario that was run.
+    pub scenario: String,
+    /// Joint the seam was on.
+    pub joint: String,
+    /// Controller that closed the loop.
+    pub controller: Controller,
+    /// Extra loop latency that was applied, in µs.
+    pub loop_latency_us: f64,
+    /// That latency in whole control windows (what the loop actually sees).
+    pub latency_windows: usize,
+    /// A-scans per control window.
+    pub window_frames: usize,
+    /// A-scans in the run (the `samples` KPI).
+    pub samples: usize,
+    /// Control windows in the run.
+    pub windows: usize,
+    /// Fraction of A-scans whose true depth was inside the acceptance window.
+    pub in_tolerance_frac: f64,
+    /// Mean `|true depth - target|`, in µm.
+    pub mean_abs_error_um: f64,
+    /// Fraction of control windows in which the actuator clipped the request.
+    pub saturation_frac: f64,
+    /// The seam's verdict.
+    pub verdict: Verdict,
+    /// Highest peak temperature of the seam, in °C.
+    pub peak_temp_c: f64,
+    /// Whether any A-scan was above `T_crit`.
+    pub temp_exceeded: bool,
+    /// Whether any A-scan blew through the joint.
+    pub blow_through: bool,
+    /// One record per A-scan.
+    pub frames: Vec<FrameRecord>,
+    /// The chain's timing of the last window (identical for every window: the
+    /// mesh shape and the frame count do not change).
+    pub pipeline: PipelineReport,
+    /// DOIs of every ledger entry the run used.
+    pub sources: Vec<String>,
+}
+
+impl ClosedLoopReport {
+    /// The KPIs on their own, as the JSON report and the gate read them.
+    pub fn kpis(&self) -> serde_json::Value {
+        json!({
+            "samples": self.samples,
+            "windows": self.windows,
+            "in_tolerance_frac": self.in_tolerance_frac,
+            "mean_abs_error_um": self.mean_abs_error_um,
+            "saturation_frac": self.saturation_frac,
+            "verdict": self.verdict.as_str(),
+            "peak_temp_c": self.peak_temp_c,
+            "temp_exceeded": self.temp_exceeded,
+            "blow_through": self.blow_through,
+        })
+    }
+
+    /// The JSON object that `--report` prints: the KPIs, the provenance, one
+    /// trace point per control window, the chain's timing and the disclaimer
+    /// that keeps the run from being read as a weld.
+    pub fn to_json(&self) -> serde_json::Value {
+        // One trace point per control window: the A-scan that closed it, which
+        // is also the one the chain classified and the loop acted on.
+        let trace: Vec<serde_json::Value> = self
+            .frames
+            .chunks(self.window_frames.max(1))
+            .filter_map(|w| w.last())
+            .map(FrameRecord::to_json)
+            .collect();
+        json!({
+            "scenario": self.scenario,
+            "joint": self.joint,
+            "controller": self.controller.as_str(),
+            "loop_latency_us": self.loop_latency_us,
+            "latency_windows": self.latency_windows,
+            "window_frames": self.window_frames,
+            "samples": self.samples,
+            "windows": self.windows,
+            "kpis": self.kpis(),
+            "sources": self.sources,
+            "chain": {
+                "frames": self.pipeline.frames,
+                "end_to_end_us": self.pipeline.end_to_end_us(),
+                "service_time_us": self.pipeline.service_time_us,
+                "drops": self.pipeline.drops,
+                "meets_rate": self.pipeline.meets_rate,
+                "classified": self.pipeline.steps.iter().filter(|s| s.class != chain::WARMUP).count(),
+            },
+            "trace": trace,
+            "units": LOOP_UNITS,
+            "model": LOOP_MODEL,
+            "disclaimer": DISCLAIMER,
+        })
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The seam's state (the joint can change under the loop)
+// ---------------------------------------------------------------------------
+
+/// What the seam currently is: the joint's geometry, which material is on the
+/// bottom, and the fraction of it the loop aims at.
+#[derive(Clone, Debug, PartialEq)]
+struct SeamState {
+    top_um: f64,
+    bottom_um: f64,
+    bottom_penetration_pct: f64,
+    bottom_material: String,
+}
+
+impl SeamState {
+    fn target_depth_um(&self) -> f64 {
+        self.top_um + self.bottom_um * self.bottom_penetration_pct / 100.0
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The loop
+// ---------------------------------------------------------------------------
+
+/// Run one seam closed loop and report what happened.
+///
+/// Per control window ([`LoopConfig::window_frames`] A-scans, ~320 µs at
+/// 250 kHz): apply the disturbances that have fired, generate the window's
+/// A-scans with [`sim::KeyholeModel::advance_with_input`] at the power the
+/// laser is delivering, run [`run_pipeline`] over them, turn the chain's last
+/// profile into one [`ControlAction`] with [`control::step`], and hand that
+/// action to [`sim::Actuator`] — `loop_latency_us` late.
+///
+/// Both controllers start from the joint's nominal power, so the closed loop's
+/// first actuator time constant is a settling transient and not a correction.
+/// Panics when the joint disagrees with the ledger, when the scenario cannot be
+/// run, when a disturbance kind is unknown, or when the loop latency is not a
+/// finite non-negative number.
+pub fn run_closed_loop(
+    config: &LoopConfig,
+    joint: &sim::Joint,
+    scenario: &Scenario,
+    controller: Controller,
+    loop_latency_us: f64,
+) -> ClosedLoopReport {
+    assert!(
+        loop_latency_us.is_finite() && loop_latency_us >= 0.0,
+        "loop_latency_us must be finite and non-negative, got {loop_latency_us}"
+    );
+    let sources = sim::Sources::load();
+    joint.verify(sources);
+    scenario.validate();
+
+    let dt = config.dt_s();
+    let rate = config.rate_hz();
+    let depth_bin_um = config.depth_bin_um();
+    let window_frames = config.window_frames();
+    let window_s = config.window_s();
+    let windows = ((scenario.duration_s / dt) as usize) / window_frames;
+    assert!(
+        windows >= 1,
+        "{}: the seam is shorter than one control window ({} us)",
+        scenario.name,
+        window_s * 1e6
+    );
+    // The latency knob, in the only units the loop has: whole windows.
+    let latency_windows = (loop_latency_us * 1.0e-6 / window_s).round() as usize;
+
+    let mut plant = sim::KeyholeModel::reactive(config.recipe.clone(), sources, config.mesh.n);
+    let mut actuator = sim::Actuator::new(joint.nominal_power_w, sources);
+    let base_speed_mm_s = scenario.speed_mm_s;
+
+    let mut seam = SeamState {
+        top_um: joint.top_um,
+        bottom_um: joint.bottom_um,
+        bottom_penetration_pct: joint.bottom_penetration_pct,
+        bottom_material: joint.bottom_material.clone(),
+    };
+    plant.set_joint(seam.top_um, seam.bottom_um);
+    // The scenario's temperature limit is the ledger's, or the run is refused:
+    // a scenario cannot invent its own T_crit.
+    assert!(
+        (scenario.tcrit_c - plant.plant().tcrit_c).abs() < 1e-9,
+        "{}: tcrit_c {} is not the ledger's cell.tcrit_c {}",
+        scenario.name,
+        scenario.tcrit_c,
+        plant.plant().tcrit_c
+    );
+
+    let mut frames: Vec<FrameRecord> = Vec::with_capacity(windows * window_frames);
+    let mut pending: VecDeque<Option<f64>> = (0..latency_windows).map(|_| None).collect();
+    let mut integral_bins = 0.0f64;
+    let mut saturated_windows = 0usize;
+    let mut window_saturated = false;
+    let mut fired = vec![false; scenario.disturbances.len()];
+    let mut pipeline = None;
+
+    for w in 0..windows {
+        let t_start = w as f64 * window_s;
+        // 1. What hits the seam at this window (each disturbance fires once).
+        for (i, d) in scenario.disturbances.iter().enumerate() {
+            if !fired[i] && d.at_s <= t_start {
+                fired[i] = true;
+                apply_disturbance(d, &mut seam, &mut plant, &mut actuator, sources);
+            }
+        }
+
+        // 2. The window's A-scans: the keyhole answering the delivered power.
+        let mut scans: Vec<Vec<f64>> = Vec::with_capacity(window_frames);
+        for _ in 0..window_frames {
+            let delivered_w = actuator.delivered_w();
+            let scan = plant.advance_with_input(delivered_w, base_speed_mm_s);
+            let step = actuator.step(dt);
+            debug_assert!((step - actuator.delivered_w()).abs() < 1e-9);
+            scans.push(scan.iter().map(|&v| f64::from(v)).collect());
+        }
+
+        // 3. The chain: mesh → API → features → ai → control, one step per
+        //    A-scan. The target bin is the *current* joint's, so a thickness
+        //    step moves the goalposts for the loop as well.
+        let target_um = seam.target_depth_um();
+        let target_bin = (target_um / depth_bin_um).round() as usize;
+        let report = run_pipeline(
+            &config.mesh,
+            &scans,
+            target_bin,
+            rate,
+            config.api_latency_us,
+            config.queue_cap,
+        );
+
+        // 4. One record per A-scan, measured by the chain's own peak search.
+        let t1 = seam.top_um;
+        for (i, step) in report.steps.iter().enumerate() {
+            let true_depth = plant.true_depth_um();
+            let measured = step
+                .peak_amp
+                .gt(&0.0)
+                .then(|| step.peak_bin as f64 * depth_bin_um);
+            let blow = plant.blow_through();
+            let temp = plant.peak_temp_c();
+            frames.push(FrameRecord {
+                frame: w * window_frames + i,
+                t_s: t_start + i as f64 * dt,
+                true_depth_um: true_depth,
+                measured_depth_um: measured,
+                target_depth_um: target_um,
+                in_window: true_depth >= t1 && !blow,
+                blow_through: blow,
+                temp_ok: temp <= scenario.tcrit_c,
+                saturated: window_saturated,
+                power_command_w: actuator.command_w(),
+                power_delivered_w: actuator.delivered_w(),
+                peak_temp_c: temp,
+                class: step.class.clone(),
+            });
+        }
+
+        // 5. The action: §15's law on the window's last (freshest) profile,
+        //    against the loop's *current* operating point. That is what a P loop
+        //    on an actuator means — the law corrects where the laser is, not a
+        //    fixed nominal, so the corrections accumulate instead of shrinking
+        //    with the error.
+        let last = report.steps.last().expect("a window has A-scans");
+        let action = if matches!(controller, Controller::Open) || t_start < scenario.open_loop_warmup_s
+        {
+            None
+        } else {
+            let profile = DepthProfile {
+                bins: Vec::new(),
+                peak_bin: last.peak_bin,
+                peak_amp: last.peak_amp,
+            };
+            let operating_point_w = actuator.command_w();
+            Some(match controller {
+                Controller::PI => pi_step(
+                    &profile,
+                    target_bin,
+                    operating_point_w,
+                    base_speed_mm_s,
+                    &mut integral_bins,
+                ),
+                _ => control::step(&profile, target_bin, operating_point_w, base_speed_mm_s),
+            })
+        };
+        pipeline = Some(report);
+
+        // 6. The latency: the action reaches the laser `latency_windows` later.
+        pending.push_back(action.map(|a| a.laser_power_w));
+        let mut requested = false;
+        if let Some(power_w) = pending.pop_front().flatten() {
+            actuator.request(power_w);
+            requested = true;
+        }
+        // The clip state in force for the *next* window's A-scans: a window
+        // that asked for nothing (open loop, warm-up, dark A-scan) is not
+        // "saturated", because nothing was refused.
+        window_saturated = requested && actuator.saturated();
+        if window_saturated {
+            saturated_windows += 1;
+        }
+    }
+
+    // ---- the KPIs ----
+    let samples = frames.len();
+    let in_tol = frames.iter().filter(|f| f.in_window).count();
+    let mean_abs_error = frames.iter().map(|f| (f.true_depth_um - f.target_depth_um).abs()).sum::<f64>()
+        / samples as f64;
+    let peak_temp_c = frames
+        .iter()
+        .map(|f| f.peak_temp_c)
+        .fold(f64::MIN, f64::max);
+    let temp_exceeded = frames.iter().any(|f| !f.temp_ok);
+    let blow = frames.iter().any(|f| f.blow_through);
+    let mut sources_out = plant.plant().dois(sources);
+    for doi in joint.dois().iter().chain(scenario.dois().iter()) {
+        if !sources_out.iter().any(|d| d == doi) {
+            sources_out.push(doi.clone());
+        }
+    }
+
+    ClosedLoopReport {
+        scenario: scenario.name.clone(),
+        joint: joint.name.clone(),
+        controller,
+        loop_latency_us,
+        latency_windows,
+        window_frames,
+        samples,
+        windows,
+        in_tolerance_frac: in_tol as f64 / samples as f64,
+        mean_abs_error_um: mean_abs_error,
+        saturation_frac: saturated_windows as f64 / windows as f64,
+        verdict: if in_tol == samples && !temp_exceeded {
+            Verdict::Pass
+        } else {
+            Verdict::Scrap
+        },
+        peak_temp_c,
+        temp_exceeded,
+        blow_through: blow,
+        frames,
+        pipeline: pipeline.expect("at least one window"),
+        sources: sources_out,
+    }
+}
+
+/// `PI`: §15's proportional correction plus an integral term.
+///
+/// The integral accumulates the depth error in **bins, once per window** and is
+/// cleared while the chain sees no peak (a dark A-scan is not a correction, the
+/// same rule `control::step` applies). Both terms are clamped to
+/// [`MAX_ADJUST`], so the action can never leave the actuator's band.
+fn pi_step(
+    profile: &DepthProfile,
+    target_bin: usize,
+    base_power_w: f64,
+    base_speed_mm_s: f64,
+    integral_bins: &mut f64,
+) -> ControlAction {
+    if !profile.has_peak() {
+        return ControlAction::base(base_power_w, base_speed_mm_s);
+    }
+    let err = profile.peak_bin as isize - target_bin as isize;
+    *integral_bins += err as f64;
+    let u = (err as f64 * GAIN_PER_BIN + KI_PER_BIN * *integral_bins).clamp(-MAX_ADJUST, MAX_ADJUST);
+    ControlAction {
+        laser_power_w: (base_power_w.max(0.0) * (1.0 - u)).max(0.0),
+        speed_mm_s: (base_speed_mm_s.max(0.0) * (1.0 + u)).max(0.0),
+        defect: Some(
+            if u > 0.0 {
+                control::DEFECT_DEEP
+            } else {
+                control::DEFECT_SHALLOW
+            }
+            .to_string(),
+        ),
+    }
+}
+
+/// Apply one disturbance to the seam, the plant and the actuator.
+///
+/// An unknown `kind` panics: a scenario the model does not understand must not
+/// run as an undisturbed seam and report a KPI as if it had been disturbed.
+fn apply_disturbance(
+    d: &crate::scenario::Disturbance,
+    seam: &mut SeamState,
+    plant: &mut sim::KeyholeModel,
+    actuator: &mut sim::Actuator,
+    sources: &sim::Sources,
+) {
+    let amount = |field: &str| Scenario::amount_f64(d, field);
+    match d.kind.as_str() {
+        // The joint changes thickness mid-seam: the goalposts move under the
+        // loop, because the acceptance window is t1..t1+t2.
+        "thickness_step" => {
+            seam.top_um = amount("top_um");
+            seam.bottom_um = amount("bottom_um");
+        }
+        // The bottom sheet becomes another material. Only the *geometry* is
+        // sourced (2 mm Al 1050 plate, `joint.cual.bottom_um`): the corpus
+        // carries no d(P, v) map for an Al bottom, so the map is left alone and
+        // the model says so rather than inventing a material factor.
+        "material" => {
+            seam.bottom_material = amount_str(d, "bottom_material");
+            seam.bottom_um = amount("bottom_um");
+        }
+        // A gap opens under the top sheet: the interface the depth was measured
+        // against disappears, and with it the upper edge of the window.
+        "gap" => {
+            seam.bottom_um = amount("bottom_um");
+        }
+        // The laser's delivery drifts away from its command, on top of the
+        // -30 W the actuator already carries.
+        "power_drift" => {
+            let drift = amount("offset_w");
+            actuator.set_offset_w(actuator.offset_w() + drift);
+        }
+        // The OCT spot moves off the keyhole: the return scales with what is
+        // left of the overlap, and at one spot diameter it is gone.
+        "beam_offset" => {
+            let offset_um = amount("offset_um");
+            let spot = sources.value("sensor.oct_spot_um");
+            let overlap = (1.0 - offset_um / spot).clamp(0.0, 1.0);
+            plant.set_measurement_gain(overlap as f32);
+        }
+        other => panic!("unknown disturbance kind '{other}' (scenario {})", d.kind),
+    }
+    plant.set_joint(seam.top_um, seam.bottom_um);
+}
+
+fn amount_str(d: &crate::scenario::Disturbance, field: &str) -> String {
+    match &d.amount {
+        serde_json::Value::Object(map) => match map.get(field).and_then(|v| v.as_str()) {
+            Some(s) => s.to_string(),
+            None => panic!("{}: the amount needs a string '{field}'", d.kind),
+        },
+        other => panic!("{}: the amount must be an object, got {other}", d.kind),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scenario::Scenario;
+    use sim::Joint;
+
+    fn root() -> &'static std::path::Path {
+        std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+    }
+
+    fn config() -> LoopConfig {
+        LoopConfig::new(crate::reference_recipe())
+    }
+
+    fn joint() -> Joint {
+        Joint::load("alcu-foil", root())
+    }
+
+    fn run(name: &str, controller: Controller, latency_us: f64) -> ClosedLoopReport {
+        run_closed_loop(
+            &config(),
+            &joint(),
+            &Scenario::load(name, root()),
+            controller,
+            latency_us,
+        )
+    }
+
+    #[test]
+    fn g1_the_closed_loop_beats_the_open_loop_on_the_thickness_step() {
+        let closed = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        let open = run("thickness-step", Controller::Open, FPGA_LOOP_LATENCY_US);
+        assert!(
+            closed.in_tolerance_frac > open.in_tolerance_frac,
+            "G1: closed loop ({}) must beat open loop ({})",
+            closed.in_tolerance_frac,
+            open.in_tolerance_frac
+        );
+        // The step has to hurt: an open loop that never leaves the window
+        // would make the comparison meaningless.
+        assert!(
+            open.in_tolerance_frac < 1.0,
+            "the thickness step must push the open loop out of the window: {}",
+            open.in_tolerance_frac
+        );
+        // And the loop is really measuring the plant: the chain's peak tracks
+        // the true depth to within a couple of depth bins.
+        let err = closed
+            .frames
+            .iter()
+            .filter_map(|f| f.measured_depth_um.map(|m| (m - f.true_depth_um).abs()))
+            .fold(0.0, f64::max);
+        assert!(err <= 2.0 * config().depth_bin_um(), "measurement error {err} um");
+        assert!(closed.samples > 0 && closed.windows > 0);
+        assert_eq!(closed.samples, closed.windows * closed.window_frames);
+    }
+
+    #[test]
+    fn g3_the_latency_knob_is_live_but_the_fpga_latency_is_not() {
+        let fpga = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        let zero = run("thickness-step", Controller::P, 0.0);
+        assert_eq!(
+            fpga.kpis(),
+            zero.kpis(),
+            "G3: 6.86 us of FPGA latency is a 47th of a window and must change no KPI"
+        );
+        assert_eq!(fpga.latency_windows, 0);
+        assert_eq!(zero.latency_windows, 0);
+        let slow = run("thickness-step", Controller::P, 50_000.0);
+        assert_eq!(slow.latency_windows, 156, "50 ms is 156 windows late");
+        assert!(
+            slow.kpis() != fpga.kpis(),
+            "G3: a 50 ms software loop must change the KPIs:\n{}\n{}",
+            slow.kpis(),
+            fpga.kpis()
+        );
+        // The latency is refused when it is not a usable number.
+        for bad in [-1.0, f64::NAN] {
+            let err = std::panic::catch_unwind(|| {
+                run_closed_loop(&config(), &joint(), &Scenario::load("thickness-step", root()), Controller::P, bad)
+            });
+            assert!(err.is_err(), "{bad} must be refused");
+        }
+    }
+
+    #[test]
+    fn g2_cu_to_al_drives_the_controller_into_saturation() {
+        let cual = run("cu-to-al", Controller::P, FPGA_LOOP_LATENCY_US);
+        assert!(
+            cual.saturation_frac > 0.0,
+            "G2: Cu->Al must saturate the actuator somewhere: {}",
+            cual.saturation_frac
+        );
+        assert!(matches!(cual.verdict, Verdict::Pass | Verdict::Scrap));
+        // The material really changed under the loop: the bottom sheet is now
+        // the 2 mm Al 1050 plate of the ledger's `joint.cual` entries.
+        let last = cual.frames.last().unwrap();
+        assert!(last.target_depth_um > 1_000.0, "{}", last.target_depth_um);
+        // And the chain still ran to the end of the seam.
+        assert_eq!(cual.samples, cual.windows * cual.window_frames);
+    }
+
+    #[test]
+    fn the_pi_controller_is_live_and_stays_inside_the_band() {
+        let p = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        let pi = run("thickness-step", Controller::PI, FPGA_LOOP_LATENCY_US);
+        assert!(
+            pi.kpis() != p.kpis(),
+            "the integral term must do something:\nP  {}\nPI {}",
+            p.kpis(),
+            pi.kpis()
+        );
+        // Whatever it does, the actuator's band bounds it: no command may
+        // leave base +- 20 %, in either controller.
+        for report in [&p, &pi] {
+            let (lo, hi) = (
+                joint().nominal_power_w * 0.8,
+                joint().nominal_power_w * 1.2,
+            );
+            for f in &report.frames {
+                assert!(
+                    (lo - 1e-9..=hi + 1e-9).contains(&f.power_command_w),
+                    "command {} left the band [{lo}, {hi}]",
+                    f.power_command_w
+                );
+                assert!(f.power_delivered_w >= 0.0);
+            }
+        }
+    }
+
+    #[test]
+    fn the_report_carries_its_kpis_units_sources_and_disclaimer() {
+        let r = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        let j = r.to_json();
+        for key in [
+            "scenario",
+            "joint",
+            "controller",
+            "loop_latency_us",
+            "samples",
+            "windows",
+            "kpis",
+            "sources",
+            "trace",
+            "units",
+            "model",
+            "disclaimer",
+        ] {
+            assert!(j.get(key).is_some(), "the report must carry `{key}`");
+        }
+        assert!(j["disclaimer"].as_str().unwrap().to_lowercase().contains("not a weld recipe"));
+        assert!(j["model"].as_str().unwrap().contains("not silicon"));
+        // Every DOI the report cites is a ledger DOI: the gate enforces it, and
+        // so does this test.
+        let ledger = sim::Sources::load();
+        let known: Vec<String> = ledger
+            .keys()
+            .filter_map(|k| ledger.doi(k))
+            .filter(|d| !d.is_empty())
+            .map(str::to_string)
+            .collect();
+        for doi in &r.sources {
+            assert!(known.contains(doi), "{doi} is not in config/sources.json");
+        }
+        // One trace point per window.
+        assert_eq!(j["trace"].as_array().map(Vec::len), Some(r.windows));
+    }
+
+    #[test]
+    fn the_seam_kpis_are_relative_not_absolute() {
+        // The same seam, three controllers: the KPIs rank them, and the
+        // numbers only mean something against each other.
+        let open = run("power-drift", Controller::Open, FPGA_LOOP_LATENCY_US);
+        let closed = run("power-drift", Controller::P, FPGA_LOOP_LATENCY_US);
+        assert!(open.in_tolerance_frac > 0.0 && closed.in_tolerance_frac > 0.0);
+        assert!(open.mean_abs_error_um.is_finite() && closed.mean_abs_error_um.is_finite());
+        assert_eq!(open.saturation_frac, 0.0, "the open loop never requests anything");
+        // The drift is real: the delivered power is not the commanded power.
+        let drifted = closed
+            .frames
+            .iter()
+            .find(|f| f.power_delivered_w < f.power_command_w - 1.0)
+            .expect("the -30 W offset (and the drift) must reach the plant");
+        assert!(drifted.power_delivered_w < drifted.power_command_w);
+    }
+
+    #[test]
+    fn a_beam_offset_blinds_the_loop_and_freezes_the_command() {
+        // The spot leaves the keyhole, the chain measures silence, and §15's
+        // law holds the operating point: the closed loop can no longer close.
+        let blind = run("beam-offset", Controller::P, FPGA_LOOP_LATENCY_US);
+        assert!(
+            blind.frames.iter().any(|f| f.measured_depth_um.is_none()),
+            "a spot 34 um off the keyhole must produce dark A-scans"
+        );
+        let dark = blind.frames.iter().filter(|f| f.measured_depth_um.is_none()).count();
+        assert!(dark > blind.samples / 2, "most of the seam must be dark: {dark}");
+
+        // The clip flag is the state in force *for* a window's A-scans, so the
+        // window the offset fires in still carries the previous window's clip.
+        // From the whole window after that on, nothing is measured, nothing is
+        // requested and nothing is clipped: the command freezes wherever the
+        // trim had got to, and the loop has stopped closing.
+        let offset_frame = (Scenario::load("beam-offset", root()).disturbances[0].at_s
+            / config().dt_s()) as usize;
+        let window = config().window_frames();
+        let blind_from = (offset_frame / window + 1) * window;
+        let held = blind.frames[blind_from].power_command_w;
+        assert!(
+            held < joint().nominal_power_w,
+            "the trim must have moved the command before the spot left: {held}"
+        );
+        for f in blind.frames.iter().skip(blind_from) {
+            assert_eq!(f.measured_depth_um, None, "frame {} still measured", f.frame);
+            assert!(
+                (f.power_command_w - held).abs() < 1e-9,
+                "the command must freeze at {held}, got {}",
+                f.power_command_w
+            );
+            assert!(!f.saturated, "nothing requested, nothing clipped");
+        }
+
+        // What is left is a constant-power run at the frozen command: the depth
+        // only follows the laser's own 24 ms lag towards that command's steady
+        // state, so it keeps falling and never turns around — nothing is left
+        // to turn it around.
+        let sources = sim::Sources::load();
+        let frozen_delivered_w = (held + sources.value("laser.power_offset_w")).max(0.0);
+        let frozen_ss_um = sim::PlantConstants::from_sources(sources)
+            .d_ss_um(
+                frozen_delivered_w,
+                Scenario::load("beam-offset", root()).speed_mm_s,
+                joint().top_um,
+                joint().bottom_um,
+            )
+            .0;
+        let tail = &blind.frames[blind_from..];
+        for pair in tail.windows(2) {
+            assert!(
+                pair[1].true_depth_um <= pair[0].true_depth_um + 1e-9,
+                "a frozen command leaves the depth falling: {} -> {}",
+                pair[0].true_depth_um,
+                pair[1].true_depth_um
+            );
+            assert!(
+                pair[1].true_depth_um > frozen_ss_um,
+                "the depth settles onto the frozen command's steady state from above: \
+                 {} vs {frozen_ss_um}",
+                pair[1].true_depth_um
+            );
+        }
+
+        // It is *not* the open loop, and the model says so: the open loop holds
+        // the joint's nominal power, the blind loop froze at its trimmed
+        // command, and the two depths are the plant's answers to two different
+        // constant powers. A loop that cannot measure is a constant-power run
+        // at whatever power it had reached — not a closed loop, and not the
+        // open loop's power either.
+        let open = run("beam-offset", Controller::Open, FPGA_LOOP_LATENCY_US);
+        for f in &open.frames {
+            assert!(
+                (f.power_command_w - joint().nominal_power_w).abs() < 1e-9,
+                "the open loop must hold the nominal power, got {}",
+                f.power_command_w
+            );
+        }
+        let (a, b) = (&tail[tail.len() / 2], &open.frames[blind_from + tail.len() / 2]);
+        assert!(
+            (a.true_depth_um - b.true_depth_um).abs() > 1.0,
+            "a frozen trimmed command is not the nominal power: {} vs {}",
+            a.true_depth_um,
+            b.true_depth_um
+        );
+        assert_eq!(open.saturation_frac, 0.0, "the open loop never requests anything");
+    }
+
+    #[test]
+    fn an_open_warmup_holds_the_loop_open_first() {
+        // The shipped open-warmup scenario is 60 ms long (187 windows) and far
+        // too expensive to run in a unit test, so the mechanism is exercised on
+        // a short seam with the same shape of warm-up, and the shipped file is
+        // checked without being run.
+        let shipped = Scenario::load("open-warmup", root());
+        assert_eq!(shipped.open_loop_warmup_s, 0.05, "the task's 50 ms figure");
+        assert!(shipped.open_loop_warmup_s < shipped.duration_s);
+        let short = Scenario {
+            name: "open-warmup-short".to_string(),
+            joint: "alcu-foil".to_string(),
+            seam_mm: 175.0 * 0.012,
+            speed_mm_s: 175.0,
+            duration_s: 0.012,
+            disturbances: vec![],
+            tcrit_c: 65.0,
+            open_loop_warmup_s: 0.008,
+            sources: vec![],
+            notes: String::new(),
+        };
+        let warmed =
+            run_closed_loop(&config(), &joint(), &short, Controller::P, FPGA_LOOP_LATENCY_US);
+        let warm_frames = (short.open_loop_warmup_s / config().dt_s()) as usize;
+        let during: Vec<&FrameRecord> = warmed.frames.iter().take(warm_frames).collect();
+        assert!(!during.is_empty());
+        for f in &during {
+            assert!(
+                (f.power_command_w - joint().nominal_power_w).abs() < 1e-9,
+                "the loop must hold the nominal power during the warm-up, got {}",
+                f.power_command_w
+            );
+            assert!(!f.saturated);
+        }
+        // After the warm-up the loop engages and trims.
+        assert!(
+            warmed.frames.last().unwrap().power_command_w < joint().nominal_power_w,
+            "the loop must engage after the warm-up"
+        );
+        assert!(warmed.saturation_frac > 0.0);
+    }
+
+    #[test]
+    fn the_busbar_joint_reports_that_it_is_outside_the_map() {
+        // The busbar is not anchored: the map is the Al-Cu tab's, so the loop
+        // is asked for a depth it cannot reach, saturates high, and the seam
+        // scraps. That is the model saying "no map for this joint", not a
+        // prediction about a busbar weld.
+        let busbar = Joint::load("busbar-21700", root());
+        let scenario = Scenario {
+            name: "busbar-probe".to_string(),
+            joint: "busbar-21700".to_string(),
+            seam_mm: 175.0 * 0.008,
+            speed_mm_s: 175.0,
+            duration_s: 0.008,
+            disturbances: vec![],
+            tcrit_c: 65.0,
+            open_loop_warmup_s: 0.0,
+            sources: vec![],
+            notes: String::new(),
+        };
+        let r = run_closed_loop(&config(), &busbar, &scenario, Controller::P, FPGA_LOOP_LATENCY_US);
+        assert_eq!(r.verdict, Verdict::Scrap);
+        assert!(r.saturation_frac > 0.0);
+        assert!(r.blow_through || r.frames.iter().any(|f| !f.in_window));
+        assert!(
+            r.frames.iter().all(|f| f.true_depth_um < busbar.top_um),
+            "the Al-Cu map cannot reach through a 900 um busbar"
+        );
+    }
+
+    #[test]
+    fn an_unknown_disturbance_is_refused() {
+        let scenario = Scenario {
+            name: "bad".to_string(),
+            joint: "alcu-foil".to_string(),
+            seam_mm: 0.7,
+            speed_mm_s: 175.0,
+            duration_s: 0.004,
+            disturbances: vec![crate::scenario::Disturbance {
+                at_s: 0.0,
+                kind: "wobble".to_string(),
+                amount: serde_json::json!(1.0),
+            }],
+            tcrit_c: 65.0,
+            open_loop_warmup_s: 0.0,
+            sources: vec![],
+            notes: String::new(),
+        };
+        let err = std::panic::catch_unwind(|| {
+            run_closed_loop(&config(), &joint(), &scenario, Controller::P, 0.0)
+        });
+        assert!(err.is_err(), "an unknown disturbance must not run as a quiet seam");
+        // A scenario whose T_crit is not the ledger's is refused too.
+        let mut hot = Scenario::load("thickness-step", root());
+        hot.tcrit_c = 95.0;
+        assert!(std::panic::catch_unwind(|| {
+            run_closed_loop(&config(), &joint(), &hot, Controller::P, 0.0)
+        })
+        .is_err());
+    }
+}
