@@ -36,6 +36,8 @@ jobs:
           bun install --no-audit --no-fund
           bunx playwright install --with-deps chromium
           PLAYWRIGHT_BASE_URL=http://localhost:8899 bunx playwright test
+      - name: Build the e2e report (gates, figures, sweep table)
+        run: python3 scripts/report/build_report.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

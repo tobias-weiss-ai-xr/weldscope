@@ -2522,3 +2522,52 @@ The tests assert, independently of the JSON:
 
 ---
 
+## 20. Browser playback and the published report (a recording, not a live weld)
+
+Two static pages now exist beside the demo. Both are **model-level, synthetic,
+not silicon and not a weld recipe**, and neither claims real time.
+
+### 20.1 What the browser actually does
+
+`scripts/report/build_report.py` runs the same `e2e` binary the acceptance gate
+runs, once per scenario, and freezes the result into `web/report/data.json`:
+the KPIs, one `trace` point per control window, the joint geometry and the
+DOIs. `web/e2e-weld.html` loads that recording and **replays it** window by
+window — four boxes for the joint, two depth ribbons (true depth from the
+plant, measured depth from the OCT chain), the terminal's top face as the
+"don't cross" plane, a scrubber and OrbitControls.
+
+It does **not** recompute the seam in the browser. A WASM recomputation of the
+36 ms / 9 000 A-scan seam takes minutes (the native binary already takes ~8 s,
+and the wasm path was measured at more than 10 minutes in headless Chromium),
+so the page plays the recording the gate produced. `webcore` still exports
+`run_e2e` for a live recomputation; this page does not call it. That is the
+honest split: **one deterministic run at build time, replayed as data**, not a
+sensor and not a real-time loop.
+
+### 20.2 The report page
+
+`web/report/index.html` is a static document: per-scenario KPIs (closed loop,
+open-loop baseline, latency-0 variant), the Pareto of depth against `T_crit`,
+the timescale ladder and the FFT sweep table. Every figure comes from
+`data.json`; every number that came from a paper links its DOI, and the page
+links `docs/literature.md`. The report is regenerated on every Pages build
+(`pages.yml` runs `python3 scripts/report/build_report.py` before the artifact
+upload), and `build_report.py --check` fails the gate when the committed JSON
+is stale.
+
+### 20.3 How to reproduce, and what the gate checks
+
+```sh
+python3 scripts/report/build_report.py          # (re)write web/report/data.json
+python3 scripts/report/build_report.py --check  # stale -> exit 1
+python3 scripts/gates/gate_t22_web.py           # GATE PASS: E2E-WEB
+```
+
+The gate asserts the playback page's wording ("synthetic", "not real time",
+"not a weld pool", "not a weld recipe"), that it draws from the recording, that
+every scenario in `data.json` carries KPIs and ledger DOIs, that the report
+page renders them, and that the Playwright spec loads one recording and replays
+it deterministically.
+
+---

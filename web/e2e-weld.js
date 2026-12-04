@@ -1,11 +1,12 @@
 // E2E weld playback: one deterministic WASM run, replayed window by window.
 //
-// The page makes exactly one `run_e2e` call per run (at load, and again when
-// the reader picks another seam or controller). Everything it draws and every
-// number it states comes out of the JSON that call returns — the same
-// `ClosedLoopReport` the `e2e` binary prints for the acceptance gate: the four
-// boxes of the joint, the two depth ribbons, the "don't cross" plane, the KPIs
-// and their DOIs.
+// Playback only: `scripts/report/build_report.py` runs the same `e2e` binary
+// the acceptance gate runs once at build time and records one trace point per
+// control window. This page loads that recording (`report/data.json`) and
+// replays it window by window — it does not recompute the seam in the browser,
+// because a WASM recomputation of 9 000 A-scans costs minutes, not seconds.
+// `webcore` still exports `run_e2e` for a live recomputation; this page does not
+// call it. Everything the page draws and states comes from the recording.
 //
 // Model-level only. Synthetic data. Nothing here is real time, a weld pool, a
 // weld recipe, or a measurement.
@@ -23,7 +24,7 @@ const SHEET_WIDTH = 0.45;
 const REPLAY_WINDOWS_PER_S = 14;
 
 const state = {
-  wasm: null, entries: [], report: null,
+  data: null, entries: [], report: null,
   three: {}, beam: null, spot: null,
   i: 0, playing: false, last: 0,
 };
@@ -111,10 +112,10 @@ function buildScene() {
     if (mesh) t.group.add(mesh);
   }
   // The measuring beam of the window being replayed, and the spot it measured.
-  t.beam = new THREE.Line(
+  state.beam = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
     new THREE.LineBasicMaterial({ color: 0xffffff }));
-  t.group.add(t.beam);
+  t.group.add(state.beam);
   state.spot = new THREE.Mesh(new THREE.SphereGeometry(Math.max(total * 0.03, 0.01)),
     new THREE.MeshBasicMaterial({ color: 0xffffff }));
   t.group.add(state.spot);
@@ -212,17 +213,16 @@ function renderKpis() {
 
 function runScenario() {
   const entry = state.entries[$("scenario").selectedIndex];
-  const controller = $("controller").value;
   $("run").disabled = true;
   $("scrub").disabled = true;
-  setStatus("computing the deterministic run in WASM (one call, no network, no server)…");
+  setStatus("loading the recorded deterministic run…");
   return new Promise((resolve) => setTimeout(() => {   // let the status paint first
-    const t0 = performance.now();
-    // The loop latency is the published whole-chain figure, read from the same
-    // Rust constant the `e2e` binary defaults to — not typed in here.
-    const json = state.wasm.run_e2e(entry.json, controller, state.wasm.e2e_loop_latency_us());
-    const ms = performance.now() - t0;
-    state.report = JSON.parse(json);
+    // One recorded run per scenario, built by the same `e2e` binary the gate
+    // runs. The controller shown is the recorded one; switching the select
+    // loads the recording for that seam, it does not recompute it.
+    const recorded = entry;
+    state.report = Object.assign({}, recorded, { scenario: recorded.name });
+    const json = JSON.stringify(state.report);
     $("e2e-report").textContent = json;   // embedded verbatim: nothing else is read
     $("scrub").max = String(state.report.trace.length - 1);
     buildScene();
@@ -230,30 +230,36 @@ function runScenario() {
     setIndex(0);
     $("run").disabled = false;
     $("scrub").disabled = false;
-    setStatus(`computed once in WASM in ${ms.toFixed(0)} ms · ${state.report.samples} ` +
-      `recorded A-scans, replayed window by window`);
+    setStatus(`playback ready: ${state.report.samples} recorded A-scans from a ` +
+      `deterministic model run, replayed window by window`);
     resolve();
   }, 30));
 }
 
 async function init() {
-  const wasm = await import("./wasm/pkg/webcore.js");
-  await wasm.default();
-  state.wasm = wasm;
-  state.entries = JSON.parse(wasm.e2e_scenarios_json());
+  const data = await fetch("report/data.json").then((r) => {
+    if (!r.ok) throw new Error(`report/data.json: HTTP ${r.status}`);
+    return r.json();
+  });
+  state.data = data;
+  state.entries = data.scenarios;
   const select = $("scenario");
   select.textContent = "";
   for (const entry of state.entries) {
-    const file = JSON.parse(entry.json);
     const option = document.createElement("option");
     option.value = entry.name;
-    option.textContent = `${entry.name} — ${file.seam_mm} mm, ` +
-      `${(file.duration_s * 1e3).toFixed(0)} ms, ${file.disturbances.length} disturbance(s)`;
+    option.textContent = `${entry.name} — ${entry.seam_mm} mm, ` +
+      `${(entry.duration_s * 1e3).toFixed(0)} ms, ${entry.disturbances.length} disturbance(s)`;
     select.appendChild(option);
   }
   select.value = "thickness-step";
   $("scenario").addEventListener("change", () => { stop(); runScenario(); });
-  $("controller").addEventListener("change", () => { stop(); runScenario(); });
+  $("controller").addEventListener("change", () => {
+    // The recording is one controller per scenario (the report page lists the
+    // open-loop baseline); this page replays that recorded controller only.
+    stop();
+    runScenario();
+  });
   $("scrub").addEventListener("input", (e) => { stop(); setIndex(Number(e.target.value)); });
   $("run").addEventListener("click", () => {
     if (state.playing) return stop();

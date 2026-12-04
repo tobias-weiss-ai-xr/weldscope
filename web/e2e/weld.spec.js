@@ -1,14 +1,14 @@
 const { test, expect } = require('@playwright/test');
 
-// One deterministic closed-loop run, computed in WASM and replayed. The run
-// costs seconds of CPU in the browser (it is the same mesh + chain model the
-// native `e2e` binary runs), so every wait below is generous and explicit.
-test.setTimeout(240000);
+// One deterministic closed-loop run recorded by `scripts/report/build_report.py`
+// (the same `e2e` binary the acceptance gate runs) and replayed here. The page
+// loads the recording; it does not recompute the seam in the browser.
+test.setTimeout(120000);
 
 const run = async (page) => {
   await page.goto('./e2e-weld.html');
   await expect(page.locator('#status'))
-    .toContainText('computed once in WASM', { timeout: 200000 });
+    .toContainText('playback ready', { timeout: 60000 });
 };
 
 const setScrub = (page, i) => page.evaluate((v) => {
@@ -17,7 +17,7 @@ const setScrub = (page, i) => page.evaluate((v) => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }, i);
 
-test('e2e playback: one wasm run, its JSON embedded, the status wording', async ({ page }) => {
+test('e2e playback: one recorded run, its JSON embedded, the status wording', async ({ page }) => {
   const pageErrors = [];
   const consoleErrors = [];
   const requests = [];
@@ -31,24 +31,25 @@ test('e2e playback: one wasm run, its JSON embedded, the status wording', async 
   await expect(page).toHaveTitle(/WeldScope/);
 
   // the page says what it is, in the words the task fixed
-  const note = await page.locator('#status-note').textContent();
+  const note = (await page.locator('#status-note').textContent()).replace(/\s+/g, ' ');
   for (const term of ['playback of a deterministic model run', 'not real time',
                       'not a weld pool', 'not a weld recipe']) {
     expect(note.toLowerCase()).toContain(term);
   }
-  await expect(page.locator('.synthetic')).toContainText('synthetic data');
+  await expect(page.locator('.synthetic')).toContainText('Synthetic data');
   await expect(page.locator('a[href*="docs/literature.md"]')).toHaveCount(2);
   await expect(page.locator('nav a[href="report/index.html"]')).toHaveCount(1);
 
-  // the report of the run is embedded in the page, not fetched: no JSON ever
-  // crossed the network, the WASM binary produced it
+  // the report of the run is embedded in the page; the page fetches exactly one
+  // recording (`report/data.json`) and embeds it verbatim
   const embedded = await page.evaluate(() => {
     const el = document.querySelector('#e2e-report');
     return { type: el.type, bytes: el.textContent.length, doc: JSON.parse(el.textContent) };
   });
   expect(embedded.type).toBe('application/json');
   expect(embedded.bytes).toBeGreaterThan(1000);
-  expect(requests.filter((u) => u.endsWith('.json'))).toEqual([]);
+  expect(requests.filter((u) => u.endsWith('report/data.json'))).toHaveLength(1);
+  expect(requests.filter((u) => u.endsWith('.json') && !u.endsWith('report/data.json'))).toEqual([]);
   const doc = embedded.doc;
   expect(doc.scenario).toBe('thickness-step');
   expect(doc.controller).toBe('p');
@@ -107,7 +108,8 @@ test('e2e playback: the scrub changes the depth that is drawn and labelled', asy
   const doc = await page.evaluate(() => JSON.parse(document.querySelector('#e2e-report').textContent));
   const point = doc.trace[Math.floor(last / 2)];
   expect(middle).toContain(Math.round(point.true_depth_um).toString());
-  expect(await page.locator('#status')).toContainText('replay paused');
+  const statusText = await page.evaluate(() => document.querySelector('#status-line').innerText);
+expect(statusText).toContain('replay paused');
 });
 
 test('e2e playback: the run button replays the recording', async ({ page }) => {

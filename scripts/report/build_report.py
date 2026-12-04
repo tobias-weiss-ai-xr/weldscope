@@ -133,6 +133,28 @@ def reference_rate_hz() -> float:
     return float(recipe["physics"]["ascan_rate_hz"])
 
 
+def joint_geometry(name: str) -> dict:
+    """The joint the scenario ran on, as the browser's four boxes need it."""
+    j = json.loads((ROOT / "config" / "joints" / f"{name}.json").read_text(encoding="utf-8"))
+    top = float(j["top_um"])
+    bottom = float(j["bottom_um"])
+    pct = float(j.get("bottom_penetration_pct", 50.0))
+    total = top + bottom
+    return {
+        "name": name,
+        "architecture": j.get("architecture", "lap"),
+        "top_um": top,
+        "top_material": j.get("top_material", ""),
+        "bottom_um": bottom,
+        "bottom_material": j.get("bottom_material", ""),
+        "total_um": total,
+        "window_um": [top, total],
+        "target_depth_um": top + bottom * pct / 100.0,
+        "nominal_power_w": float(j.get("nominal_power_w", 650.0)),
+        "sources": j.get("sources", []),
+    }
+
+
 def one_scenario(name: str, rate_hz: float | None = None) -> dict:
     rate_hz = rate_hz or reference_rate_hz()
     closed = e2e(name, "p")
@@ -167,6 +189,29 @@ def one_scenario(name: str, rate_hz: float | None = None) -> dict:
         "chain": closed["chain"],
         "sources": closed["sources"],
         "notes": file.get("notes", ""),
+        # The recorded run itself: one point per control window, the same trace
+        # the `e2e` binary prints. It is what the browser replays; the page does
+        # not recompute the seam, it plays this deterministic recording back.
+        "trace": closed["trace"],
+        # Geometry read from the joint file, so the page can draw the four boxes
+        # and the "don't cross" plane without a second model.
+        "joint_geometry": joint_geometry(closed["joint"]),
+        "scenario_geometry": {
+            "seam_mm": file["seam_mm"],
+            "speed_mm_s": file["speed_mm_s"],
+            "duration_s": file["duration_s"],
+            "tcrit_c": file["tcrit_c"],
+            "open_loop_warmup_s": file.get("open_loop_warmup_s", 0.0),
+            "disturbances": [
+                {"at_s": d["at_s"], "kind": d["kind"], "amount": d["amount"]}
+                for d in file.get("disturbances", [])
+            ],
+        },
+        "ascan_rate_hz": rate_hz,
+        "depth_bin_um": 8.0,
+        "disclaimer": closed["disclaimer"],
+        "model": closed["model"],
+        "units": closed["units"],
     }
 
 
