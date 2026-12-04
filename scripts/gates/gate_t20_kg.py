@@ -1,0 +1,91 @@
+"""Gate OCT-KG: oct-research corpus snapshot embedded, concepts extracted, parameter ledger grounded.
+
+Every constant the e2e model uses lives in config/sources.json; a `sourced`
+entry must cite a DOI that is in the embedded corpus snapshot, and every DOI the
+README/docs cite must be in that snapshot too. Runs from a worktree or main.
+"""
+import os
+import re
+import subprocess
+from _common import *
+
+SNAP = "docs/oct-research"
+for f in ("SNAPSHOT.md", "papers.json", "concepts.json", "concept_graph.json", "LICENSE"):
+    need(exists(f"{SNAP}/{f}"), f"{SNAP}/{f} missing (run python scripts/kg/snapshot.py)")
+
+# Freshness: the snapshot must match the sibling oct-research checkout when there is one.
+snap = read(f"{SNAP}/SNAPSHOT.md")
+m = re.search(r"\b([0-9a-f]{40})\b", snap)
+need(m, "SNAPSHOT.md must record the 40-hex upstream commit")
+common = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True, text=True).stdout.strip()
+upstream = os.environ.get("OCT_RESEARCH_DIR") or (str(Path(common).resolve().parent.parent / "oct-research") if common else "")
+if upstream and Path(upstream).is_dir():
+    head = subprocess.run(["git", "-C", upstream, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    need(head == m.group(1), f"snapshot is stale: SNAPSHOT.md {m.group(1)[:10]} != upstream {head[:10]} — rerun "
+                             f"python scripts/kg/snapshot.py and commit")
+else:
+    print("note: no oct-research sibling checkout; freshness check skipped")
+
+papers = load(f"{SNAP}/papers.json")
+need(isinstance(papers, list) and len(papers) >= 60, f"{SNAP}/papers.json must be the corpus list (>= 60 papers)")
+
+
+def doi_of(url):
+    return url.lower().replace("https://doi.org/", "").rstrip(".,;)")
+
+
+corpus = {doi_of(p.get("url", "")) for p in papers}
+need("mit license" in read(f"{SNAP}/LICENSE").lower(), "LICENSE must be the upstream MIT license")
+
+ledger = load("config/sources.json")
+need(isinstance(ledger, dict) and "entries" in ledger, "config/sources.json needs an 'entries' object")
+need("not a weld recipe" in ledger.get("_meta", {}).get("disclaimer", "").lower(),
+     "ledger _meta.disclaimer must say 'not a weld recipe'")
+for name, e in ledger["entries"].items():
+    kind = e.get("kind")
+    need(kind in ("sourced", "derived", "assumption"), f"{name}: kind must be sourced|derived|assumption")
+    need("value" in e and "unit" in e, f"{name}: value and unit are required")
+    if kind == "sourced":
+        need(doi_of(str(e.get("doi", ""))) in corpus, f"{name}: doi {e.get('doi')} is not in the corpus snapshot")
+        need(e.get("evidence"), f"{name}: sourced entries need an evidence line")
+    elif kind == "derived":
+        need(e.get("derivation"), f"{name}: derived entries need a derivation")
+    else:
+        need(e.get("assumption"), f"{name}: assumption entries must state the assumption")
+
+REQUIRED = [
+    "keyhole.collapse_time_s", "keyhole.growth_speed_min_m_s", "keyhole.growth_speed_max_m_s",
+    "laser.step_response_s", "laser.power_offset_w", "laser.power_step_limit_w",
+    "control.oct_cadence_s", "control.open_loop_warmup_s", "control.mean_deviation_en_aw_6082_pct",
+    "ici.loop_response_s", "powermod.frequency_band_hz",
+    "joint.alcu.top_um", "joint.alcu.bottom_um", "joint.alcu.speed_mm_s", "joint.alcu.core_min_w",
+    "joint.alcu.pwc_core_only_mm", "joint.alcu.wpd_error_core_mm", "joint.alcu.distinct_error_mm",
+    "joint.alcu.oct_window_um",
+    "joint.busbar.top_um", "joint.busbar.terminal_um", "joint.busbar.bottom_penetration_pct",
+    "cell.tcrit_c", "cell.t_probe_c",
+    "plant.depth_exponent_p", "plant.depth_exponent_v", "plant.thermal_tau_s",
+]
+for n in REQUIRED:
+    need(n in ledger["entries"], f"ledger is missing {n}")
+
+# Every DOI the repo cites (README, docs, site) must be in the embedded corpus.
+cited = set()
+files = [path("README.md")] + sorted((REPO / "docs").glob("*.md")) + \
+    [p for p in (REPO / "web").glob("*") if p.suffix in (".html", ".js")]
+for f in files:
+    cited |= {d.lower().rstrip(".,;)") for d in re.findall(r'10\.\d{4,9}/[^\s)\]>"\'`<]+', f.read_text(encoding="utf-8", errors="replace"))}
+missing = sorted(d for d in cited if d not in corpus)
+need(not missing, f"DOIs cited in README/docs/web but absent from the corpus snapshot: {missing}")
+
+need(exists("docs/kg/concepts.md"), "docs/kg/concepts.md missing (run python scripts/kg/extract.py)")
+concepts = read("docs/kg/concepts.md").lower()
+for term in ("keyhole", "penetration depth", "battery", "closed loop", "10.2351/7.0000336"):
+    need(term in concepts, f"docs/kg/concepts.md must cover {term}")
+lit = read("docs/literature.md").lower()
+for d in sorted({doi_of(str(e["doi"])) for e in ledger["entries"].values() if e.get("kind") == "sourced"}):
+    need(d in lit, f"docs/literature.md must cite {d}")
+need("docs/oct-research" in lit, "docs/literature.md must point at the embedded snapshot docs/oct-research/")
+
+run(["python", "scripts/kg/snapshot.py", "--check"])
+run(["python", "scripts/kg/extract.py", "--check"])
+print("GATE PASS: OCT-KG")
