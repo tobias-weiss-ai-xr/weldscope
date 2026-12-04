@@ -2070,6 +2070,33 @@ Two things are easy to get wrong here and are therefore written down:
   depth value per frame**, not a whole profile; that is the design decision the
   model exposes rather than hides.
 
+### 18.1a API-cost ablation (the assumption, swept)
+
+The 0.5 µs API cost is a guess; `cargo run -q -p pipeline --bin pipeline --
+--api-sweep` runs the same 80-frame chain at ten costs from 0 to 1 s and prints
+one JSON row per cost. The service time is the slower stage, so the API only
+matters once `api + 0.2 µs` exceeds the mesh's 2.85 µs demand.
+
+| API cost | service time | meets 4 µs period | drops (queue cap 4) | max sustained rate |
+|---|---|---|---|---|
+| 0 µs | 2.85 µs | yes | 0 | 350,631 Hz |
+| 0.5 µs | 2.85 µs | yes | 0 | 350,631 Hz |
+| 1 µs | 2.85 µs | yes | 0 | 350,631 Hz |
+| 2 µs | 2.85 µs | yes | 0 | 350,631 Hz |
+| 4 µs | 4.20 µs | **no** | 6 | 238,095 Hz |
+| 10 µs | 10.20 µs | **no** | 113 | 98,039 Hz |
+| 50 µs | 50.20 µs | **no** | 172 | 19,920 Hz |
+| 100 µs | 100.20 µs | **no** | 180 | 9,980 Hz |
+| 1,000 µs | 1,000.20 µs | **no** | 187 | 1,000 Hz |
+| 1,000,000 µs | 1,000,000.20 µs | **no** | 187 | 1 Hz |
+
+The threshold at 250 kHz is **api ≤ 3.8 µs** (with the 0.2 µs downstream cost);
+the realistic 10–100 µs hop fails by a factor of 3–25. The `drops` saturate at
+187 of 192 frames because the queue holds only 4 and each late profile costs
+a full service time. This is the ablation that makes the API assumption
+falsifiable: the 250 kHz result is a *model under a sub-4 µs API*, not a
+measured real-time limit.
+
 Rates are in **Hz**, frame periods in **µs**, depth in **bins**, and the action
 in **W and mm/s** — `chain::UNITS`, unchanged. No micrometre, millisecond or
 weld-recipe conversion is faked anywhere in the crate.

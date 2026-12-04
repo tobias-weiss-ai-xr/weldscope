@@ -3,6 +3,7 @@
 //!
 //! ```
 //! cargo run -q -p pipeline --bin pipeline -- --report   # one JSON object on the last line
+//! cargo run -q -p pipeline --bin pipeline -- --api-sweep # API-cost ablation, JSON
 //! cargo run -q -p pipeline --bin pipeline               # human-readable summary
 //! ```
 //!
@@ -63,6 +64,47 @@ fn main() {
         api_latency_us,
         DEMO_QUEUE_CAP,
     );
+
+    if args.iter().any(|a| a == "--api-sweep") {
+        // Ablation of the realtime-API assumption, from 0 to an absurd extreme.
+        // Each row is the same 80-frame chain with a different per-profile cost.
+        let values = [
+            0.0, 0.5, 1.0, 2.0, 4.0, 10.0, 50.0, 100.0, 1_000.0, 1_000_000.0,
+        ];
+        let mut rows = Vec::new();
+        for api_us in values {
+            let r = pipeline::run_pipeline(
+                &config,
+                &frames,
+                target,
+                DEMO_SENSOR_RATE_HZ,
+                api_us,
+                DEMO_QUEUE_CAP,
+            );
+            rows.push(serde_json::json!({
+                "api_latency_us": api_us,
+                "service_time_us": r.service_time_us,
+                "frame_period_us": r.frame_period_us,
+                "meets_rate": r.meets_rate,
+                "max_rate_hz": 1.0e6 / r.service_time_us,
+                "drops": r.drops,
+                "queue_max": r.queue_max,
+                "end_to_end_us": r.end_to_end_us(),
+            }));
+        }
+        let sweep = serde_json::json!({
+            "sensor_rate_hz": DEMO_SENSOR_RATE_HZ,
+            "frame_period_us": 1.0e6 / DEMO_SENSOR_RATE_HZ,
+            "queue_cap": DEMO_QUEUE_CAP,
+            "frames": DEMO_FRAMES,
+            "units": "us (latency), Hz (rate), frames (drops/queue)",
+            "model": "model, not silicon",
+            "disclaimer": "Model-level only: API cost is a stated assumption, not a benchmark; not silicon, not an API implementation, not a weld recipe.",
+            "rows": rows,
+        });
+        println!("{sweep}");
+        return;
+    }
 
     if args.iter().any(|a| a == "--report") {
         // Exactly one JSON object on the last line — the acceptance gate parses
