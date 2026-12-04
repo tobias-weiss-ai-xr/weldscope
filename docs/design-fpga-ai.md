@@ -2580,6 +2580,36 @@ The tests assert, independently of the JSON:
 
 ---
 
+### 19.9 LAN HTTP Monte Carlo (probabilistic errors)
+
+The deterministic 20/50 ms result is one draw. `e2e` now also runs a Monte Carlo
+over the HTTP operating point:
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p   --http-min-ms 20 --http-max-ms 50 --http-drop 0.05 --http-noise-um 20   --http-power-offset-w 10 --trials 5 --seed 7 --report
+```
+
+Per control window the model draws:
+
+* **latency** uniformly in 20–50 ms (a LAN HTTP request/response assumption);
+* **drop** with probability 0.05 — the action is lost, so the laser keeps its
+  previous command;
+* **measurement noise** ±20 µm (~2.5 depth bins) added to the profile the
+  controller sees;
+* **command error** ±10 W per trial.
+
+The five seeded trials all report **scrap**, **blow-through = 1.0**, mean
+`in_tolerance_frac` **0.679**, mean `|error|` **~62 µm**, and `drop_frac`
+**0.0625**. The dominant failure is the latency itself: 20–50 ms is 62–156
+control windows late. Drops and noise do not rescue it.
+
+This is a model of stated assumptions, not an HTTP implementation and not a
+network trace. If the API is HTTP to a processing host, the real-time control
+loop cannot meet 250 kHz; the FPGA/SoC must carry the control, and HTTP is for
+monitoring or slow supervisory updates. A persistent gRPC/WebSocket/HTTP-2
+stream with a binary payload is the low-latency standard-protocol option, but
+even that is 0.1–1 ms and still does not close a 4 µs-period loop.
+
 ## 20. Browser playback and the published report (a recording, not a live weld)
 
 Two static pages now exist beside the demo. Both are **model-level, synthetic,

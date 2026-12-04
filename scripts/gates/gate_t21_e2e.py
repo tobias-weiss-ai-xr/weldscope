@@ -27,7 +27,12 @@ def e2e(*args):
     need(lines, "e2e --report must print a JSON object; got:\n" + proc.stdout[-800:])
     r = json.loads(lines[-1])
     need("not a weld recipe" in r.get("disclaimer", "").lower(), "report disclaimer must say 'not a weld recipe'")
-    need(r.get("samples") and r.get("kpis") and r.get("sources"), "report needs samples, kpis and sources")
+    if "trials" in r:
+        need(r.get("trials") > 0 and r.get("rows") and r.get("sources"),
+             "HTTP report needs trials, rows and sources")
+    else:
+        need(r.get("samples") and r.get("kpis") and r.get("sources"),
+             "report needs samples, kpis and sources")
     return r
 
 
@@ -43,6 +48,16 @@ need(zero["kpis"] == closed["kpis"], "G3: an FPGA loop latency of 0 us must chan
 slow = e2e("--scenario", "thickness-step", "--controller", "p", "--loop-latency-us", "50000")
 need(slow["kpis"] != closed["kpis"], "a 50 ms loop latency must change the KPIs (the latency knob must be live)")
 
+http = e2e("--scenario", "thickness-step", "--controller", "p",
+           "--http-min-ms", "20", "--http-max-ms", "50",
+           "--http-drop", "0.05", "--http-noise-um", "20",
+           "--http-power-offset-w", "10", "--trials", "5", "--seed", "7")
+need(http["scrap_frac"] > 0.5, "LAN HTTP must scrap most trials")
+need(http["blow_through_frac"] > 0.0, "LAN HTTP must produce blow-through trials")
+need(http["drop_frac"] > 0.0, "LAN HTTP must drop some actions")
+need(20.0 <= http["latency_ms_min"] and http["latency_ms_max"] <= 50.0,
+     "HTTP latency draws must stay in 20..50 ms")
+
 cual = e2e("--scenario", "cu-to-al", "--controller", "p")
 need(cual["kpis"].get("saturation_frac", 0) > 0, "G2: Cu->Al must drive the controller into saturation somewhere")
 need(cual["kpis"].get("verdict") in ("pass", "scrap"), "verdict must be pass or scrap")
@@ -53,7 +68,8 @@ for d in closed["sources"]:
     need(d.lower().replace("https://doi.org/", "") in known, f"report cites {d} which is not in config/sources.json")
 
 doc = read("docs/design-fpga-ai.md").lower()
-for term in ("plant", "battery", "not a weld recipe", "molten metal", "closed loop", "thickness step"):
+for term in ("plant", "battery", "not a weld recipe", "molten metal", "closed loop", "thickness step",
+             "http", "monte carlo", "drop"):
     need(term in doc, f"docs/design-fpga-ai.md must discuss '{term}'")
 need("sources.json" in doc, "docs/design-fpga-ai.md must point at config/sources.json")
 print("GATE PASS: E2E")

@@ -88,9 +88,10 @@ mod closed_loop;
 mod scenario;
 
 pub use closed_loop::{
-    run_closed_loop, ClosedLoopReport, Controller, DISCLAIMER, FrameRecord, LoopConfig,
-    Verdict, FPGA_LOOP_LATENCY_US, KI_PER_BIN, LOOP_API_LATENCY_US, LOOP_DEPTH_BIN_UM,
-    LOOP_MESH_N, LOOP_MESH_TILES, LOOP_MODEL, LOOP_QUEUE_CAP, LOOP_UNITS,
+    run_closed_loop, run_http_trials, ClosedLoopReport, Controller, DISCLAIMER, FrameRecord,
+    HttpApiModel, HttpTrialSummary, LoopConfig, Verdict, FPGA_LOOP_LATENCY_US, KI_PER_BIN,
+    LOOP_API_LATENCY_US, LOOP_DEPTH_BIN_UM, LOOP_MESH_N, LOOP_MESH_TILES, LOOP_MODEL,
+    LOOP_QUEUE_CAP, LOOP_UNITS,
 };
 pub use scenario::{Disturbance, Scenario, SCENARIOS_DIR};
 

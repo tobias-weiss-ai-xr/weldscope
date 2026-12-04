@@ -47,8 +47,6 @@
 //! discrete-event model, the plant is a two-time-constant ODE on a three-anchor
 //! map, and the seam KPIs are only as honest as `d_ss(P, v)`.
 
-use std::collections::VecDeque;
-
 use fpgasim::control::{self, ControlAction, GAIN_PER_BIN, MAX_ADJUST};
 use fpgasim::DepthProfile;
 use serde_json::json;
@@ -90,6 +88,69 @@ pub const LOOP_API_LATENCY_US: f64 = 0.5;
 
 /// Frames the loop's realtime queue can hold behind the one being served.
 pub const LOOP_QUEUE_CAP: usize = 4;
+
+/// Per-window timing and error draws for a stochastic API trial.
+struct LoopTiming {
+    latency_windows: Vec<usize>,
+    drop: Vec<bool>,
+    noise_bins: Vec<f64>,
+    power_offset_w: f64,
+}
+
+/// Random source for the HTTP Monte Carlo. No third-party dependency.
+struct Rng {
+    s: u64,
+}
+
+impl Rng {
+    fn new(seed: u64) -> Self {
+        Self { s: seed.max(1) }
+    }
+    fn next(&mut self) -> f64 {
+        self.s ^= self.s >> 12;
+        self.s ^= self.s << 25;
+        self.s ^= self.s >> 27;
+        let x = self.s.wrapping_mul(0x2545F4914F6CDD1D);
+        (x >> 11) as f64 / 9_007_199_254_740_992.0
+    }
+}
+
+/// Inputs for a stochastic LAN-HTTP API trial.
+#[derive(Clone, Debug)]
+pub struct HttpApiModel {
+    /// Minimum request/response latency, ms.
+    pub min_ms: f64,
+    /// Maximum request/response latency, ms.
+    pub max_ms: f64,
+    /// Probability that a window's action is lost, in [0, 1].
+    pub drop_prob: f64,
+    /// Measurement-noise amplitude, µm.
+    pub noise_um: f64,
+    /// Command-error amplitude, W.
+    pub power_offset_w: f64,
+    /// Seed for the draws.
+    pub seed: u64,
+}
+
+/// Summary of a Monte Carlo run over the HTTP operating point.
+#[derive(Clone, Debug)]
+pub struct HttpTrialSummary {
+    pub trials: usize,
+    pub pass: usize,
+    pub scrap: usize,
+    pub blow_through: usize,
+    pub temp_exceeded: usize,
+    pub mean_in_tolerance_frac: f64,
+    pub min_in_tolerance_frac: f64,
+    pub max_in_tolerance_frac: f64,
+    pub mean_abs_error_um: f64,
+    pub mean_peak_temp_c: f64,
+    pub drop_frac: f64,
+    pub latency_ms_min: f64,
+    pub latency_ms_max: f64,
+    pub rows: Vec<serde_json::Value>,
+    pub sources: Vec<String>,
+}
 
 /// Loop latency of the FPGA-only comparison, in µs: the published whole-chain
 /// figure `sensor + fpga + api + downstream` = 3.3 + 2.86 + 0.5 + 0.2 µs of the
@@ -452,12 +513,25 @@ impl SeamState {
 /// Panics when the joint disagrees with the ledger, when the scenario cannot be
 /// run, when a disturbance kind is unknown, or when the loop latency is not a
 /// finite non-negative number.
+/// Deterministic closed loop: the published local-endpoint / FPGA-only model.
 pub fn run_closed_loop(
     config: &LoopConfig,
     joint: &sim::Joint,
     scenario: &Scenario,
     controller: Controller,
     loop_latency_us: f64,
+) -> ClosedLoopReport {
+    run_loop(config, joint, scenario, controller, loop_latency_us, None)
+}
+
+/// The loop body, with an optional per-window stochastic timing plan.
+fn run_loop(
+    config: &LoopConfig,
+    joint: &sim::Joint,
+    scenario: &Scenario,
+    controller: Controller,
+    loop_latency_us: f64,
+    timing: Option<&LoopTiming>,
 ) -> ClosedLoopReport {
     assert!(
         loop_latency_us.is_finite() && loop_latency_us >= 0.0,
@@ -481,6 +555,9 @@ pub fn run_closed_loop(
     );
     // The latency knob, in the only units the loop has: whole windows.
     let latency_windows = (loop_latency_us * 1.0e-6 / window_s).round() as usize;
+    let max_latency = timing
+        .map(|t| t.latency_windows.iter().copied().max().unwrap_or(0))
+        .unwrap_or(latency_windows);
 
     let mut plant = sim::KeyholeModel::reactive(config.recipe.clone(), sources, config.mesh.n);
     let mut actuator = sim::Actuator::new(joint.nominal_power_w, sources);
@@ -504,7 +581,7 @@ pub fn run_closed_loop(
     );
 
     let mut frames: Vec<FrameRecord> = Vec::with_capacity(windows * window_frames);
-    let mut pending: VecDeque<Option<f64>> = (0..latency_windows).map(|_| None).collect();
+    let mut scheduled: Vec<Option<f64>> = vec![None; windows + max_latency + 1];
     let mut integral_bins = 0.0f64;
     let mut saturated_windows = 0usize;
     let mut window_saturated = false;
@@ -582,9 +659,13 @@ pub fn run_closed_loop(
         {
             None
         } else {
+            let noise_bins = timing
+                .map(|t| t.noise_bins.get(w).copied().unwrap_or(0.0))
+                .unwrap_or(0.0);
+            let peak_bin = (last.peak_bin as f64 + noise_bins).max(0.0).round() as usize;
             let profile = DepthProfile {
                 bins: Vec::new(),
-                peak_bin: last.peak_bin,
+                peak_bin,
                 peak_amp: last.peak_amp,
             };
             let operating_point_w = actuator.command_w();
@@ -601,10 +682,20 @@ pub fn run_closed_loop(
         };
         pipeline = Some(report);
 
-        // 6. The latency: the action reaches the laser `latency_windows` later.
-        pending.push_back(action.map(|a| a.laser_power_w));
+        // 6. The latency: the action is scheduled `latency` windows later.
+        // A drop loses the action; a command error shifts the requested power.
+        let latency = timing
+            .map(|t| t.latency_windows.get(w).copied().unwrap_or(latency_windows))
+            .unwrap_or(latency_windows);
+        let dropped = timing.map(|t| t.drop.get(w).copied().unwrap_or(false)).unwrap_or(false);
+        let offset = timing.map(|t| t.power_offset_w).unwrap_or(0.0);
+        if let Some(a) = action {
+            if !dropped {
+                scheduled[w + latency] = Some(a.laser_power_w + offset);
+            }
+        }
         let mut requested = false;
-        if let Some(power_w) = pending.pop_front().flatten() {
+        if let Some(power_w) = scheduled[w] {
             actuator.request(power_w);
             requested = true;
         }
@@ -658,6 +749,177 @@ pub fn run_closed_loop(
         frames,
         pipeline: pipeline.expect("at least one window"),
         sources: sources_out,
+    }
+}
+
+/// Monte Carlo over the LAN-HTTP operating point: per-window latency
+/// 20-50 ms, dropped actions, measurement noise and command error. Each trial
+/// is the same seam and controller; the summary reports the distribution.
+///
+/// **A model, not an HTTP implementation.** The latency, drop, noise and
+/// command error are draws from stated assumptions; they are not measured
+/// network traces.
+pub fn run_http_trials(
+    config: &LoopConfig,
+    joint: &sim::Joint,
+    scenario: &Scenario,
+    controller: Controller,
+    api: HttpApiModel,
+    trials: usize,
+) -> HttpTrialSummary {
+    assert!(trials > 0, "trials must be positive, got {trials}");
+    assert!(
+        api.min_ms.is_finite() && api.min_ms > 0.0 && api.max_ms.is_finite() && api.max_ms >= api.min_ms,
+        "HTTP latency must be finite and min_ms <= max_ms, got {}..{}",
+        api.min_ms,
+        api.max_ms
+    );
+    assert!(
+        api.drop_prob.is_finite() && (0.0..=1.0).contains(&api.drop_prob),
+        "drop_prob must be in [0, 1], got {}",
+        api.drop_prob
+    );
+    assert!(
+        api.noise_um.is_finite() && api.noise_um >= 0.0,
+        "noise_um must be finite and non-negative, got {}",
+        api.noise_um
+    );
+    assert!(
+        api.power_offset_w.is_finite() && api.power_offset_w >= 0.0,
+        "power_offset_w must be finite and non-negative, got {}",
+        api.power_offset_w
+    );
+
+    // The chain's per-frame API cost is the HTTP minimum, so the pipeline
+    // report itself shows meets_rate=false and drops. The loop timing is the
+    // per-window request/response draw.
+    let mut cfg = config.clone();
+    cfg.api_latency_us = api.min_ms * 1000.0;
+
+    let dt = cfg.dt_s();
+    let window_s = cfg.window_s();
+    let window_frames = cfg.window_frames();
+    let windows = ((scenario.duration_s / dt) as usize) / window_frames;
+    assert!(windows >= 1, "{}: the seam is shorter than one control window", scenario.name);
+
+    let depth_bin_um = cfg.depth_bin_um();
+    let mut rng = Rng::new(api.seed);
+    let mut rows = Vec::with_capacity(trials);
+    let mut pass = 0usize;
+    let mut scrap = 0usize;
+    let mut blow_through = 0usize;
+    let mut temp_exceeded = 0usize;
+    let mut sum_in_tol = 0.0f64;
+    let mut min_in_tol = f64::MAX;
+    let mut max_in_tol = f64::MIN;
+    let mut sum_error = 0.0f64;
+    let mut sum_temp = 0.0f64;
+    let mut drop_total = 0usize;
+    let mut latency_min = f64::MAX;
+    let mut latency_max = f64::MIN;
+    let mut sources = Vec::new();
+
+    for trial in 0..trials {
+        let mut timing = LoopTiming {
+            latency_windows: Vec::with_capacity(windows),
+            drop: Vec::with_capacity(windows),
+            noise_bins: Vec::with_capacity(windows),
+            power_offset_w: (rng.next() * 2.0 - 1.0) * api.power_offset_w,
+        };
+        let mut latency_sum_us = 0.0f64;
+        let mut trial_drops = 0usize;
+        for _ in 0..windows {
+            let ms = api.min_ms + (api.max_ms - api.min_ms) * rng.next();
+            let latency_windows = ((ms * 1000.0) / (window_s * 1.0e6)).round() as usize;
+            timing.latency_windows.push(latency_windows);
+            latency_sum_us += latency_windows as f64 * window_s * 1.0e6;
+            latency_min = latency_min.min(ms);
+            latency_max = latency_max.max(ms);
+            let drop = rng.next() < api.drop_prob;
+            timing.drop.push(drop);
+            if drop {
+                trial_drops += 1;
+                drop_total += 1;
+            }
+            timing.noise_bins.push((rng.next() * 2.0 - 1.0) * (api.noise_um / depth_bin_um));
+        }
+        let avg_us = latency_sum_us / windows as f64;
+        let r = run_loop(&cfg, joint, scenario, controller, avg_us, Some(&timing));
+        if trial == 0 {
+            sources = r.sources.clone();
+        }
+        match r.verdict {
+            Verdict::Pass => pass += 1,
+            Verdict::Scrap => scrap += 1,
+        }
+        if r.blow_through {
+            blow_through += 1;
+        }
+        if r.temp_exceeded {
+            temp_exceeded += 1;
+        }
+        sum_in_tol += r.in_tolerance_frac;
+        min_in_tol = min_in_tol.min(r.in_tolerance_frac);
+        max_in_tol = max_in_tol.max(r.in_tolerance_frac);
+        sum_error += r.mean_abs_error_um;
+        sum_temp += r.peak_temp_c;
+        rows.push(serde_json::json!({
+            "trial": trial,
+            "in_tolerance_frac": r.in_tolerance_frac,
+            "mean_abs_error_um": r.mean_abs_error_um,
+            "saturation_frac": r.saturation_frac,
+            "verdict": r.verdict.as_str(),
+            "blow_through": r.blow_through,
+            "temp_exceeded": r.temp_exceeded,
+            "latency_ms_mean": avg_us / 1000.0,
+            "drop_frac": trial_drops as f64 / windows as f64,
+        }));
+    }
+
+    HttpTrialSummary {
+        trials,
+        pass,
+        scrap,
+        blow_through,
+        temp_exceeded,
+        mean_in_tolerance_frac: sum_in_tol / trials as f64,
+        min_in_tolerance_frac: min_in_tol,
+        max_in_tolerance_frac: max_in_tol,
+        mean_abs_error_um: sum_error / trials as f64,
+        mean_peak_temp_c: sum_temp / trials as f64,
+        drop_frac: drop_total as f64 / (trials * windows) as f64,
+        latency_ms_min: latency_min,
+        latency_ms_max: latency_max,
+        rows,
+        sources,
+    }
+}
+
+impl HttpTrialSummary {
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "trials": self.trials,
+            "pass": self.pass,
+            "scrap": self.scrap,
+            "pass_frac": self.pass as f64 / self.trials as f64,
+            "scrap_frac": self.scrap as f64 / self.trials as f64,
+            "blow_through": self.blow_through,
+            "blow_through_frac": self.blow_through as f64 / self.trials as f64,
+            "temp_exceeded": self.temp_exceeded,
+            "mean_in_tolerance_frac": self.mean_in_tolerance_frac,
+            "min_in_tolerance_frac": self.min_in_tolerance_frac,
+            "max_in_tolerance_frac": self.max_in_tolerance_frac,
+            "mean_abs_error_um": self.mean_abs_error_um,
+            "mean_peak_temp_c": self.mean_peak_temp_c,
+            "drop_frac": self.drop_frac,
+            "latency_ms_min": self.latency_ms_min,
+            "latency_ms_max": self.latency_ms_max,
+            "rows": self.rows,
+            "sources": self.sources,
+            "units": "um (depth/noise), W (power), ms (HTTP latency), fraction (KPIs)",
+            "model": "model, not silicon",
+            "disclaimer": "Model-level Monte Carlo only: HTTP latency, drops, noise and command error are stated assumptions, not measured network traces; not a weld recipe, not silicon, not real sensor data.",
+        })
     }
 }
 
