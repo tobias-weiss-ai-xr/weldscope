@@ -6,6 +6,7 @@
 //! cargo run -p fpgasim --bin fpgasim -- --quant     # the fixed-point gate, as JSON
 //! cargo run -p fpgasim --bin fpgasim -- --control   # the closed loop on a depth ramp, as JSON
 //! cargo run -p fpgasim --bin fpgasim -- --uncertainty # the clock/latency/rate bands, as JSON
+//! cargo run -p fpgasim --bin fpgasim -- --sweep      # the tiles × clock design space, as JSON
 //! cargo run -p fpgasim --bin fpgasim                # human-readable summary
 //! ```
 //!
@@ -38,6 +39,13 @@ fn main() {
     if args.iter().any(|a| a == "--quant") {
         let samples = config.samples();
         println!("{}", fpgasim::quant::quantization_report(&config, &samples));
+        return;
+    }
+
+    // The design-space view: the FFT at 4/8/16/32 tiles × 250…500 MHz
+    // against the 250 kHz preset, one JSON row per design point.
+    if args.iter().any(|a| a == "--sweep") {
+        println!("{}", fpgasim::sweep_json());
         return;
     }
 

@@ -1366,6 +1366,45 @@ pub fn power_estimate(stats: &RunStats) -> PowerEstimate {
     power::estimate(&stats.geom, stats)
 }
 
+/// Design-space sweep of the mesh FFT: 4/8/16/32 tiles × 250/300/330/400/500
+/// MHz at n = 2048, each row carrying the steady-state clocks, the isolated
+/// A-scan latency in clocks and µs, the utilisation, the exact DSP/BRAM
+/// counts, the calibrated LUT/FF estimates, the throughput in A-scans/s, and
+/// whether the point meets the 250 kHz preset. One mesh run per row — a
+/// design-space report, not silicon and not timing closure.
+pub fn sweep_json() -> serde_json::Value {
+    let base = SimConfig::default().with_rate_hz(RATE_PRESET_HZ);
+    let mut rows = Vec::new();
+    for &tiles in &[4usize, 8, 16, 32] {
+        for &mhz in &[250.0f64, 300.0, 330.0, 400.0, 500.0] {
+            let c = base.clone().with_tiles(tiles).with_clock_hz(mhz * 1e6);
+            let r = simulate(&c);
+            let a = area::estimate(&c);
+            let thr = c.clock_hz / r.clocks as f64;
+            rows.push(serde_json::json!({
+                "tiles": tiles,
+                "clock_mhz": mhz,
+                "clocks": r.clocks,
+                "latency_clocks": r.latency_clocks,
+                "latency_us": r.latency_clocks as f64 / c.clock_hz * 1e6,
+                "utilisation": r.utilisation,
+                "dsp": a.dsp,
+                "bram36": a.bram36,
+                "lut": a.lut,
+                "ff": a.ff,
+                "throughput_ascans_per_s": thr,
+                "meets_250khz": thr >= RATE_PRESET_HZ,
+            }));
+        }
+    }
+    serde_json::json!({
+        "model": "mesh FFT design-space sweep on simulated A-scans — not silicon, not synthesis, not timing closure",
+        "n": base.n,
+        "rate_hz": RATE_PRESET_HZ,
+        "rows": rows,
+    })
+}
+
 /// The `n/2` complex bins of one A-scan (1024 bins for the default 2048-point
 /// transform), for a downstream post-processing step.
 ///
