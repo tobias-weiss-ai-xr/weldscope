@@ -131,6 +131,9 @@ function buildScene() {
 
   const r = state.report, g = r.joint_geometry, sg = r.scenario_geometry;
   const len = sg.seam_mm, w = len * SHEET_WIDTH, half = w / 2;
+  $("scale-note").textContent =
+    `Not to scale: seam ${len.toFixed(1)} mm; station span ` +
+    `${(STATION_DISTANCE_MM / 1000).toFixed(1)} m — schematic, not a measured layout.`;
   const top = depth(g.top_um), total = depth(g.total_um);
   const terminal = total * 2, can = total * 3;  // blocks to sit the joint on: schematic
   t.group.add(box(0, len, 0, top, -half, half, 0xc8d3e6));            // top sheet

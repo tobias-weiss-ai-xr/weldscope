@@ -69,6 +69,12 @@ test('e2e playback: one recorded run, its JSON embedded, the status wording', as
   await expect(page.locator('#kpis-body')).toContainText(doc.disclaimer);
   await expect(page.locator('#sources')).toContainText(doc.sources[0]);
 
+  // scale adherence: the DOM note uses the recorded seam length, not a fixed guess
+  const scaleNote = (await page.locator('#scale-note').textContent()).replace(/\s+/g, ' ');
+  expect(scaleNote.toLowerCase()).toContain('not to scale');
+  expect(scaleNote).toContain(`seam ${doc.scenario_geometry.seam_mm.toFixed(1)} mm`);
+  expect(scaleNote).toContain('station span 2.6 m');
+
   // no uncaught error; the only tolerated console error is THREE r160's
   // computeBoundingSphere NaN warning (headless-chromium quirk), filtered the
   // same way demo.spec.js filters it
