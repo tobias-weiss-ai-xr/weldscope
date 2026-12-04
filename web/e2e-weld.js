@@ -190,6 +190,14 @@ function buildScene() {
   t.group.add(cable);
 
   // labels are part of the drawing, not the report
+  const stationSpan = line([
+    new THREE.Vector3(len / 2, baseY - 8, 260),
+    new THREE.Vector3(unitX, baseY - 8, 260),
+  ], 0x64748b);
+  t.group.add(stationSpan);
+  t.group.add(label("~2.6 m schematic — not to scale",
+                    (len / 2 + unitX) / 2, baseY - 24, 260, 340, 50));
+  t.group.add(label("seam " + len.toFixed(0) + " mm", len * 0.78, top - 8, half + 40, 210, 50));
   t.group.add(label("laser head", len / 2, -70, 0));
   t.group.add(label("OCT head", octHead.x, -48, octHead.z + 30));
   t.group.add(label("fibre link", len / 2 + STATION_DISTANCE_MM * 0.5, baseY - 135, 120));
