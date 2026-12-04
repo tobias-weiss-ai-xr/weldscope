@@ -2101,7 +2101,19 @@ not a magic number:
 
 The ablation is therefore a falsifiable statement, not an extreme stunt: the
 250 kHz result holds only for a **sub-4 µs API** and assumes **one depth value
-per frame**, not a full profile. A realistic 10–100 µs hop drops frames by
+per frame**, not a full profile.
+
+The published evidence for those regimes is in `docs/literature.md` and the
+ledger: Karcher 2020 measured a **482 ns** local endpoint API and a **254–274 µs**
+gRPC client over Ethernet (`arXiv:2011.00112`); Denzler et al. 2021 measured a
+**15.4 µs** FPGA-to-FPGA Ethernet hardware hop and **642 µs** full OPC UA PubSub
+end-to-end (`doi:10.1109/wfcs46889.2021.9483614`); de Graaf 2007 reports ~**0.1 ms**
+robot Ethernet communication and ~0.6 ms jitter (`doi:10.4108/ICST.ROBOCOMM2007.2089`).
+So 0.5 µs is justified only as a **local endpoint call**, 10–100 µs as a
+**hardware/network hop**, and a remote software API is actually ~**0.25–0.64 ms**.
+The sensor's 3.3 µs is supported by a Teledyne line-scan paper (0.9 µs ADC,
+3.7 µs line time at 270 kHz), while the 0.2 µs downstream cost is a local Rust
+path, not CNN inference (Knaak 2021 measured 1.1 ms). A realistic 10–100 µs hop drops frames by
 3–25×. The drop counts saturate at 180 of 192 frames because the queue holds
 only 4 profiles.
 

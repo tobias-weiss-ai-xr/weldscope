@@ -240,6 +240,26 @@ plus the explicit list of what the corpus does **not** contain (no weld
 recipes, no raw OCT recordings, no penetration-depth law, no published
 d_ss(P,v) map) — is generated into `docs/kg/concepts.md`.
 
+## Latency evidence for the pipeline assumptions
+
+The pipeline's 0.5 µs API cost, 3.3 µs sensor latency and 0.2 µs downstream
+cost are model assumptions. Publications justify them only in **specific
+regimes**, and the ablation is written to match those regimes:
+
+| assumption | published evidence | verdict |
+|---|---|---|
+| 0.5 µs API | Karcher 2020, `arXiv:2011.00112`: a bare-metal/endpoint API register read is **482 ns**; a gRPC client over Ethernet is **254–274 µs**. Denzler et al. 2021, `doi:10.1109/wfcs46889.2021.9483614`: FPGA-to-FPGA Ethernet hardware hop **15.4 µs**; full OPC UA PubSub end-to-end **642 µs**. | 0.5 µs is justified only as a **local endpoint call**, not a remote hop. |
+| 10–100 µs hop | Denzler: hardware hop 15.4 µs. de Graaf 2007, `doi:10.4108/ICST.ROBOCOMM2007.2089`: robotic-laser-welding Ethernet communication delay **~0.1 ms**, total jitter ~0.6 ms. | 10–100 µs is a **hardware/network hop**; a full stack is 0.1–0.6 ms. |
+| 3.3 µs sensor | Teledyne DALSA 2017 line-scan paper (`imagesensors.org/.../R43.pdf`): **0.9 µs** ADC conversion and **3.7 µs** total line time at 270 kHz. | Plausible for exposure+readout; exposure itself is not separately measured there. |
+| 0.2 µs downstream | No publication measures this path. Knaak et al. 2021, `doi:10.3390/s21124205`: CNN-GRU weld inference on a Jetson AGX Xavier is **1.1 ms** per frame. | 0.2 µs is a **local Rust feature+classifier+control cost**, not a CNN/edge-inference cost; do not generalise it to an ML API. |
+| 5 ms edge processing | Klaiber et al. 2026, `doi:10.1016/j.optlastec.2026.116735`: seam-localization pipeline kept within a **5.00 ms** inter-frame budget at 200 frames/s. | Supports a millisecond-scale edge stage, not a sub-microsecond API. |
+
+So the sound ablation values are not arbitrary: **0.5 µs** is the local-endpoint
+regime, **2.65 / 3.8 µs** are the model's own thresholds, and **10 / 50 / 100 µs**
+is the measured hardware-hop regime. A real remote API at **254–642 µs** would
+miss the 4 µs period by roughly **60–160×**. The docs say this plainly; no
+number is presented as a weld-process measurement.
+
 ## Grounding gaps currently assumed (avenues for the KG to close)
 
 1. **Depth-extraction algorithms** — WeldScope uses gated max + center-of-mass.

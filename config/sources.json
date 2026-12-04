@@ -216,14 +216,14 @@
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brežan, Franciosa, Jezeršek et al., J. Laser Appl. 35 (2023) 1 (embedded corpus): remote laser welding of '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head."
+      "evidence": "Bre\u017ean, Franciosa, Jezer\u0161ek et al., J. Laser Appl. 35 (2023) 1 (embedded corpus): remote laser welding of '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head."
     },
     "joint.cual.bottom_um": {
       "value": 2000.0,
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 2 mm thick Al 1050 plate under the 0.2 mm Cu foil."
+      "evidence": "Bre\u017ean et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 2 mm thick Al 1050 plate under the 0.2 mm Cu foil."
     },
     "joint.busbar.top_um": {
       "value": 900.0,
@@ -323,7 +323,7 @@
       "unit": "Hz",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 'the acquisition frequency of all signals was 40 kHz' (OCT depth plus plasma and back-reflection photodiodes)."
+      "evidence": "Bre\u017ean et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 'the acquisition frequency of all signals was 40 kHz' (OCT depth plus plasma and back-reflection photodiodes)."
     },
     "oct.error_vs_xray_um": {
       "value": 14.0,
@@ -338,6 +338,52 @@
       "kind": "sourced",
       "doi": "10.1016/j.optlaseng.2019.03.014",
       "evidence": "Boley, Fetzer, Weber & Graf, Optics and Lasers in Engineering 116 (2019) 1 (embedded corpus): the statistical (percentile) evaluation of OCT data reaches a mean depth error below 5 % against metallography."
+    },
+    "api.latency_endpoint_api_us": {
+      "value": 0.482,
+      "unit": "us",
+      "kind": "assumption",
+      "assumption": "Karcher 2020, arXiv:2011.00112: a bare-metal/endpoint API register read is 482 ns (Linux MMAP 326 ns); this is the only measured value near 0.5 us. It is a local endpoint call, not a network hop. The paper is outside the embedded corpus."
+    },
+    "api.hop_hardware_us": {
+      "value": 15.4,
+      "unit": "us",
+      "kind": "assumption",
+      "doi": "10.1109/wfcs46889.2021.9483614",
+      "assumption": "Denzler et al. 2021 measured EthSend+NetworkDelay+EthRec at 15.4 us on two FPGA boards over a 2 m, 100 Mbit point-to-point Ethernet. This is a hardware hop, not the full software stack; their measured end-to-end PubSub latency was 642 us."
+    },
+    "api.hop_client_grpc_us": {
+      "value": 274,
+      "unit": "us",
+      "kind": "assumption",
+      "assumption": "Karcher 2020, arXiv:2011.00112: a gRPC client register read/write over Ethernet measured 254-274 us (274 +/- 16 us), while local endpoint access was 482 ns. A remote API hop is therefore ~0.25 ms, not 0.5 us."
+    },
+    "api.hop_robot_ethernet_ms": {
+      "value": 0.1,
+      "unit": "ms",
+      "kind": "assumption",
+      "doi": "10.4108/ICST.ROBOCOMM2007.2089",
+      "assumption": "de Graaf 2007: an Ethernet sensor framework for robotic laser welding reports a communication delay on the order of 0.1 ms (with ~0.6 ms total jitter). This supports the 10-100 us hardware-hop band and the 0.1-0.6 ms full-stack band."
+    },
+    "sensor.line_time_us": {
+      "value": 3.7,
+      "unit": "us",
+      "kind": "assumption",
+      "assumption": "Teledyne DALSA 2017 line-scan sensor paper (imagesensors.org R43): a 0.9 us ADC conversion gives a 3.7 us total line time at 270 kHz. This supports the 3.3 us exposure+readout assumption; no DOI, vendor paper only."
+    },
+    "downstream.cnn_inference_ms": {
+      "value": 1.1,
+      "unit": "ms",
+      "kind": "assumption",
+      "doi": "10.3390/s21124205",
+      "assumption": "Knaak et al. 2021: CNN-GRU weld-defect inference on a Jetson AGX Xavier took 1.1 ms per frame (925 fps) at 500 Hz sensor rate. This is a contrast, not a justification for the chain's 0.2 us: the chain is a local feature+classifier+control code path, not CNN inference."
+    },
+    "edge.seam_localization_ms": {
+      "value": 5.0,
+      "unit": "ms",
+      "kind": "assumption",
+      "doi": "10.1016/j.optlastec.2026.116735",
+      "assumption": "Klaiber et al. 2026: a seam-localization pipeline on industrial edge hardware stayed within a 5.00 ms inter-frame budget at 200 frames/s, by offline replay; no closed-loop control was implemented. This is a millisecond-scale edge stage, not a sub-microsecond API."
     }
   }
 }
