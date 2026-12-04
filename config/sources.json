@@ -396,6 +396,45 @@
       "unit": "ms",
       "kind": "assumption",
       "assumption": "Upper end of the stated LAN HTTP operating assumption (50 ms). Same status as api.http_lan_min_ms: an assumption, not a measured HTTP round trip."
+    },
+    "ethercat.cycle_us_min": {
+      "value": 50.0,
+      "unit": "us",
+      "kind": "assumption",
+      "assumption": "Beckhoff XFC: minimum EtherCAT cycle time 50 us (100 us typical); a vendor operating figure, not a weld-station measurement."
+    },
+    "ethercat.cycle_us_typical": {
+      "value": 100.0,
+      "unit": "us",
+      "kind": "assumption",
+      "assumption": "EtherCAT Technology Group: short cycle times <=100 us and jitter <=1 us; a specification/operating figure, not a measured weld loop."
+    },
+    "ethercat.jitter_us": {
+      "value": 1.0,
+      "unit": "us",
+      "kind": "assumption",
+      "assumption": "ETG says low jitter <=1 us for accurate synchronization; distributed clocks can be much better, but 1 us is the stated fieldbus figure."
+    },
+    "ethercat.slave_forward_ns": {
+      "value": 450.0,
+      "unit": "ns",
+      "kind": "assumption",
+      "doi": "10.1109/ETFA.2008.4638425",
+      "assumption": "Prytz 2008: EtherCAT slave forwarding delay ~450 ns (sum of both directions); PHY receive+transmit <=500 ns. This is hardware forwarding, not the controller/host stack."
+    },
+    "ethercat.relay_us": {
+      "value": 0.59,
+      "unit": "us",
+      "kind": "assumption",
+      "doi": "10.15837/ijccc.2013.4.384",
+      "assumption": "Sung et al. 2013 measured the per-slave relay delay D_relay at 0.59 us average (0.57-0.61 us); distributed-clock skew usually <1 us. End-to-end delay is dominated by controller DMA/task jitter."
+    },
+    "ethercat.dc_skew_us": {
+      "value": 1.0,
+      "unit": "us",
+      "kind": "assumption",
+      "doi": "10.1109/TII.2011.2172434",
+      "assumption": "Cena et al. 2011 evaluated EtherCAT distributed-clock performance; clock skew is typically below 1 us. This is synchronization, not data latency."
     }
   }
 }

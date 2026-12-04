@@ -2073,7 +2073,7 @@ Two things are easy to get wrong here and are therefore written down:
 ### 18.1a API-cost ablation (sound values, documented)
 
 `cargo run -q -p pipeline --bin pipeline -- --api-sweep` runs the same 80-frame
-chain at ten **documented** costs. The set is chosen so every row has a reason,
+chain at twelve **documented** costs. The set is chosen so every row has a reason,
 not a magic number:
 
 * **0 µs** — lower bound, no API cost at all;
@@ -2083,8 +2083,12 @@ not a magic number:
   this the API becomes the slower stage;
 * **3.8 µs** — the exact 250 kHz threshold (`4.0 − 0.2` µs downstream);
 * **4 µs** — just over the 4 µs period, the first failing value;
-* **10 / 50 / 100 µs** — the realistic realtime-hop band (an engineering
-  assumption; **no paper or datasheet in the corpus measures an API hop**).
+* **10 / 50 / 100 µs** — the realistic hardware-hop band (an engineering
+  assumption; **no paper or datasheet in the corpus measures an API hop**);
+* **20 / 50 ms** — the **LAN HTTP** operating assumption. These are not the
+  hardware-hop values: an HTTP request/response to a processing host on a LAN
+  is a different regime, and no cited paper measures a weld-processing HTTP
+  round trip.
 
 | API cost | why | service time | meets 4 µs period | drops | max sustained rate |
 |---|---|---|---|---|---|
@@ -2098,10 +2102,16 @@ not a magic number:
 | 10 µs | realistic hop | 10.20 µs | **no** | 113 | 98,039 Hz |
 | 50 µs | realistic hop | 50.20 µs | **no** | 172 | 19,920 Hz |
 | 100 µs | realistic hop | 100.20 µs | **no** | 180 | 9,980 Hz |
+| 20,000 µs (20 ms) | LAN HTTP assumption | 20,000.20 µs | **no** | 187 | 50 Hz |
+| 50,000 µs (50 ms) | LAN HTTP assumption | 50,000.20 µs | **no** | 187 | 20 Hz |
 
 The ablation is therefore a falsifiable statement, not an extreme stunt: the
 250 kHz result holds only for a **sub-4 µs API** and assumes **one depth value
-per frame**, not a full profile.
+per frame**, not a full profile. The **LAN HTTP** rows are a separate operating
+point: at 20 ms the chain sustains **50 Hz**, at 50 ms **20 Hz**, and both drop
+187 of 192 frames. A per-A-scan HTTP request at 250 kHz is physically
+impossible; if the API is HTTP, it must be batched/asynchronous and cannot sit
+inside the 250 kHz control path.
 
 The published evidence for those regimes is in `docs/literature.md` and the
 ledger: Karcher 2020 measured a **482 ns** local endpoint API and a **254–274 µs**
@@ -2133,6 +2143,41 @@ earlier serial model had put the minimum at 306 MHz). The variant stays as a
 test of the clock knob, not as the recommended operating point — §18.2 says
 where the margin is. 330 MHz remains a chosen operating point, not a
 timing-closure measurement.
+
+### 18.2b EtherCAT as a control-link candidate (a model, not silicon)
+
+EtherCAT is a real-time industrial Ethernet fieldbus (IEC 61158), not HTTP. It
+is promising **for a control link**, but not for a 250 kHz per-A-scan path.
+
+Published figures:
+
+* cycle times **≤100 µs**, jitter **≤1 µs**, no TCP/IP stack (ETG);
+* minimum cycle **50 µs**, 100 µs typical; I/O response **85–185 µs**; 1 MHz
+  oversampling (Beckhoff XFC);
+* slave forwarding **~450 ns** (sum both directions), PHY **≤500 ns** at
+  100 Mbps (Prytz 2008, `doi:10.1109/ETFA.2008.4638425`);
+* per-slave relay **0.59 µs** average (0.57–0.61 µs), DC skew **<1 µs**;
+  controller DMA/task jitter dominates end-to-end (Sung 2013,
+  `doi:10.15837/ijccc.2013.4.384`);
+* 100 % on-time at a **250 µs** deadline, sub-µs jitter in a 2026 Monte Carlo
+  study (Hussein & Majeed, `journal3.um.ac.id/.../9118`).
+
+A few metres of cable adds ~**5 ns/m**, negligible. The cycle time and
+controller stack dominate.
+
+Consequences:
+
+* EtherCAT can carry **one depth value/profile per 80-frame window** (320 µs)
+  in 3–6 cycles at 50–100 µs, but **cannot carry one value per 4 µs A-scan**.
+* At best it gives a **1–10 kHz** control/monitoring link, not 250 kHz
+  per-A-scan.
+* If the processing unit is a few metres away, EtherCAT is a better control
+  link than HTTP — deterministic, low jitter, standard fieldbus — but the
+  **250 kHz loop still has to be FPGA/SoC-local**. EtherCAT cannot close the
+ 4 µs loop through a separate host.
+* In the discrete e2e model, a 100 µs EtherCAT cycle is below the 320 µs
+  window, so it rounds to zero window delay; a 250 µs cycle is one window late.
+  That is a coarse model, not a cycle-accurate EtherCAT simulation.
 
 ### 18.2 The queue, and what a drop means
 

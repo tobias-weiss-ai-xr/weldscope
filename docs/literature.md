@@ -261,6 +261,35 @@ is the measured hardware-hop regime. A real remote API at **254–642 µs** woul
 miss the 4 µs period by roughly **60–160×**. The docs say this plainly; no
 number is presented as a weld-process measurement.
 
+## EtherCAT evidence (control-link candidate)
+
+EtherCAT is a real-time industrial Ethernet fieldbus (IEC 61158), not an HTTP
+API. It is promising **for a control link**, but not for a 250 kHz per-A-scan
+path.
+
+| claim | source | status |
+|---|---|---|
+| Cycle times ≤ **100 µs**, jitter ≤ **1 µs**, no TCP/IP stack | EtherCAT Technology Group, `ethercat.org/en/technology.html` | vendor/spec; operating figure, not a weld measurement |
+| Minimum cycle **50 µs**, 100 µs typical; I/O response **85–185 µs**; oversampling **1 MHz** | Beckhoff XFC presentation (`ethercat.org/2013/belgium/download_seminar/10_beckhoff.pdf`) | vendor; not independent |
+| Slave forwarding **~450 ns** (sum both directions), PHY **≤500 ns**, 100 Mbps | Prytz 2008, `doi:10.1109/ETFA.2008.4638425` | peer-reviewed conference paper |
+| Per-slave relay **0.59 µs** average (0.57–0.61 µs), DC skew < **1 µs**; controller DMA/task jitter dominates end-to-end delay | Sung et al. 2013, `doi:10.15837/ijccc.2013.4.384` | peer-reviewed measurement |
+| Distributed-clock performance/skew | Cena et al. 2011, `doi:10.1109/TII.2011.2172434` | peer-reviewed |
+| 50 µs cycle; 100 drives updated every 100 µs; jitter <100 ns | EtherCAT in Space Robotics whitepaper, `ethercat.org/download/documents/EtherCAT-in-Space-Robotics.pdf` | vendor whitepaper |
+| EtherCAT 100 % on-time at a **250 µs** deadline, sub-µs jitter; OPC UA/TSN only 75.3 % at 250 µs | Hussein & Majeed 2026, `journal3.um.ac.id/index.php/ft/article/view/9118` | simulation/Monte Carlo, not a hardware measurement |
+
+Practical reading:
+
+* A few metres of cable adds ~**5 ns/m** propagation — negligible. The cycle
+  time and the controller/host stack dominate.
+* EtherCAT can carry **one depth value/profile per control window** (320 µs)
+  in 3–6 cycles at 50–100 µs, but cannot carry one value per **4 µs** A-scan.
+  Per-A-scan 250 kHz is below the fieldbus cycle.
+* EtherCAT is a better control link than HTTP: deterministic hardware
+  forwarding, low jitter, standard fieldbus. It still cannot close a 250 kHz
+  loop if the processing host is separate; the FPGA/SoC must carry the control.
+* At best, EtherCAT gives a **1–10 kHz** control/monitoring link, not a 250 kHz
+  per-A-scan link.
+
 ## Grounding gaps currently assumed (avenues for the KG to close)
 
 1. **Depth-extraction algorithms** — WeldScope uses gated max + center-of-mass.
