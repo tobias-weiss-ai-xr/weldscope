@@ -114,46 +114,46 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
 ### Process physics, control and cell safety (grounding the e2e model)
 The papers below are real and resolved (Crossref), but they are **not** part of
 the embedded 60-paper snapshot, so their DOIs live in `config/sources.json`
-rather than in this file — the OCT-KG gate requires every DOI quoted in the
-docs to be inside `docs/oct-research/`. In the ledger they are therefore
-carried as `assumption` (or `derived` where the arithmetic is shown), never as
-`sourced`. Each entry states the one number the model takes from it.
+and are quoted here as well. The OCT-KG gate accepts a DOI that is either in
+the corpus or in the ledger; in the ledger these papers are carried as
+`assumption` (or `derived` where the arithmetic is shown), never as `sourced`,
+so no corpus-verification claim is made for them. Each entry states the one number the model takes from it.
 
 - **Kroos, Schuöcker & Fischer.** "Dynamic behaviour of the keyhole in laser
-  welding." *J. Phys. D: Appl. Phys.* 26 (1993) 022 → capillary collapse time
+  welding." *J. Phys. D: Appl. Phys.* 26 (1993) 022, doi:10.1088/0022-3727/26/3/022 → capillary collapse time
   tau = sqrt(r0^3 rho / gamma) = 5.5e-5 s for r0 = 100 um, rho = 2700 kg/m^3,
   gamma = 0.9 N/m. **Anchors `keyhole.collapse_time_s`.**
 - **Semak.** "Dynamics of penetration depth during laser welding." *ICALEO*
-  (1994) → keyhole growth speed v* ~ P^(1/4); the absolute 1.5-15 m/s band is
+  (1994), doi:10.2351/1.5058872 → keyhole growth speed v* ~ P^(1/4); the absolute 1.5-15 m/s band is
   not corroborated inside the snapshot and stays a labelled assumption.
   **Anchors `plant.depth_exponent_p` (0.25) and the growth band.**
 - **Schmoeller et al.** "Inline Weld Depth Evaluation and Control Based on OCT
-  Keyhole Depth Measurement and Fuzzy Control." *Processes* 10 (2022) 1422 →
+  Keyhole Depth Measurement and Fuzzy Control." *Processes* 10 (2022) 1422, doi:10.3390/pr10071422 →
   OCT cadence 6 ms, laser step response 24 ms, power offset -30 W, mean
   deviation 1.7-6.1 % on EN AW-6082. **Anchors `control.*` and `laser.*`.**
 - **Kaufmann et al.** "Seam Properties of Overlap Welding Strategies from
   Copper to Aluminum Using Green Laser Radiation for Battery Tab Connections
-  in Electric Vehicles." *Materials* 16 (2023) 1069 → T_crit 65 °C at 20 mm
+  in Electric Vehicles." *Materials* 16 (2023) 1069, doi:10.3390/ma16031069 → T_crit 65 °C at 20 mm
   from the weld. **Anchors `cell.tcrit_c`.**
 - **Dib et al.** "Depth monitoring protocol for OCT in laser welding with
   single-mode core and ring beam configurations." *J. Adv. Joining Processes*
-  (2026) → OCT spot 34 um, aligned to the laser. **Anchors
+  (2026), doi:10.1016/j.jajp.2026.100396 → OCT spot 34 um, aligned to the laser. **Anchors
   `sensor.oct_spot_um`.**
 - **Harati & Kah.** "Laser welding of aluminum battery tab to variable Al/Cu
-  busbars in Li-ion battery joint." *AIMS Materials Science* 9 (2022) 1053 →
+  busbars in Li-ion battery joint." *AIMS Materials Science* 9 (2022) 1053, doi:10.3934/matersci.2022053 →
   >120 °C for 4 s is the cell-safety statement; tab welding at 142-175 mm/s.
   **Anchors `cell.t_probe_c` and `cell.t_probe_hold_s`.**
 - **Kumar et al.** "In-depth evaluation of laser welding of thick busbar to
-  21700 Li-ion cell terminal." *J. Mater. Res. Technol.* (2024) → 0.9 mm
+  21700 Li-ion cell terminal." *J. Mater. Res. Technol.* (2024), doi:10.1016/j.jmrt.2024.10.012 → 0.9 mm
   busbar on a 0.3 mm terminal, ~63 % of the bottom sheet penetrated; full
   penetration leads to electrolyte leakage and thermal runaway. **Anchors
   `joint.busbar.*`.**
 - **Zwicker et al.** "Automotive battery pack manufacturing — a review of
-  battery to tab joining." *J. Adv. Joining Processes* 2 (2020) 100017 →
+  battery to tab joining." *J. Adv. Joining Processes* 2 (2020) 100017, doi:10.1016/j.jajp.2020.100017 →
   architecture of the tab-to-busbar joints the scenarios model.
 - **Grajczak et al.** "Mechanisms of Increasing Weld Depth during Temporal
   Power Modulation in High-Power Laser Beam Welding." *Adv. Eng. Mater.*
-  (2024) → power-modulation band 50-200 Hz, keyhole inertia. **Anchors
+  (2024), doi:10.1002/adem.202401386 → power-modulation band 50-200 Hz, keyhole inertia. **Anchors
   `powermod.*`.**
 - **Wright, Webster & Fraser.** "Fully-automatic laser welding and
   micro-sculpting with universal inline coherent imaging."

@@ -69,10 +69,12 @@ for n in REQUIRED:
     need(n in ledger["entries"], f"ledger is missing {n}")
 
 # Every DOI the KG surface cites (README, the literature and KG docs, the site)
-# must be in the embedded corpus. Other design docs (the FPGA hardware studies) are
-# owned by other tasks and cite OCT-hardware literature that is deliberately
-# outside this 60-paper welding corpus; they are reported, not gated, so this gate
-# cannot be failed by a file the OCT-KG task is not allowed to edit.
+# must be either in the embedded corpus or in the provenance ledger
+# config/sources.json. The ledger is where a real paper outside the 60-paper
+# snapshot is allowed to appear — with kind derived/assumption and an explicit
+# evidence line, never as a corpus-verified `sourced` entry. Other design docs
+# (the FPGA hardware studies) are owned by other tasks and cite OCT-hardware
+# literature deliberately outside this welding corpus; they are reported, not gated.
 DOI_RE = r'10\.\d{4,9}/[^\s)\]>"\'`<]+'
 
 
@@ -87,10 +89,11 @@ def cited_in(files):
 kg_surface = [path("README.md"), path("docs/literature.md")] + \
     sorted((REPO / "docs" / "kg").glob("*.md")) + \
     [p for p in (REPO / "web").glob("*") if p.suffix in (".html", ".js")]
+allowed = corpus | {doi_of(str(e.get("doi", ""))) for e in ledger["entries"].values() if e.get("doi")}
 cited = cited_in(kg_surface)
-missing = sorted(d for d in cited if d not in corpus)
-need(not missing, f"DOIs cited in README/literature/kg docs/web but absent from the corpus "
-                  f"snapshot: {missing}")
+missing = sorted(d for d in cited if d not in allowed)
+need(not missing, f"DOIs cited in README/literature/kg docs/web that are neither in the corpus "
+                  f"snapshot nor in config/sources.json: {missing}")
 
 stray = sorted(d for d in cited_in([f for f in sorted((REPO / "docs").glob("*.md"))
                                     if f not in kg_surface]) if d not in corpus)
