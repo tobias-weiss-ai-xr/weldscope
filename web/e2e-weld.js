@@ -21,6 +21,7 @@ const MM_PER_UM = 1e-3;   // scene units are millimetres; the report states µm
 // how many recorded windows are shown per real second. Neither is a figure the
 // report states — the status line says the playback is not real time.
 const SHEET_WIDTH = 0.45;
+const STATION_DISTANCE_MM = 2600;   // schematic: processing unit a few metres from the head
 const REPLAY_WINDOWS_PER_S = 14;
 
 const state = {
@@ -61,12 +62,52 @@ function ribbon(points, pick, halfWidth, colour) {
     color: colour, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
 }
 
+function cylinder(radius, height, colour, x, y, z) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, height, 16),
+    new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, metalness: 0.25 }));
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+function tube(points, radius, colour) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const mesh = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 48, radius, 10, false),
+    new THREE.MeshStandardMaterial({ color: colour, roughness: 0.5, metalness: 0.2 }));
+  return mesh;
+}
+
+function line(points, colour) {
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  return new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: colour }));
+}
+
+function label(text, x, y, z, w = 260, h = 65) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "rgba(10,14,20,0.82)";
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = "#9fb2cc";
+  ctx.font = "bold 24px system-ui, sans-serif";
+  ctx.fillText(text, 18, 72);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true, depthWrite: false }));
+  sprite.scale.set(w, h, 1);
+  sprite.position.set(x, y, z);
+  return sprite;
+}
+
 function buildScene() {
   const t = state.three, container = $("three");
   if (!t.renderer) {
     t.scene = new THREE.Scene();
     t.scene.background = new THREE.Color(0x0e1116);
-    t.camera = new THREE.PerspectiveCamera(45, container.clientWidth / 440, 0.01, 500);
+    t.camera = new THREE.PerspectiveCamera(45, container.clientWidth / 440, 0.01, 10000);
     t.renderer = new THREE.WebGLRenderer({ antialias: true });
     t.renderer.setSize(container.clientWidth, 440);
     container.appendChild(t.renderer.domElement);
@@ -82,6 +123,10 @@ function buildScene() {
   for (const child of [...t.group.children]) {
     t.group.remove(child);
     if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      if (child.material.map) child.material.map.dispose();
+      child.material.dispose();
+    }
   }
 
   const r = state.report, g = r.joint_geometry, sg = r.scenario_geometry;
@@ -90,10 +135,67 @@ function buildScene() {
   const terminal = total * 2, can = total * 3;  // blocks to sit the joint on: schematic
   t.group.add(box(0, len, 0, top, -half, half, 0xc8d3e6));            // top sheet
   t.group.add(box(0, len, top, total, -half, half, 0x8fa3c0));        // bottom sheet
-  t.group.add(box(-len * 0.15, len * 1.15, total, total - terminal,
+  t.group.add(box(-len * 0.15, len * 1.15, total, total + terminal,
                   -half * 1.8, half * 1.8, 0x64748b));                // terminal
-  t.group.add(box(-len * 0.3, len * 1.3, total - terminal, total - terminal - can,
+  t.group.add(box(-len * 0.3, len * 1.3, total + terminal, total + terminal + can,
                   -half * 2.6, half * 2.6, 0x334155));                // cell can
+
+  // ---- the station around the seam: schematic, not a layout drawing ----
+  const baseY = total + terminal + can + 20;
+  const unitX = len + STATION_DISTANCE_MM;
+  t.group.add(box(-300, unitX + 300, baseY, baseY + 20, -700, 700, 0x111827)); // table
+  const grid = new THREE.GridHelper(4000, 40, 0x334155, 0x1f2937);
+  grid.position.set(len / 2 + STATION_DISTANCE_MM / 2, baseY - 1, 0);
+  t.group.add(grid);
+
+  const columnX = len * 0.35;
+  const columnZ = -half * 3;
+  const columnTop = -40;
+  t.group.add(cylinder(10, baseY - columnTop, 0x475569, columnX, (baseY + columnTop) / 2, columnZ));
+  t.group.add(box(columnX - 18, len / 2 + 22, -42, -30, columnZ, -half * 1.2, 0x475569)); // arm
+
+  const laserHead = new THREE.Vector3(len / 2, -40, 0);
+  t.group.add(box(len / 2 - 40, len / 2 + 40, -50, -30, -half * 1.2, half * 1.2, 0x3b4252));
+  t.group.add(cylinder(6, 10, 0x64748b, laserHead.x, -28, laserHead.z)); // lens
+  t.group.add(line([new THREE.Vector3(len / 2, -30, 0), new THREE.Vector3(len / 2, top, 0)], 0xff6b3d)); // laser beam
+
+  const octHead = new THREE.Vector3(len / 2, -25, half * 2.4);
+  t.group.add(box(len / 2 - 25, len / 2 + 25, -35, -15, half * 1.4, half * 2.4, 0x475569));
+  t.group.add(cylinder(6, 10, 0xbae6fd, octHead.x, -13, octHead.z)); // OCT lens
+
+  // fibre from the OCT head to the processing unit a few metres away
+  const fibre = tube([
+    new THREE.Vector3(octHead.x, octHead.y, octHead.z),
+    new THREE.Vector3(len / 2 + STATION_DISTANCE_MM * 0.35, baseY - 120, 120),
+    new THREE.Vector3(unitX, baseY - 90, 0),
+  ], 3, 0x22d3ee);
+  t.group.add(fibre);
+
+  t.group.add(box(unitX - 160, unitX + 160, baseY - 160, baseY, -220, 220, 0x1e293b)); // processing unit
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(220, 100),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75,
+                                 side: THREE.DoubleSide }));
+  screen.rotation.y = -Math.PI / 2;
+  screen.position.set(unitX - 160, baseY - 100, 0);
+  t.group.add(screen);
+  t.group.add(cylinder(5, 10, 0x22c55e, unitX - 120, baseY - 145, 150)); // status light
+
+  // high-current cabling near the cell
+  const cable = tube([
+    new THREE.Vector3(-len * 0.15, total + terminal + can, half * 2.6),
+    new THREE.Vector3(len * 0.2, total + terminal, half * 2.6),
+    new THREE.Vector3(len * 0.8, total, half * 2.6),
+  ], 5, 0xb45309);
+  t.group.add(cable);
+
+  // labels are part of the drawing, not the report
+  t.group.add(label("laser head", len / 2, -70, 0));
+  t.group.add(label("OCT head", octHead.x, -48, octHead.z + 30));
+  t.group.add(label("fibre link", len / 2 + STATION_DISTANCE_MM * 0.5, baseY - 135, 120));
+  t.group.add(label("processing unit", unitX, baseY - 180, 0));
+  t.group.add(label("battery cell", len * 0.2, total + terminal + can + 30, 0));
+  state.octHead = octHead;
   // The terminal's top face: a keyhole that reaches it has left the joint.
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(len, w),
     new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.3,
@@ -113,16 +215,29 @@ function buildScene() {
   }
   // The measuring beam of the window being replayed, and the spot it measured.
   state.beam = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.BufferGeometry().setFromPoints([octHead.clone(), new THREE.Vector3()]),
     new THREE.LineBasicMaterial({ color: 0xffffff }));
   t.group.add(state.beam);
   state.spot = new THREE.Mesh(new THREE.SphereGeometry(Math.max(total * 0.03, 0.01)),
     new THREE.MeshBasicMaterial({ color: 0xffffff }));
   t.group.add(state.spot);
 
-  const mid = len / 2;
-  t.camera.position.set(mid + len * 0.55, -(total + terminal) * 1.1, len * 0.95);
-  t.controls.target.set(mid, total * 0.6, 0);
+  t.controls.minDistance = 30;
+  t.controls.maxDistance = 9000;
+  setView("station");
+}
+
+function setView(name) {
+  const t = state.three, r = state.report, g = r.joint_geometry, sg = r.scenario_geometry;
+  const len = sg.seam_mm, total = depth(g.total_um), terminal = total * 2;
+  if (name === "seam") {
+    t.camera.position.set(len / 2 + len * 0.55, -(total + terminal) * 1.1 - 20, len * 0.95);
+    t.controls.target.set(len / 2, total * 0.6, 0);
+  } else {
+    const midX = len / 2 + STATION_DISTANCE_MM / 2;
+    t.camera.position.set(midX - 200, -700, 3800);
+    t.controls.target.set(midX, 0, 0);
+  }
   t.controls.update();
 }
 
@@ -134,7 +249,7 @@ function setIndex(i) {
   const x = p.t_s * sg.speed_mm_s;
   const measured = depth(p.measured_depth_um), truth = depth(p.true_depth_um);
   const pos = state.beam.geometry.attributes.position;
-  pos.setXYZ(0, x, 0, 0);
+  pos.setXYZ(0, state.octHead.x, state.octHead.y, state.octHead.z);
   pos.setXYZ(1, x, measured === null ? truth : measured, 0);
   pos.needsUpdate = true;
   state.spot.position.set(x, measured === null ? truth : measured, 0);
@@ -226,6 +341,7 @@ function runScenario() {
     $("e2e-report").textContent = json;   // embedded verbatim: nothing else is read
     $("scrub").max = String(state.report.trace.length - 1);
     buildScene();
+    setView($("view").value);
     renderKpis();
     setIndex(0);
     $("run").disabled = false;
@@ -260,6 +376,7 @@ async function init() {
     stop();
     runScenario();
   });
+  $("view").addEventListener("change", () => setView($("view").value));
   $("scrub").addEventListener("input", (e) => { stop(); setIndex(Number(e.target.value)); });
   $("run").addEventListener("click", () => {
     if (state.playing) return stop();

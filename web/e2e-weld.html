@@ -70,10 +70,17 @@
         <option value="pi">pi (the same law plus an integral term)</option>
         <option value="open">open (no controller: the baseline)</option>
       </select></label>
-    <span class="hint">Both lists are embedded in the WASM binary
-      (<code>e2e_scenarios_json</code>), so the page needs no server and no
-      fetch. Picking another seam or controller recomputes one deterministic run
-      in a single WASM call (<code>run_e2e</code>).</span>
+    <label for="view">View
+      <select id="view">
+        <option value="station" selected>station (a few metres)</option>
+        <option value="seam">seam detail</option>
+      </select></label>
+    <span class="hint">Both lists are embedded in the report JSON, so the page
+      needs no server and no fetch. Picking another seam or controller loads the
+      recorded deterministic run for that seam — it does not recompute it here.
+      The station is schematic: the laser/OCT heads sit at the weld, the fibre
+      link runs to a processing unit a few metres away; block sizes and distances
+      are drawing choices, not station dimensions.</span>
   </section>
 
   <section id="viz3d">
@@ -88,13 +95,18 @@
         <span><span class="sw" style="background:#38bdf8"></span>true depth (the plant's)</span>
         <span><span class="sw" style="background:#f59e0b"></span>measured depth (the OCT chain's)</span>
         <span><span class="sw plane"></span>terminal top face — don't cross</span>
+        <span><span class="sw" style="background:#ff6b3d"></span>laser beam</span>
+        <span><span class="sw" style="background:#22d3ee"></span>fibre link</span>
+        <span><span class="sw" style="background:#38bdf8"></span>processing unit</span>
       </div>
       <p class="hint">The two ribbons are the seam: the depth the plant <em>was</em>
          at, and the depth the OCT chain <em>measured</em> one window later. The
          red plane is the top of the terminal: a keyhole that reaches it has left
          the joint (blow-through). The terminal and the can are drawn as blocks so
          the joint has something to sit on — their size is a drawing choice and
-         carries no number the report states. Drag to orbit, wheel to zoom.</p>
+         carries no number the report states. The station view shows the head,
+         fibre and processing unit; the seam view zooms back to the ribbons.
+         Drag to orbit, wheel to zoom.</p>
     </div>
   </section>
 
@@ -103,12 +115,12 @@
     <label>Scrub
       <input id="scrub" type="range" min="0" max="0" value="0" step="1" disabled>
     </label>
-    <span id="readout" class="hint">waiting for the WASM run…</span>
+    <span id="readout" class="hint">waiting for the recorded run…</span>
   </section>
 
   <p id="status-line"><span id="status-note">playback of a deterministic model
     run — not real time, not a weld pool, not a weld recipe</span> ·
-    <span id="status">loading wasm…</span></p>
+    <span id="status">loading recorded run…</span></p>
 
   <section id="kpis">
     <div class="card wide">
