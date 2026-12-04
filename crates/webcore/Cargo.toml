@@ -11,5 +11,6 @@ core = { path = "../core" }
 sim = { path = "../sim" }
 detect = { path = "../detect" }
 report = { path = "../report" }
+pipeline = { path = "../pipeline" }
 wasm-bindgen.workspace = true
 serde_json.workspace = true

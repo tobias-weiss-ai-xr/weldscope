@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WeldScope — E2E weld playback (model, not silicon)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+  /* page-local layout; the site palette lives in style.css */
+  #setup { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: end;
+           padding: 1rem 1.5rem .25rem; }
+  #setup label { display: flex; flex-direction: column; gap: .25rem;
+                 font-size: .8rem; color: #9fb2cc; }
+  #setup .hint { flex: 1 1 18rem; max-width: 38rem; }
+  #viz3d { padding: 1rem 1.5rem; }
+  #three { width: 100%; height: 440px; }
+  #controls { padding: 0 1.5rem; display: flex; flex-wrap: wrap; gap: .75rem 1rem;
+              align-items: center; }
+  #scrub { flex: 1 1 16rem; min-width: 12rem; }
+  #readout { font-variant-numeric: tabular-nums; color: var(--fg);
+             font-size: .88rem; padding: 0 1.5rem; }
+  #readout b { color: var(--acc); }
+  #status-line { padding: .5rem 1.5rem 0; font-size: .88rem; }
+  #status-note { color: #fbbf24; font-weight: 600; }
+  #kpis { padding: 1rem 1.5rem; }
+  dl.report { display: grid; grid-template-columns: max-content 1fr;
+              gap: .25rem 1rem; margin: 0; }
+  dl.report dt { color: #9fb2cc; font-size: .85rem; }
+  dl.report dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .legend { margin-top: 0.5rem; font-size: 0.8rem; color: #9fb2cc;
+            display: flex; gap: 1rem; flex-wrap: wrap; }
+  .legend .sw { display: inline-block; width: 10px; height: 10px;
+                border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .legend .plane { background: #ef4444; opacity: .7; }
+  .chip { font-weight: 700; letter-spacing: .08em; padding: .15rem .8rem;
+          border-radius: 999px; font-size: .8rem; }
+  .chip.pass { background: #123524; color: #4ade80; }
+  .chip.scrap { background: #3f1214; color: #f87171; }
+  code { color: var(--acc); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>E2E weld playback</h1>
+    <p class="synthetic">Synthetic data: simulated OCT, no real sensor.</p>
+    <p>One seam, welded by the model's reactive plant with the loop closed by
+       §15's law. The run is computed <em>once</em>, in this browser, by the same
+       Rust and the same provenance ledger (<code>config/sources.json</code>) the
+       <code>e2e</code> binary and the acceptance gate use — then replayed here
+       window by window. Nothing is streamed, nothing is measured.</p>
+    <nav><a href="index.html">← demo</a> ·
+         <a href="e2e-weld.html" aria-current="page">E2E weld playback</a> ·
+         <a href="report/index.html">E2E report</a> ·
+         <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a> ·
+         <a href="docs-pipeline.html">pipeline &amp; architecture</a></nav>
+  </header>
+
+  <section id="setup">
+    <label for="scenario">Seam (config/scenarios/)
+      <select id="scenario"><option>loading…</option></select></label>
+    <label for="controller">Controller
+      <select id="controller">
+        <option value="p" selected>p (§15's law, once per window)</option>
+        <option value="pi">pi (the same law plus an integral term)</option>
+        <option value="open">open (no controller: the baseline)</option>
+      </select></label>
+    <span class="hint">Both lists are embedded in the WASM binary
+      (<code>e2e_scenarios_json</code>), so the page needs no server and no
+      fetch. Picking another seam or controller recomputes one deterministic run
+      in a single WASM call (<code>run_e2e</code>).</span>
+  </section>
+
+  <section id="viz3d">
+    <div class="card wide">
+      <h2>Closed-loop seam, drawn from the report JSON</h2>
+      <div id="three"></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#c8d3e6"></span>top sheet</span>
+        <span><span class="sw" style="background:#8fa3c0"></span>bottom sheet</span>
+        <span><span class="sw" style="background:#64748b"></span>terminal</span>
+        <span><span class="sw" style="background:#334155"></span>cell can (schematic)</span>
+        <span><span class="sw" style="background:#38bdf8"></span>true depth (the plant's)</span>
+        <span><span class="sw" style="background:#f59e0b"></span>measured depth (the OCT chain's)</span>
+        <span><span class="sw plane"></span>terminal top face — don't cross</span>
+      </div>
+      <p class="hint">The two ribbons are the seam: the depth the plant <em>was</em>
+         at, and the depth the OCT chain <em>measured</em> one window later. The
+         red plane is the top of the terminal: a keyhole that reaches it has left
+         the joint (blow-through). The terminal and the can are drawn as blocks so
+         the joint has something to sit on — their size is a drawing choice and
+         carries no number the report states. Drag to orbit, wheel to zoom.</p>
+    </div>
+  </section>
+
+  <section id="controls">
+    <button id="run" disabled>Play the recorded run</button>
+    <label>Scrub
+      <input id="scrub" type="range" min="0" max="0" value="0" step="1" disabled>
+    </label>
+    <span id="readout" class="hint">waiting for the WASM run…</span>
+  </section>
+
+  <p id="status-line"><span id="status-note">playback of a deterministic model
+    run — not real time, not a weld pool, not a weld recipe</span> ·
+    <span id="status">loading wasm…</span></p>
+
+  <section id="kpis">
+    <div class="card wide">
+      <h2>What the run says about itself</h2>
+      <dl class="report" id="kpis-body"><dt>report</dt><dd>loading…</dd></dl>
+      <p class="hint">The KPIs are <em>relative</em> statements between controllers
+         on the same seam, never a predicted weld penetration; the report's own
+         <code>disclaimer</code> and <code>model</code> fields travel with it
+         below. Full comparison of every scenario: <a href="report/index.html">the
+         E2E report page</a>. Sources: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a>.</p>
+      <p class="hint" id="sources"></p>
+    </div>
+  </section>
+
+  <!-- The report of the run, embedded verbatim: everything above is drawn from
+       this string, and so is everything the page states. -->
+  <script type="application/json" id="e2e-report">{}</script>
+
+  <script type="module" src="e2e-weld.js"></script>
+</body>
+</html>
