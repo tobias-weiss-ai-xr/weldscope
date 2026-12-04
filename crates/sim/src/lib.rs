@@ -305,6 +305,10 @@ pub struct KeyholeModel {
     /// The deterministic spatter/instability excursion a scenario scheduled
     /// (`None` = none), see [`KeyholeModel::set_spatter`].
     disturbance: Option<DepthDisturbance>,
+    /// Extra depth-bin width of the reflectors from a focal offset
+    /// (`set_defocus_um`). `0.0` when the OCT spot is focused; positive
+    /// broadening is the model of a defocused spot, not a measured PSF.
+    defocus_width_bins: f32,
     /// Top and bottom sheet of the joint being welded, in µm. The steady-state
     /// depth map is clamped to `top_um + bottom_um`.
     joint: (f64, f64),
@@ -397,6 +401,7 @@ impl KeyholeModel {
             depth_um: 0.0,
             depth_now_um: 0.0,
             disturbance: None,
+            defocus_width_bins: 0.0,
             joint: (0.0, 0.0),
             temp_c: AMBIENT_C,
             measurement_gain: 1.0,
@@ -465,6 +470,31 @@ impl KeyholeModel {
     /// The spatter/instability excursion scheduled on this plant, if any.
     pub fn disturbance(&self) -> Option<DepthDisturbance> {
         self.disturbance
+    }
+
+    /// Defocus the OCT spot by `defocus_um`: broaden every reflector's depth
+    /// Gaussian by `defocus_um / depth_bin_um` bins. **A model choice**, not a
+    /// measured point-spread function: Brezan et al. 2023
+    /// (doi:10.2351/7.0000803) name focal offset as a disturbance, but state no
+    /// blur width. Returns the extra width in bins.
+    pub fn set_defocus_um(&mut self, defocus_um: f64) -> f32 {
+        assert!(
+            defocus_um.is_finite() && defocus_um >= 0.0,
+            "the focal offset must be finite and non-negative, got {defocus_um}"
+        );
+        let bin = self.depth_bin_um.unwrap_or_else(|| {
+            panic!(
+                "the reactive plant needs a physics block with depth_bin_um to turn a focal                  offset into depth bins: this recipe has none"
+            )
+        });
+        let width = (defocus_um / bin) as f32;
+        self.defocus_width_bins = width;
+        width
+    }
+
+    /// Extra depth-bin width from the current focal offset (`0.0` when focused).
+    pub fn defocus_width_bins(&self) -> f32 {
+        self.defocus_width_bins
     }
 
     /// µm per depth bin of the recipe, when it carries a `physics` block.
@@ -647,7 +677,7 @@ impl KeyholeModel {
     fn emit_reactive(&mut self, z: f32) -> Vec<f32> {
         let cfg = &self.cfg;
         let n = self.spectrum_bins;
-        let w = cfg.peak_width_bins;
+        let w = cfg.peak_width_bins + self.defocus_width_bins;
         // The three reflectors of this A-scan, dominant one first (see
         // `surface_secondary`): the keyhole at `z`, the surface at bin 0 and a
         // second-surface return at `2z` — dropped, not aliased, once `2z` leaves

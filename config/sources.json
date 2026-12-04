@@ -449,6 +449,13 @@
       "kind": "assumption",
       "doi": "10.3390/mi13111937",
       "assumption": "Frequency of the deterministic oscillation half of the spatter excursion (the other half is a per-frame jitter). No paper in the corpus states a keyhole-depth fluctuation frequency for this joint; 1.2 kHz is chosen so the excursion is sampled many times per A-scan (250 kHz) and resolved by the loop's 320 us control window (~0.4 cycle) rather than aliased by it. A model choice, not a measurement."
+    },
+    "defocus.offset_um": {
+      "value": 20.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.2351/7.0000803",
+      "assumption": "Brezan et al. 2023 name focal offset as a disturbance during Cu-to-Al remote laser welding, but state no blur width; 20 um is a labelled model choice for the defocus scenario."
     }
   }
 }

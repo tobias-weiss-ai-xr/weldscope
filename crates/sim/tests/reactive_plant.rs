@@ -54,6 +54,19 @@ fn settled(m: &mut KeyholeModel, power_w: f64, speed_mm_s: f64, frames: usize) -
 }
 
 #[test]
+fn a_focal_offset_broadens_the_reflectors_by_bins() {
+    let mut m = plant(450.0, 300.0);
+    assert_eq!(m.defocus_width_bins(), 0.0, "focused by default");
+    let width = m.set_defocus_um(20.0);
+    // 20 um / 8 um per bin = 2.5 bins: a model choice, not a measured PSF.
+    assert!((width - 2.5).abs() < 1e-6, "defocus width {width}");
+    assert!((m.defocus_width_bins() - 2.5).abs() < 1e-6);
+    // Negative/non-finite offsets are refused, not silently clamped.
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.set_defocus_um(-1.0))).is_err());
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.set_defocus_um(f64::NAN))).is_err());
+}
+
+#[test]
 fn the_reactive_plant_needs_a_length_scale() {
     let sources = Sources::load();
     let mut cfg = recipe();

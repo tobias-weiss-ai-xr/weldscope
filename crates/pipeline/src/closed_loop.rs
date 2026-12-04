@@ -1075,6 +1075,12 @@ fn apply_disturbance(
             // `sim::spot_overlap`). At one spot diameter nothing comes back.
             plant.set_beam_offset_um(amount("offset_um"));
         }
+        // Focal offset: the OCT spot is defocused, broadening the depth
+        // reflectors. Brezan et al. 2023 name focal offset as a disturbance;
+        // the blur width is a **model choice** (see `sim::set_defocus_um`).
+        "defocus" => {
+            plant.set_defocus_um(amount("defocus_um"));
+        }
         // Spatter / keyhole instability: a deterministic depth excursion the
         // plant superimposes on its map state. Both the amplitude and the
         // frequency are **model choices** the scenario file carries and labels
@@ -1113,6 +1119,14 @@ mod tests {
 
     fn config() -> LoopConfig {
         LoopConfig::new(crate::reference_recipe())
+    }
+
+    fn config_with(surface_amp: f32, secondary_amp: f32, detector_noise_amp: f32) -> LoopConfig {
+        let mut recipe = crate::reference_recipe();
+        recipe.surface_amp = surface_amp;
+        recipe.secondary_amp = secondary_amp;
+        recipe.detector_noise_amp = detector_noise_amp;
+        LoopConfig::new(recipe)
     }
 
     fn joint() -> Joint {
@@ -1497,6 +1511,56 @@ mod tests {
                 f.true_depth_um
             );
         }
+    }
+
+    #[test]
+    fn realism_assumption_bands_do_not_flip_the_thickness_step() {
+        // These are the unverified realism amplitudes: surface and secondary
+        // reflector fractions and detector-noise amplitude. The test does not
+        // claim they are measured; it checks that the model's *relative*
+        // conclusion -- the P loop holds the acceptance window better than the
+        // open loop on the thickness step -- survives every band.
+        let bands = [
+            (0.0f32, 0.0f32, 0.0f32),
+            (0.5, 0.3, 10.0),
+            (0.25, 0.15, 2.0),
+            (0.5, 0.0, 10.0),
+            (0.0, 0.3, 10.0),
+            (0.5, 0.3, 0.0),
+        ];
+        let seam = Scenario::load("thickness-step", root());
+        for (surface, secondary, noise) in bands {
+            let cfg = config_with(surface, secondary, noise);
+            let closed = run_closed_loop(&cfg, &joint(), &seam, Controller::P, FPGA_LOOP_LATENCY_US);
+            let open = run_closed_loop(&cfg, &joint(), &seam, Controller::Open, FPGA_LOOP_LATENCY_US);
+            assert!(
+                closed.in_tolerance_frac > open.in_tolerance_frac,
+                "band ({surface}, {secondary}, {noise}): closed {:.3} must beat open {:.3}",
+                closed.in_tolerance_frac,
+                open.in_tolerance_frac
+            );
+            assert!(
+                (0.0..=1.0).contains(&closed.mean_confidence),
+                "band ({surface}, {secondary}, {noise}): confidence {}",
+                closed.mean_confidence
+            );
+        }
+    }
+
+    #[test]
+    fn a_defocus_scenario_runs_with_a_broader_peak() {
+        let defocus = run("defocus", Controller::P, FPGA_LOOP_LATENCY_US);
+        assert!(defocus.frames.iter().any(|f| f.measured_depth_um.is_some()),
+                "a defocused seam must still return a depth somewhere");
+        assert!((0.0..=1.0).contains(&defocus.mean_confidence),
+                "mean_confidence must be a probability: {}", defocus.mean_confidence);
+        let kpis = defocus.kpis();
+        assert_eq!(kpis["mean_confidence"], defocus.mean_confidence);
+        assert!(kpis.get("verdict").is_some());
+        // The scenario must carry the focal offset the plant applies.
+        let sc = Scenario::load("defocus", root());
+        let offset = Scenario::amount_f64(&sc.disturbances[0], "defocus_um");
+        assert!((offset - 20.0).abs() < 1e-9, "defocus offset {offset}");
     }
 
     #[test]

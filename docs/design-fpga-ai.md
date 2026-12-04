@@ -2788,6 +2788,48 @@ and the surface return ignores the angle, the roughness and the plasma that
 dominate a real keyhole's light path. **Model-level only: not a weld recipe, not
 silicon, not real sensor data, and no predicted weld penetration.**
 
+### 19.11 Assumption sensitivity, focal offset, and what is still not modelled
+
+The realism added in §19.10 is **not** a new measurement chain. It is a set of
+model choices that make the simulated A-scan look more like an OCT A-scan:
+
+* surface and secondary reflector fractions (`surface_amp`, `secondary_amp`);
+* detector-noise amplitude (`detector_noise_amp`);
+* spatter amplitude/frequency (`spatter.excursion_amp_um`, `spatter.osc_freq_hz`);
+* focal-offset blur (`defocus.offset_um`).
+
+The mitigation is a **sensitivity audit**, not a claim that the assumptions are
+true. `crates/pipeline` now runs the thickness-step seam at six bands of those
+assumptions (`surface 0..0.5`, `secondary 0..0.3`, detector noise `0..10`) and
+checks that the relative conclusion still holds: the P loop's
+`in_tolerance_frac` beats the open loop in every band. That is a *model-level*
+robustness statement, not a weld result.
+
+The new `defocus` scenario comes from Brezan et al. 2023
+(`doi:10.2351/7.0000803`), who name focal offset as a disturbance in Cu-to-Al
+remote laser welding. The model applies a chosen **20 µm blur** by adding
+`20 / 8 = 2.5` depth bins to every reflector's Gaussian; the paper states no
+blur width, so the 20 µm is an `assumption` in `config/sources.json`
+(`defocus.offset_um`). The scenario broadens the keyhole peak rather than moving
+the spot off it — the separate `beam-offset` seam does that.
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --scenario defocus --controller p --report
+cargo test -q -p pipeline
+```
+
+What is still not modelled, and why the risk remains:
+
+* no measured surface/secondary reflector ratios, no measured detector-noise
+  level, no measured spatter amplitude/frequency, and no measured defocus PSF;
+* no dispersion compensation, k-space resampling, apodisation or ADC saturation;
+* no real optics, thermal field, EMC or sensor calibration;
+* `mean_confidence` is the classifier's softmax, not a measurement uncertainty;
+* every KPI is a relative statement between controllers on the same model seam,
+  never a predicted weld penetration.
+
+**Model-level only: not a weld recipe, not silicon, not real sensor data.**
+
 ## 20. Browser playback and the published report (a recording, not a live weld)
 
 Two static pages now exist beside the demo. Both are **model-level, synthetic,

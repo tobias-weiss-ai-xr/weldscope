@@ -1,0 +1,23 @@
+{
+  "name": "defocus",
+  "joint": "alcu-foil",
+  "seam_mm": 4.2,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.024,
+  "disturbances": [
+    {
+      "at_s": 0.008,
+      "kind": "defocus",
+      "amount": {
+        "defocus_um": 20.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000803",
+    "10.2351/7.0000336"
+  ],
+  "notes": "Focal offset / defocus on the Al-Cu battery tab: at 8 ms the OCT spot loses focus, broadening the depth-domain reflectors by 20 um / 8 um per bin = 2.5 bins. Brezan et al. 2023 (doi:10.2351/7.0000803, in the embedded corpus snapshot) name focal offset as one of the disturbances they diagnose during copper-to-aluminum remote laser welding; the 20 um blur is a MODEL CHOICE, not a measured PSF, and is carried in config/sources.json as defocus.offset_um (kind: assumption). The joint and travel speed are Sokolov et al. 2020 (doi:10.2351/7.0000336): Al 1050 450 um on Ni-plated Cu 300 um at 175 mm/s, 4.2 mm of seam = 24 ms. WHAT THE MODEL DOES: sim::KeyholeModel::set_defocus_um adds defocus_um / depth_bin_um bins to every reflector's Gaussian width, so the keyhole peak is broader and its amplitude lower; the loop still measures a depth but the classifier's confidence is expected to fall. It does NOT move the spot off the keyhole (that is the separate beam-offset scenario) and does not invent a material factor."
+}
