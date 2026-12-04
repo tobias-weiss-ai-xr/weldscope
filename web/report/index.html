@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WeldScope — E2E closed-loop report (model, not silicon)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../style.css">
+<style>
+  /* page-local layout; the site palette lives in ../style.css */
+  main { padding: 0 1.5rem 2rem; }
+  section { margin: 0 0 2rem; }
+  h2 { font-size: 1.05rem; color: #9fb2cc; margin: 0 0 .5rem; }
+  .banner { padding: .75rem 1rem; margin: 1rem 0 0; border-radius: 8px;
+            background: #2a1d06; border: 1px solid #5b430c; color: #fbbf24;
+            font-size: .9rem; }
+  .banner b { letter-spacing: .04em; }
+  a.num { color: var(--acc); text-decoration: none;
+          border-bottom: 1px dotted #3a4a63; font-variant-numeric: tabular-nums; }
+  a.num:hover { border-bottom-style: solid; }
+  .chart { width: 100%; height: auto; background: #151a24;
+           border: 1px solid #22283a; border-radius: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem;
+            font-size: .82rem; color: #9fb2cc; margin: .5rem 0 0; }
+  .legend .sw { display: inline-block; width: 10px; height: 10px;
+                border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .ladder-row { display: grid; grid-template-columns: 16rem 1fr 7rem 6rem;
+                gap: .5rem; align-items: center; font-size: .82rem;
+                border-bottom: 1px solid #1b2233; padding: .2rem 0; }
+  .ladder-row .bar { height: 8px; border-radius: 4px; background: var(--acc); }
+  .ladder-row .bar.assumption { background: #a855f7; }
+  .ladder-row .bar.sourced { background: #4ade80; }
+  .ladder-row .kind { color: #9fb2cc; font-size: .75rem; text-transform: uppercase;
+                      letter-spacing: .06em; }
+  table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+  th { color: #9fb2cc; font-size: .78rem; text-align: left; font-weight: 600; }
+  th, td { padding: .25rem .5rem; border-bottom: 1px solid #22283a;
+           font-variant-numeric: tabular-nums; }
+  td.r, th.r { text-align: right; }
+  .card { background: #151a24; border: 1px solid #22283a; border-radius: 8px;
+          padding: .75rem 1rem; margin: 0 0 1rem; }
+  .card h3 { margin: 0 0 .35rem; font-size: .95rem; color: var(--acc); }
+  .card .notes { color: #9fb2cc; font-size: .82rem; margin: .5rem 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem .6rem; margin: .35rem 0 0; }
+  .doi { font-size: .75rem; color: #9fb2cc; }
+  .doi a { color: var(--acc); }
+  .chip { font-weight: 700; letter-spacing: .08em; padding: .15rem .7rem;
+          border-radius: 999px; font-size: .78rem; }
+  .chip.pass { background: #123524; color: #4ade80; }
+  .chip.scrap { background: #3f1214; color: #f87171; }
+  .toc { font-size: .85rem; margin: 0 0 1rem; }
+  .toc a { color: var(--acc); }
+  .hint { color: #9fb2cc; font-size: .82rem; }
+  code { color: var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>E2E closed-loop report</h1>
+  <p class="synthetic">Model, not silicon; synthetic data.</p>
+  <p>One seam per scenario of <code>config/scenarios/</code>, welded by the
+     model's reactive plant with the loop closed by §15's law — the same Rust
+     and the same provenance ledger (<code>config/sources.json</code>) the
+     acceptance gate runs. Every figure on this page is read from
+     <code>web/report/data.json</code>, which
+     <code>scripts/report/build_report.py</code> regenerates from
+     <code>cargo run -q -p pipeline --bin e2e -- --scenario &lt;name&gt;
+     --controller p --report</code>. Static page: no server, no live data,
+     nothing fetched but that one JSON file.</p>
+  <nav><a href="../index.html">← demo</a> ·
+       <a href="../e2e-weld.html">E2E weld playback</a> ·
+       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a> ·
+       <a href="../docs-pipeline.html">pipeline &amp; architecture</a> ·
+       <a href="../docs-defects.html">defects</a></nav>
+</header>
+<main>
+  <p class="banner"><b>Model, not silicon; synthetic data.</b>
+     <span id="disclaimer"></span> Nothing on this page is a measurement, a
+     weld schedule or a predicted weld penetration: every KPI is a <em>relative</em>
+     statement between controllers on the same simulated seam.</p>
+
+  <section id="pareto">
+    <h2>Pareto: depth error against peak temperature</h2>
+    <svg class="chart" id="pareto-chart" viewBox="0 0 900 420" role="img"
+         aria-label="depth error against peak temperature, one point per scenario and controller"></svg>
+    <div class="legend" id="pareto-legend"></div>
+    <p class="hint">Each scenario contributes two points — the seam welded
+       <em>open loop</em> (hollow) and the same seam with the loop closed
+       (filled) — joined by a line, so the trade the controller makes is the
+       distance between them. The dashed vertical line is the cell's
+       <code>T_crit</code> from the ledger: a seam to its right scraps on
+       temperature, whatever its depth error says.</p>
+  </section>
+
+  <section id="timescales">
+    <h2>Timescale ladder</h2>
+    <div id="ladder-chart"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:#4ade80"></span>sourced (a paper in the ledger)</span>
+      <span><span class="sw" style="background:#3fb6ff"></span>derived (arithmetic on sourced figures)</span>
+      <span><span class="sw" style="background:#a855f7"></span>assumption (the sources are silent)</span>
+    </div>
+    <p class="hint">What has to keep up with what, from one A-scan to a cell
+       probe. The colour is the ledger's own <code>kind</code> for that rung, and
+       the bar is the figure's own value in seconds on a log axis — a rung that
+       is an assumption is drawn as one, not dressed up as a measurement.</p>
+  </section>
+
+  <section id="scenarios">
+    <h2>Scenarios</h2>
+    <nav class="toc" id="toc">
+      <a href="#s-beam-offset">beam-offset</a> ·
+      <a href="#s-cu-to-al">cu-to-al</a> ·
+      <a href="#s-gap">gap</a> ·
+      <a href="#s-open-warmup">open-warmup</a> ·
+      <a href="#s-power-drift">power-drift</a> ·
+      <a href="#s-thickness-step">thickness-step</a>
+    </nav>
+    <div id="scenario-cards"><p class="hint">loading web/report/data.json…</p></div>
+  </section>
+
+  <section id="sweep">
+    <h2>FFT design-space sweep (tiles × clock)</h2>
+    <p class="hint" id="sweep-model"></p>
+    <table id="sweep-table"></table>
+    <p class="hint">A model count on simulated A-scans — not synthesis, not
+       timing closure. <code>meets</code> is whether the mesh's throughput beats
+       the sensor's line rate.</p>
+  </section>
+
+  <section id="provenance">
+    <h2>Provenance</h2>
+    <p class="hint">Every constant the model uses is an entry of
+       <code>config/sources.json</code>: <code>sourced</code> to a paper,
+       <code>derived</code> with its arithmetic, or an <code>assumption</code>
+       that says why the sources are silent. The DOIs quoted above resolve
+       through <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a>;
+       where a figure is a model choice, the ledger entry carries no DOI and
+       this page shows none.</p>
+    <p class="hint" id="commands"></p>
+  </section>
+</main>
+<script type="module" src="report.js"></script>
+</body>
+</html>

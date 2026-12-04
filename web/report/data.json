@@ -1,0 +1,883 @@
+{
+  "generated_by": "scripts/report/build_report.py",
+  "disclaimer": "Model-level only: a closed loop on simulated A-scans. Not a weld recipe, not silicon, not real sensor data. Synthetic data - every number below is a model output or a labelled assumption in config/sources.json, and nothing here implies a predicted weld penetration.",
+  "model": "model, not silicon",
+  "units": "um (depth), W (power), mm/s (speed), s (time), degC (temperature), us (latency)",
+  "commands": {
+    "scenarios": "cargo run -q -p pipeline --bin e2e -- --scenario <name> --controller p --report",
+    "sweep": "cargo run -q -p fpgasim --bin fpgasim -- --sweep"
+  },
+  "scenarios": [
+    {
+      "name": "beam-offset",
+      "joint": "alcu-foil",
+      "controller": "p",
+      "seam_mm": 4.2,
+      "speed_mm_s": 175.0,
+      "duration_s": 0.024,
+      "tcrit_c": 65.0,
+      "disturbances": [
+        {
+          "at_s": 0.008,
+          "kind": "beam_offset",
+          "amount": {
+            "offset_um": 34.0
+          }
+        }
+      ],
+      "loop_latency_us": 6.86,
+      "latency_windows": 0,
+      "window_frames": 80,
+      "ascan_rate_hz": 250000.0,
+      "samples": 6000,
+      "windows": 75,
+      "kpis": {
+        "blow_through": false,
+        "in_tolerance_frac": 1.0,
+        "mean_abs_error_um": 26.528812263457674,
+        "peak_temp_c": 63.15384615384615,
+        "samples": 6000,
+        "saturation_frac": 0.22666666666666666,
+        "temp_exceeded": false,
+        "verdict": "pass",
+        "windows": 75
+      },
+      "open_loop": {
+        "controller": "open",
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 38.02006695836362,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 6000,
+          "saturation_frac": 0.0,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 75
+        }
+      },
+      "latency_zero": {
+        "loop_latency_us": 0.0,
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 26.528812263457674,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 6000,
+          "saturation_frac": 0.22666666666666666,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 75
+        },
+        "identical_kpis": true
+      },
+      "chain": {
+        "classified": 1,
+        "drops": 0,
+        "end_to_end_us": 5.028,
+        "frames": 80,
+        "meets_rate": true,
+        "service_time_us": 1.028
+      },
+      "sources": [
+        "10.1088/0022-3727/26/3/022",
+        "10.2351/1.5058872",
+        "10.2351/7.0000336",
+        "10.3390/ma16031069",
+        "10.1016/j.jajp.2026.100396"
+      ],
+      "notes": "The measuring spot moves off the keyhole: 34 um at 8 ms, which is the OCT spot diameter of the ledger's sensor.oct_spot_um (Dib et al. 2026, doi:10.1016/j.jajp.2026.100396 - outside the embedded corpus snapshot). The model scales the returning keyhole light with the leftover overlap (1 - offset/spot), so at one spot diameter nothing comes back and every A-scan after the offset is dark. Sokolov et al. 2020 (doi:10.2351/7.0000336) report that a 'distinct' OCT signal needs an error below 0.15 mm at a modality index above 0.3 - this is the opposite regime. With nothing to measure, fpgasim::control::step holds the operating point (its documented dark-A-scan rule): the command freezes where the trim had got to (520 W, the floor of the band) and the loop stops correcting. Its depth trace then follows the plant exactly as the open loop's does, which is the honest statement: a loop that cannot measure cannot close, and no amount of FPGA bandwidth changes that. The overlap law is a model choice; no paper in the corpus states a reflectivity-versus-offset curve."
+    },
+    {
+      "name": "cu-to-al",
+      "joint": "alcu-foil",
+      "controller": "p",
+      "seam_mm": 8.4,
+      "speed_mm_s": 175.0,
+      "duration_s": 0.048,
+      "tcrit_c": 65.0,
+      "disturbances": [
+        {
+          "at_s": 0.012,
+          "kind": "material",
+          "amount": {
+            "bottom_material": "Al 1050",
+            "bottom_um": 2000.0
+          }
+        }
+      ],
+      "loop_latency_us": 6.86,
+      "latency_windows": 0,
+      "window_frames": 80,
+      "ascan_rate_hz": 250000.0,
+      "samples": 12000,
+      "windows": 150,
+      "kpis": {
+        "blow_through": false,
+        "in_tolerance_frac": 1.0,
+        "mean_abs_error_um": 608.1524029351937,
+        "peak_temp_c": 65.79809998801299,
+        "samples": 12000,
+        "saturation_frac": 0.9333333333333333,
+        "temp_exceeded": true,
+        "verdict": "scrap",
+        "windows": 150
+      },
+      "open_loop": {
+        "controller": "open",
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 615.9101003006779,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 12000,
+          "saturation_frac": 0.0,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 150
+        }
+      },
+      "latency_zero": {
+        "loop_latency_us": 0.0,
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 608.1524029351937,
+          "peak_temp_c": 65.79809998801299,
+          "samples": 12000,
+          "saturation_frac": 0.9333333333333333,
+          "temp_exceeded": true,
+          "verdict": "scrap",
+          "windows": 150
+        },
+        "identical_kpis": true
+      },
+      "chain": {
+        "classified": 1,
+        "drops": 0,
+        "end_to_end_us": 5.028,
+        "frames": 80,
+        "meets_rate": true,
+        "service_time_us": 1.028
+      },
+      "sources": [
+        "10.1088/0022-3727/26/3/022",
+        "10.2351/1.5058872",
+        "10.2351/7.0000336",
+        "10.3390/ma16031069",
+        "10.1016/j.jajp.2026.100396",
+        "10.2351/7.0000803"
+      ],
+      "notes": "G2, the disturbance that saturates the loop: the bottom sheet stops being Cu and becomes Al. The geometry is SOURCED - Brezan et al. 2023, J. Laser Appl. 35, 1 (doi:10.2351/7.0000803, in the embedded corpus snapshot) weld 0.2 mm Cu foils on 2 mm thick Al 1050 plates, so the model switches the bottom sheet to the 2 mm Al 1050 plate of that work (the ledger's joint.cual.bottom_um = 2000 um). What the model deliberately does NOT do is invent a material factor for d_ss(P, v): the corpus carries no depth map for an Al bottom, so the Al-Cu-anchored map is kept and the loop is asked for a target (450 + 50 % of 2000 = 1450 um) that its +/-20 % band cannot reach. It saturates high for the rest of the seam and the seam scraps on temperature (the delivered power rises above the anchor, and the model has no thermal headroom above it). That is the model saying 'no map for this joint', not a prediction about an Al-bottom weld."
+    },
+    {
+      "name": "gap",
+      "joint": "alcu-foil",
+      "controller": "p",
+      "seam_mm": 8.4,
+      "speed_mm_s": 175.0,
+      "duration_s": 0.048,
+      "tcrit_c": 65.0,
+      "disturbances": [
+        {
+          "at_s": 0.01,
+          "kind": "gap",
+          "amount": {
+            "bottom_um": 2000.0
+          }
+        }
+      ],
+      "loop_latency_us": 6.86,
+      "latency_windows": 0,
+      "window_frames": 80,
+      "ascan_rate_hz": 250000.0,
+      "samples": 12000,
+      "windows": 150,
+      "kpis": {
+        "blow_through": false,
+        "in_tolerance_frac": 1.0,
+        "mean_abs_error_um": 637.9888767059039,
+        "peak_temp_c": 66.24024807054867,
+        "samples": 12000,
+        "saturation_frac": 0.9333333333333333,
+        "temp_exceeded": true,
+        "verdict": "scrap",
+        "windows": 150
+      },
+      "open_loop": {
+        "controller": "open",
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 646.8684949440253,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 12000,
+          "saturation_frac": 0.0,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 150
+        }
+      },
+      "latency_zero": {
+        "loop_latency_us": 0.0,
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 637.9888767059039,
+          "peak_temp_c": 66.24024807054867,
+          "samples": 12000,
+          "saturation_frac": 0.9333333333333333,
+          "temp_exceeded": true,
+          "verdict": "scrap",
+          "windows": 150
+        },
+        "identical_kpis": true
+      },
+      "chain": {
+        "classified": 1,
+        "drops": 0,
+        "end_to_end_us": 5.028,
+        "frames": 80,
+        "meets_rate": true,
+        "service_time_us": 1.028
+      },
+      "sources": [
+        "10.1088/0022-3727/26/3/022",
+        "10.2351/1.5058872",
+        "10.2351/7.0000336",
+        "10.3390/ma16031069",
+        "10.1016/j.jajp.2026.100396",
+        "10.2351/7.0000803"
+      ],
+      "notes": "A gap opens under the top sheet: the 300 um Cu bottom is replaced by 2000 um of material (the ledger's joint.cual.bottom_um, Brezan et al. 2023, doi:10.2351/7.0000803), so the top/bottom interface the depth was measured against disappears and the acceptance window's upper edge runs away to 2450 um. The loop is now aiming at 1450 um, which its +/-20 % band cannot reach: it saturates high, the delivered power climbs above the anchor, and the model scraps the seam on temperature. The scenario exists to show the failure mode the model can represent honestly: an unreachable target does not silently become 'in tolerance' just because the window got wider - the thermal verdict still binds. 2000 um is sourced; the moment the gap opens (10 ms) is a model choice."
+    },
+    {
+      "name": "open-warmup",
+      "joint": "alcu-foil",
+      "controller": "p",
+      "seam_mm": 10.5,
+      "speed_mm_s": 175.0,
+      "duration_s": 0.06,
+      "tcrit_c": 65.0,
+      "disturbances": [],
+      "loop_latency_us": 6.86,
+      "latency_windows": 0,
+      "window_frames": 80,
+      "ascan_rate_hz": 250000.0,
+      "samples": 14960,
+      "windows": 187,
+      "kpis": {
+        "blow_through": false,
+        "in_tolerance_frac": 1.0,
+        "mean_abs_error_um": 37.3062972427974,
+        "peak_temp_c": 63.15384615384615,
+        "samples": 14960,
+        "saturation_frac": 0.11229946524064172,
+        "temp_exceeded": false,
+        "verdict": "pass",
+        "windows": 187
+      },
+      "open_loop": {
+        "controller": "open",
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 38.02006695837555,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 14960,
+          "saturation_frac": 0.0,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 187
+        }
+      },
+      "latency_zero": {
+        "loop_latency_us": 0.0,
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 37.3062972427974,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 14960,
+          "saturation_frac": 0.11229946524064172,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 187
+        },
+        "identical_kpis": true
+      },
+      "chain": {
+        "classified": 1,
+        "drops": 0,
+        "end_to_end_us": 5.028,
+        "frames": 80,
+        "meets_rate": true,
+        "service_time_us": 1.028
+      },
+      "sources": [
+        "10.1088/0022-3727/26/3/022",
+        "10.2351/1.5058872",
+        "10.2351/7.0000336",
+        "10.3390/ma16031069",
+        "10.1016/j.jajp.2026.100396",
+        "10.3390/pr10071422"
+      ],
+      "notes": "An open-loop start: the loop holds the joint's nominal power for the first 50 ms and only then engages. The 50 ms is the task's own scenario figure and is a MODEL CHOICE - the ledger's control.open_loop_warmup_s (0.24 s = 10 x the laser's 24 ms step response) is a different quantity, the window the open-loop BASELINE is averaged over, and it is not used here. The seam is 60 ms (10.5 mm at 175 mm/s) so there is 10 ms of closed loop left to watch; that makes this the most expensive scenario to run (187 control windows), which is why the acceptance gate does not run it. The joint and speed are Sokolov et al. 2020 (doi:10.2351/7.0000336)."
+    },
+    {
+      "name": "power-drift",
+      "joint": "alcu-foil",
+      "controller": "p",
+      "seam_mm": 4.2,
+      "speed_mm_s": 175.0,
+      "duration_s": 0.024,
+      "tcrit_c": 65.0,
+      "disturbances": [
+        {
+          "at_s": 0.008,
+          "kind": "power_drift",
+          "amount": {
+            "offset_w": -30.0
+          }
+        }
+      ],
+      "loop_latency_us": 6.86,
+      "latency_windows": 0,
+      "window_frames": 80,
+      "ascan_rate_hz": 250000.0,
+      "samples": 6000,
+      "windows": 75,
+      "kpis": {
+        "blow_through": false,
+        "in_tolerance_frac": 1.0,
+        "mean_abs_error_um": 20.874838368938313,
+        "peak_temp_c": 63.15384615384615,
+        "samples": 6000,
+        "saturation_frac": 0.8933333333333333,
+        "temp_exceeded": false,
+        "verdict": "pass",
+        "windows": 75
+      },
+      "open_loop": {
+        "controller": "open",
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 32.778905008472975,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 6000,
+          "saturation_frac": 0.0,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 75
+        }
+      },
+      "latency_zero": {
+        "loop_latency_us": 0.0,
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 20.874838368938313,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 6000,
+          "saturation_frac": 0.8933333333333333,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 75
+        },
+        "identical_kpis": true
+      },
+      "chain": {
+        "classified": 1,
+        "drops": 0,
+        "end_to_end_us": 5.028,
+        "frames": 80,
+        "meets_rate": true,
+        "service_time_us": 1.028
+      },
+      "sources": [
+        "10.1088/0022-3727/26/3/022",
+        "10.2351/1.5058872",
+        "10.2351/7.0000336",
+        "10.3390/ma16031069",
+        "10.1016/j.jajp.2026.100396",
+        "10.3390/pr10071422"
+      ],
+      "notes": "The laser's delivery drifts a further -30 W away from its command at 8 ms, on top of the -30 W offset the actuator already carries (both figures are the ledger's laser.power_offset_w, Schmoeller et al. 2022, doi:10.3390/pr10071422 - outside the embedded corpus snapshot, so a labelled assumption). WHAT THE MODEL ACTUALLY DOES, stated plainly: the open loop's depth falls by about 18 um and stays there (mean |error| 33 um over the seam). The closed loop does NOT reject this drift, because by 8 ms it is already at the FLOOR of its +/-20 % band, still chasing a target (600 um) that sits below the depth the nominal power gives (633 um): with a quarter-power depth law the band moves the depth by only about +/-5 %, and the loop has spent all of that in its first 4 ms. Its mean |error| is lower (21 um) because it started trimming before the drift, not because it answered the drift. A seam long enough for the loop to settle at its target would show rejection; this one is honest about the band's limit. The joint and speed are Sokolov et al. 2020 (doi:10.2351/7.0000336). 4.2 mm of seam at 175 mm/s = 24 ms."
+    },
+    {
+      "name": "thickness-step",
+      "joint": "alcu-foil",
+      "controller": "p",
+      "seam_mm": 6.3,
+      "speed_mm_s": 175.0,
+      "duration_s": 0.036,
+      "tcrit_c": 65.0,
+      "disturbances": [
+        {
+          "at_s": 0.024,
+          "kind": "thickness_step",
+          "amount": {
+            "top_um": 400.0,
+            "bottom_um": 225.0
+          }
+        }
+      ],
+      "loop_latency_us": 6.86,
+      "latency_windows": 0,
+      "window_frames": 80,
+      "ascan_rate_hz": 250000.0,
+      "samples": 8960,
+      "windows": 112,
+      "kpis": {
+        "blow_through": false,
+        "in_tolerance_frac": 1.0,
+        "mean_abs_error_um": 50.34958075277757,
+        "peak_temp_c": 63.15384615384615,
+        "samples": 8960,
+        "saturation_frac": 0.9285714285714286,
+        "temp_exceeded": false,
+        "verdict": "pass",
+        "windows": 112
+      },
+      "open_loop": {
+        "controller": "open",
+        "kpis": {
+          "blow_through": true,
+          "in_tolerance_frac": 0.6785714285714286,
+          "mean_abs_error_um": 61.96032278658048,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 8960,
+          "saturation_frac": 0.0,
+          "temp_exceeded": false,
+          "verdict": "scrap",
+          "windows": 112
+        }
+      },
+      "latency_zero": {
+        "loop_latency_us": 0.0,
+        "kpis": {
+          "blow_through": false,
+          "in_tolerance_frac": 1.0,
+          "mean_abs_error_um": 50.34958075277757,
+          "peak_temp_c": 63.15384615384615,
+          "samples": 8960,
+          "saturation_frac": 0.9285714285714286,
+          "temp_exceeded": false,
+          "verdict": "pass",
+          "windows": 112
+        },
+        "identical_kpis": true
+      },
+      "chain": {
+        "classified": 1,
+        "drops": 0,
+        "end_to_end_us": 5.028,
+        "frames": 80,
+        "meets_rate": true,
+        "service_time_us": 1.028
+      },
+      "sources": [
+        "10.1088/0022-3727/26/3/022",
+        "10.2351/1.5058872",
+        "10.2351/7.0000336",
+        "10.3390/ma16031069",
+        "10.1016/j.jajp.2026.100396"
+      ],
+      "notes": "G1, the disturbance the closed loop exists for: the joint changes thickness mid-seam. At 24 ms of a 36 ms seam the top sheet drops from the 450 um of Sokolov's Al 1050 foil to 400 um and the bottom sheet from 300 um to 225 um, so the acceptance window moves from [450, 750] um to [400, 625] um. THE THICKNESS STEP ITSELF IS A MODEL CHOICE, not a sourced figure: no paper in the corpus welds this joint with a step in it, and the two numbers were chosen so that the open loop's steady depth (638 um at the nominal 650 W with the actuator's -30 W offset) lands OUTSIDE the new window while the closed loop's trimmed depth (about 616 um after 24 ms of trimming) lands inside it - a margin of about 9 um at the window's upper edge, which is the honest size of the thing: with a quarter-power depth law the actuator's +/-20 % band moves the depth by only about +/-5 %, so that is all the separation any controller can buy here. A real thickness step would have to be measured. The joint, the speed and the acceptance window's definition are Sokolov et al. 2020 (doi:10.2351/7.0000336). 6.3 mm of seam at 175 mm/s = 36 ms."
+    }
+  ],
+  "timescales": [
+    {
+      "label": "one A-scan at the recipe's rate",
+      "value_s": 4e-06,
+      "kind": "derived",
+      "doi": "",
+      "note": "ascan_period_s of the run reports in this file, scaled to seconds",
+      "origin": "web/report/data.json"
+    },
+    {
+      "label": "chain end to end (mesh -> API -> chain)",
+      "value_s": 5.027999999999999e-06,
+      "kind": "derived",
+      "doi": "",
+      "note": "chain.end_to_end_us of the run reports in this file, scaled to seconds",
+      "origin": "web/report/data.json"
+    },
+    {
+      "label": "loop latency of the run",
+      "value_s": 6.86e-06,
+      "kind": "derived",
+      "doi": "",
+      "note": "loop_latency_us of the run reports in this file, scaled to seconds",
+      "origin": "web/report/data.json"
+    },
+    {
+      "label": "ICI loop response (literature)",
+      "value_s": 1.8e-05,
+      "kind": "assumption",
+      "doi": "arXiv:1404.4419",
+      "note": "18 us ICI closed-loop response. Wright et al., 'Fully-automatic laser welding and micro-sculpting with universal inline coherent imaging' (arXiv:1404.4419) report ICI closed-loop operation with capture times of microseconds; the 18 us figure is the model's assumption, not a number stated by the paper. Not a DOI and not in the corpus snapshot.",
+      "origin": "config/sources.json#ici.loop_response_s"
+    },
+    {
+      "label": "keyhole collapse time",
+      "value_s": 5.5e-05,
+      "kind": "derived",
+      "doi": "10.1088/0022-3727/26/3/022",
+      "note": "Kroos, Schuoecker & Fischer, 'Dynamic behaviour of the keyhole in laser welding', J. Phys. D: Appl. Phys. 26 (1993) 022: the keyhole closes on the capillary time scale tau = sqrt(r0^3 * rho / gamma). DOI outside the embedded corpus snapshot, so the entry is derived, not sourced.",
+      "origin": "config/sources.json#keyhole.collapse_time_s"
+    },
+    {
+      "label": "one control window",
+      "value_s": 0.00032,
+      "kind": "derived",
+      "doi": "",
+      "note": "window_s of the run reports in this file, scaled to seconds",
+      "origin": "web/report/data.json"
+    },
+    {
+      "label": "OCT control cadence (literature)",
+      "value_s": 0.006,
+      "kind": "assumption",
+      "doi": "10.3390/pr10071422",
+      "note": "6 ms OCT measuring cadence of the inline depth control loop (Schmoeller et al. 2022, Processes 10, 1422). DOI outside the embedded corpus snapshot -> labelled assumption.",
+      "origin": "config/sources.json#control.oct_cadence_s"
+    },
+    {
+      "label": "plant thermal time constant",
+      "value_s": 0.02,
+      "kind": "assumption",
+      "doi": "",
+      "note": "The sources are silent: no paper in the embedded corpus states a thermal time constant of the melt pool or the keyhole, and none of the cited process papers does either. The model uses 20 ms - the order of the 24 ms laser step response it already carries - and labels it an assumption. It is NOT the capillary collapse time (keyhole.collapse_time_s, 5.5e-5 s), which is four orders of magnitude faster.",
+      "origin": "config/sources.json#plant.thermal_tau_s"
+    },
+    {
+      "label": "laser step response (the actuator's lag)",
+      "value_s": 0.024,
+      "kind": "assumption",
+      "doi": "10.3390/pr10071422",
+      "note": "24 ms laser power step response, as reported by Schmoeller et al., 'Inline Weld Depth Evaluation and Control Based on OCT Keyhole Depth Measurement and Fuzzy Control', Processes 10 (2022) 1422. The DOI is outside the embedded corpus snapshot, so the figure cannot be verified against it here and is carried as a labelled assumption.",
+      "origin": "config/sources.json#laser.step_response_s"
+    },
+    {
+      "label": "the shortest seam of the report",
+      "value_s": 0.024,
+      "kind": "derived",
+      "doi": "",
+      "note": "shortest_seam_s of the run reports in this file, scaled to seconds",
+      "origin": "web/report/data.json"
+    },
+    {
+      "label": "the longest seam of the report",
+      "value_s": 0.06,
+      "kind": "derived",
+      "doi": "",
+      "note": "longest_seam_s of the run reports in this file, scaled to seconds",
+      "origin": "web/report/data.json"
+    },
+    {
+      "label": "open-loop warm-up of the baseline",
+      "value_s": 0.24,
+      "kind": "assumption",
+      "doi": "",
+      "note": "Model choice: 10 x laser.step_response_s = 10 x 24 ms = 240 ms. No paper in the corpus prescribes an open-loop warm-up; the factor 10 only makes the open-loop baseline average over several laser response times. Source is silent -> assumption.",
+      "origin": "config/sources.json#control.open_loop_warmup_s"
+    },
+    {
+      "label": "cell probe hold time (literature)",
+      "value_s": 4.0,
+      "kind": "assumption",
+      "doi": "10.3934/matersci.2022053",
+      "note": "The 4 s hold that turns 120 degC into a cell-safety statement (Harati & Kah 2022). DOI outside the embedded corpus snapshot -> labelled assumption.",
+      "origin": "config/sources.json#cell.t_probe_hold_s"
+    }
+  ],
+  "sweep": {
+    "model": "mesh FFT design-space sweep on simulated A-scans — not silicon, not synthesis, not timing closure",
+    "n": 2048,
+    "rate_hz": 250000.0,
+    "rows": [
+      {
+        "bram36": 6,
+        "clock_mhz": 250.0,
+        "clocks": 2817,
+        "dsp": 16,
+        "ff": 2911.0666666666666,
+        "latency_clocks": 2817,
+        "latency_us": 11.267999999999999,
+        "lut": 1643.96,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 88746.89385871495,
+        "tiles": 4,
+        "utilisation": 0.9996450124245652
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 300.0,
+        "clocks": 2817,
+        "dsp": 16,
+        "ff": 2911.0666666666666,
+        "latency_clocks": 2817,
+        "latency_us": 9.39,
+        "lut": 1643.96,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 106496.27263045794,
+        "tiles": 4,
+        "utilisation": 0.9996450124245652
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 330.0,
+        "clocks": 2817,
+        "dsp": 16,
+        "ff": 2911.0666666666666,
+        "latency_clocks": 2817,
+        "latency_us": 8.536363636363637,
+        "lut": 1643.96,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 117145.89989350372,
+        "tiles": 4,
+        "utilisation": 0.9996450124245652
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 400.0,
+        "clocks": 2817,
+        "dsp": 16,
+        "ff": 2911.0666666666666,
+        "latency_clocks": 2817,
+        "latency_us": 7.0424999999999995,
+        "lut": 1643.96,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 141995.0301739439,
+        "tiles": 4,
+        "utilisation": 0.9996450124245652
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 500.0,
+        "clocks": 2817,
+        "dsp": 16,
+        "ff": 2911.0666666666666,
+        "latency_clocks": 2817,
+        "latency_us": 5.6339999999999995,
+        "lut": 1643.96,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 177493.7877174299,
+        "tiles": 4,
+        "utilisation": 0.9996450124245652
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 250.0,
+        "clocks": 1436,
+        "dsp": 32,
+        "ff": 5822.133333333333,
+        "latency_clocks": 1436,
+        "latency_us": 5.744000000000001,
+        "lut": 3287.92,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 174094.70752089136,
+        "tiles": 8,
+        "utilisation": 0.9805013927576601
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 300.0,
+        "clocks": 1436,
+        "dsp": 32,
+        "ff": 5822.133333333333,
+        "latency_clocks": 1436,
+        "latency_us": 4.786666666666667,
+        "lut": 3287.92,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 208913.64902506964,
+        "tiles": 8,
+        "utilisation": 0.9805013927576601
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 330.0,
+        "clocks": 1436,
+        "dsp": 32,
+        "ff": 5822.133333333333,
+        "latency_clocks": 1436,
+        "latency_us": 4.351515151515152,
+        "lut": 3287.92,
+        "meets_250khz": false,
+        "throughput_ascans_per_s": 229805.0139275766,
+        "tiles": 8,
+        "utilisation": 0.9805013927576601
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 400.0,
+        "clocks": 1436,
+        "dsp": 32,
+        "ff": 5822.133333333333,
+        "latency_clocks": 1436,
+        "latency_us": 3.59,
+        "lut": 3287.92,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 278551.53203342616,
+        "tiles": 8,
+        "utilisation": 0.9805013927576601
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 500.0,
+        "clocks": 1436,
+        "dsp": 32,
+        "ff": 5822.133333333333,
+        "latency_clocks": 1436,
+        "latency_us": 2.8720000000000003,
+        "lut": 3287.92,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 348189.4150417827,
+        "tiles": 8,
+        "utilisation": 0.9805013927576601
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 250.0,
+        "clocks": 713,
+        "dsp": 64,
+        "ff": 11644.266666666666,
+        "latency_clocks": 715,
+        "latency_us": 2.8600000000000003,
+        "lut": 6575.84,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 350631.1360448808,
+        "tiles": 16,
+        "utilisation": 0.9846153846153847
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 300.0,
+        "clocks": 713,
+        "dsp": 64,
+        "ff": 11644.266666666666,
+        "latency_clocks": 715,
+        "latency_us": 2.3833333333333333,
+        "lut": 6575.84,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 420757.36325385695,
+        "tiles": 16,
+        "utilisation": 0.9846153846153847
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 330.0,
+        "clocks": 713,
+        "dsp": 64,
+        "ff": 11644.266666666666,
+        "latency_clocks": 715,
+        "latency_us": 2.1666666666666665,
+        "lut": 6575.84,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 462833.09957924264,
+        "tiles": 16,
+        "utilisation": 0.9846153846153847
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 400.0,
+        "clocks": 713,
+        "dsp": 64,
+        "ff": 11644.266666666666,
+        "latency_clocks": 715,
+        "latency_us": 1.7875,
+        "lut": 6575.84,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 561009.8176718092,
+        "tiles": 16,
+        "utilisation": 0.9846153846153847
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 500.0,
+        "clocks": 713,
+        "dsp": 64,
+        "ff": 11644.266666666666,
+        "latency_clocks": 715,
+        "latency_us": 1.4300000000000002,
+        "lut": 6575.84,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 701262.2720897616,
+        "tiles": 16,
+        "utilisation": 0.9846153846153847
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 250.0,
+        "clocks": 371,
+        "dsp": 128,
+        "ff": 23288.533333333333,
+        "latency_clocks": 373,
+        "latency_us": 1.492,
+        "lut": 13151.68,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 673854.4474393531,
+        "tiles": 32,
+        "utilisation": 0.9436997319034852
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 300.0,
+        "clocks": 371,
+        "dsp": 128,
+        "ff": 23288.533333333333,
+        "latency_clocks": 373,
+        "latency_us": 1.2433333333333334,
+        "lut": 13151.68,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 808625.3369272237,
+        "tiles": 32,
+        "utilisation": 0.9436997319034852
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 330.0,
+        "clocks": 371,
+        "dsp": 128,
+        "ff": 23288.533333333333,
+        "latency_clocks": 373,
+        "latency_us": 1.1303030303030304,
+        "lut": 13151.68,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 889487.870619946,
+        "tiles": 32,
+        "utilisation": 0.9436997319034852
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 400.0,
+        "clocks": 371,
+        "dsp": 128,
+        "ff": 23288.533333333333,
+        "latency_clocks": 373,
+        "latency_us": 0.9325,
+        "lut": 13151.68,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 1078167.115902965,
+        "tiles": 32,
+        "utilisation": 0.9436997319034852
+      },
+      {
+        "bram36": 6,
+        "clock_mhz": 500.0,
+        "clocks": 371,
+        "dsp": 128,
+        "ff": 23288.533333333333,
+        "latency_clocks": 373,
+        "latency_us": 0.746,
+        "lut": 13151.68,
+        "meets_250khz": true,
+        "throughput_ascans_per_s": 1347708.8948787062,
+        "tiles": 32,
+        "utilisation": 0.9436997319034852
+      }
+    ]
+  }
+}
