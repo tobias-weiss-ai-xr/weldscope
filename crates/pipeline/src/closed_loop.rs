@@ -35,10 +35,11 @@
 //!
 //! `loop_latency_us` is an **extra delay per window**: the action computed at
 //! window `k` reaches the actuator at window `k + round(latency / window)`. The
-//! FPGA-only comparison passes `0`; the published whole-chain figure
+//! FPGA-only comparison passes `0`; the published local-endpoint figure
 //! ([`FPGA_LOOP_LATENCY_US`] = 6.86 µs) is a 47th of a window and therefore
-//! changes nothing, which is exactly the claim G3 makes. A 50 ms software loop
-//! is 156 windows late and does change the KPIs.
+//! changes nothing, which is exactly the claim G3 makes. That 6.86 µs figure
+//! is **not** a LAN HTTP API: a 20-50 ms HTTP hop is 62-156 windows late and
+//! does change the KPIs, so it is a separate operating point.
 //!
 //! # Model, not silicon
 //!
@@ -840,6 +841,17 @@ mod tests {
                 run_closed_loop(&config(), &joint(), &Scenario::load("thickness-step", root()), Controller::P, bad)
             });
             assert!(err.is_err(), "{bad} must be refused");
+        }
+    }
+
+    #[test]
+    fn http_lan_loop_is_too_late_for_the_thickness_step() {
+        // A separate operating point from the 6.86 us local-endpoint figure:
+        // a LAN HTTP API at 20-50 ms is ~62-156 control windows late.
+        for ms in [20.0, 50.0] {
+            let r = run("thickness-step", Controller::P, ms * 1000.0);
+            assert!(r.blow_through, "{ms} ms LAN HTTP loop must blow through the joint");
+            assert!(r.in_tolerance_frac < 1.0, "{ms} ms LAN HTTP loop must miss the window");
         }
     }
 

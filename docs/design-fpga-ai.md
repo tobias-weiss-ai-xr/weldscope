@@ -2439,7 +2439,10 @@ Measured KPIs on the shipped scenarios (`--controller p` unless stated), all
   the G3 claim, and it is why FPGA-only and 0 µs are the same run. A **50 ms**
   software loop is **156 windows late**, and it changes them: `in_tolerance`
   falls from 1.000 to 0.679 and the verdict flips to scrap, i.e. the loop is
-  answering the seam it saw 50 ms ago.
+  answering the seam it saw 50 ms ago. The same holds at **20 ms** (62 windows
+  late): the `http_lan_loop_is_too_late_for_the_thickness_step` test asserts
+  that both 20 ms and 50 ms blow through. This is the honest consequence of
+  putting a LAN HTTP API in the closed loop.
 
 ### 19.5 The KPI definitions, and the units
 

@@ -384,6 +384,18 @@
       "kind": "assumption",
       "doi": "10.1016/j.optlastec.2026.116735",
       "assumption": "Klaiber et al. 2026: a seam-localization pipeline on industrial edge hardware stayed within a 5.00 ms inter-frame budget at 200 frames/s, by offline replay; no closed-loop control was implemented. This is a millisecond-scale edge stage, not a sub-microsecond API."
+    },
+    "api.http_lan_min_ms": {
+      "value": 20.0,
+      "unit": "ms",
+      "kind": "assumption",
+      "assumption": "Lower end of the stated LAN HTTP operating assumption (20 ms). No cited paper in the corpus measures a weld-processing HTTP request; this is a model/user assumption, not a benchmark."
+    },
+    "api.http_lan_max_ms": {
+      "value": 50.0,
+      "unit": "ms",
+      "kind": "assumption",
+      "assumption": "Upper end of the stated LAN HTTP operating assumption (50 ms). Same status as api.http_lan_min_ms: an assumption, not a measured HTTP round trip."
     }
   }
 }

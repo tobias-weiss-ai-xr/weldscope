@@ -253,6 +253,7 @@ regimes**, and the ablation is written to match those regimes:
 | 3.3 µs sensor | Teledyne DALSA 2017 line-scan paper (`imagesensors.org/.../R43.pdf`): **0.9 µs** ADC conversion and **3.7 µs** total line time at 270 kHz. | Plausible for exposure+readout; exposure itself is not separately measured there. |
 | 0.2 µs downstream | No publication measures this path. Knaak et al. 2021, `doi:10.3390/s21124205`: CNN-GRU weld inference on a Jetson AGX Xavier is **1.1 ms** per frame. | 0.2 µs is a **local Rust feature+classifier+control cost**, not a CNN/edge-inference cost; do not generalise it to an ML API. |
 | 5 ms edge processing | Klaiber et al. 2026, `doi:10.1016/j.optlastec.2026.116735`: seam-localization pipeline kept within a **5.00 ms** inter-frame budget at 200 frames/s. | Supports a millisecond-scale edge stage, not a sub-microsecond API. |
+| 20–50 ms LAN HTTP | **Stated operating assumption**, not a cited measurement. The cited hardware hop is 15.4 µs and the full OPC UA stack is 642 µs; these do not justify 20–50 ms. | An HTTP request per A-scan at 250 kHz is impossible; HTTP must be batched/asynchronous and outside the realtime control path. |
 
 So the sound ablation values are not arbitrary: **0.5 µs** is the local-endpoint
 regime, **2.65 / 3.8 µs** are the model's own thresholds, and **10 / 50 / 100 µs**

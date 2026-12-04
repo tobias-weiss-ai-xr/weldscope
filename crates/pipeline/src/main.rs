@@ -83,6 +83,8 @@ fn main() {
             (10.0, "realistic realtime hop"),
             (50.0, "realistic realtime hop"),
             (100.0, "realistic realtime hop"),
+            (20_000.0, "LAN HTTP assumption (20 ms)"),
+            (50_000.0, "LAN HTTP assumption (50 ms)"),
         ];
         let mut rows = Vec::new();
         for (api_us, why) in values {

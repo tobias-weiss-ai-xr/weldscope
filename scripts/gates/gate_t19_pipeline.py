@@ -58,8 +58,9 @@ except subprocess.CalledProcessError as e:
 sweep = json.loads([l for l in sweep_out.splitlines() if l.strip().startswith("{")][-1])
 need(len(sweep["rows"]) >= 10, "api sweep must have at least 10 rows")
 need(sweep["rows"][0]["api_latency_us"] == 0.0, "sweep must include the 0 us lower bound")
-need(sweep["rows"][-1]["api_latency_us"] == 100.0, "sweep must end at the realistic 100 us hop")
-need(max(r["api_latency_us"] for r in sweep["rows"]) <= 100.0,
+need(sweep["rows"][-1]["api_latency_us"] == 50_000.0,
+     "sweep must end at the 50 ms LAN HTTP assumption")
+need(max(r["api_latency_us"] for r in sweep["rows"]) <= 50_000.0,
      "sweep must use sound values, not a 1 s stunt")
 need(all("why" in r for r in sweep["rows"]), "every row must say why its value was chosen")
 by = {r["api_latency_us"]: r for r in sweep["rows"]}
@@ -69,6 +70,10 @@ need(by[4.0]["drops"] > 0, "4 us must drop frames")
 need(any(r["meets_rate"] for r in sweep["rows"]), "some API costs must meet the period")
 need(any(not r["meets_rate"] for r in sweep["rows"]), "some API costs must miss the period")
 need(by[10.0]["drops"] > by[4.0]["drops"], "a 10 us hop must drop more than 4 us")
+need(not by[20_000.0]["meets_rate"], "20 ms LAN HTTP must fail the 250 kHz period")
+need(not by[50_000.0]["meets_rate"], "50 ms LAN HTTP must fail the 250 kHz period")
+need(by[20_000.0]["max_rate_hz"] < 100.0, "20 ms HTTP must cap below 100 Hz")
+need(by[50_000.0]["max_rate_hz"] < 50.0, "50 ms HTTP must cap below 50 Hz")
 
 doc = read("docs/design-fpga-ai.md")
 need("whole chain" in doc.lower() or "pipeline" in doc.lower(),
