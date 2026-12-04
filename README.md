@@ -69,6 +69,7 @@ docs/wire-format.md
 docs/literature.md
 docs/seam-report.md
 docs/design-fpga-ai.md # design study: FPGA for the optics + AI-driven optimization
+docs/design-station.md # sound station topology, preprocessing stages and latency split
 ```
 
 `config/presets/*.json` holds the two sensor presets
