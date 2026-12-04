@@ -2,12 +2,22 @@
 
 WeldScope is an in-process OCT weld-quality monitor (system class: Precitec
 IDM / IPG). The design claims below are grounded in the peer-reviewed
-empirical literature on OCT for laser welding. All 15 entries are verified
+empirical literature on OCT for laser welding. All entries are verified
 (DOIs resolve; metadata from OpenAlex/Crossref); the full machine-readable
 corpus lives in the sibling repo
 [`oct-research`](https://github.com/tobias-weiss-ai-xr/oct-research)
 (`papers.yaml`, category `application/other`), which also exports the
 concept knowledge graph used for the mappings in this document.
+
+**Embedded corpus: `docs/oct-research/`** — a byte-exact snapshot of
+`oct-research` at commit `52dc4b97ba75e26523e78e65fa821744108ce14d`, MIT
+License (the `LICENSE` and an attribution line travel with it); 60 curated
+papers + 59 concepts; the generated files are read-only
+(`python scripts/kg/snapshot.py --check` exits 1 when the snapshot is stale,
+`python scripts/kg/extract.py` writes the concept table into
+`docs/kg/concepts.md`). Nothing in it is regenerated here, and nothing in it
+is a weld recipe, real sensor data or silicon — the corpus grounds concepts
+and orders of magnitude, the simulator produces the signals.
 
 ## Why synthetic data (verified, cited)
 
@@ -101,6 +111,56 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
 - Kim et al., *IEEE Access*, 2018. doi:10.1109/access.2018.2882527 (OA) —
   860 nm SD-OCT for weld-boundary + porosity in laser transmission welding.
 
+### Process physics, control and cell safety (grounding the e2e model)
+The papers below are real and resolved (Crossref), but they are **not** part of
+the embedded 60-paper snapshot, so their DOIs live in `config/sources.json`
+rather than in this file — the OCT-KG gate requires every DOI quoted in the
+docs to be inside `docs/oct-research/`. In the ledger they are therefore
+carried as `assumption` (or `derived` where the arithmetic is shown), never as
+`sourced`. Each entry states the one number the model takes from it.
+
+- **Kroos, Schuöcker & Fischer.** "Dynamic behaviour of the keyhole in laser
+  welding." *J. Phys. D: Appl. Phys.* 26 (1993) 022 → capillary collapse time
+  tau = sqrt(r0^3 rho / gamma) = 5.5e-5 s for r0 = 100 um, rho = 2700 kg/m^3,
+  gamma = 0.9 N/m. **Anchors `keyhole.collapse_time_s`.**
+- **Semak.** "Dynamics of penetration depth during laser welding." *ICALEO*
+  (1994) → keyhole growth speed v* ~ P^(1/4); the absolute 1.5-15 m/s band is
+  not corroborated inside the snapshot and stays a labelled assumption.
+  **Anchors `plant.depth_exponent_p` (0.25) and the growth band.**
+- **Schmoeller et al.** "Inline Weld Depth Evaluation and Control Based on OCT
+  Keyhole Depth Measurement and Fuzzy Control." *Processes* 10 (2022) 1422 →
+  OCT cadence 6 ms, laser step response 24 ms, power offset -30 W, mean
+  deviation 1.7-6.1 % on EN AW-6082. **Anchors `control.*` and `laser.*`.**
+- **Kaufmann et al.** "Seam Properties of Overlap Welding Strategies from
+  Copper to Aluminum Using Green Laser Radiation for Battery Tab Connections
+  in Electric Vehicles." *Materials* 16 (2023) 1069 → T_crit 65 °C at 20 mm
+  from the weld. **Anchors `cell.tcrit_c`.**
+- **Dib et al.** "Depth monitoring protocol for OCT in laser welding with
+  single-mode core and ring beam configurations." *J. Adv. Joining Processes*
+  (2026) → OCT spot 34 um, aligned to the laser. **Anchors
+  `sensor.oct_spot_um`.**
+- **Harati & Kah.** "Laser welding of aluminum battery tab to variable Al/Cu
+  busbars in Li-ion battery joint." *AIMS Materials Science* 9 (2022) 1053 →
+  >120 °C for 4 s is the cell-safety statement; tab welding at 142-175 mm/s.
+  **Anchors `cell.t_probe_c` and `cell.t_probe_hold_s`.**
+- **Kumar et al.** "In-depth evaluation of laser welding of thick busbar to
+  21700 Li-ion cell terminal." *J. Mater. Res. Technol.* (2024) → 0.9 mm
+  busbar on a 0.3 mm terminal, ~63 % of the bottom sheet penetrated; full
+  penetration leads to electrolyte leakage and thermal runaway. **Anchors
+  `joint.busbar.*`.**
+- **Zwicker et al.** "Automotive battery pack manufacturing — a review of
+  battery to tab joining." *J. Adv. Joining Processes* 2 (2020) 100017 →
+  architecture of the tab-to-busbar joints the scenarios model.
+- **Grajczak et al.** "Mechanisms of Increasing Weld Depth during Temporal
+  Power Modulation in High-Power Laser Beam Welding." *Adv. Eng. Mater.*
+  (2024) → power-modulation band 50-200 Hz, keyhole inertia. **Anchors
+  `powermod.*`.**
+- **Wright, Webster & Fraser.** "Fully-automatic laser welding and
+  micro-sculpting with universal inline coherent imaging."
+  arXiv:1404.4419 → ICI closed loop reported at tens of microseconds; the
+  18 us loop response is the model's assumption, not the paper's number.
+  **Anchors `ici.loop_response_s`.**
+
 ## Product reference: a coaxial-OCT weld-depth sensor class
 
 The simulator has no sensor of its own, so the `coaxial-oct-250khz` preset
@@ -151,6 +211,34 @@ sampled for the concepts WeldScope actually implements. Correspondence table:
 | battery tab | README use case | Al-foil/Ni-Cu lap joint (Sokolov et al.) |
 | seam tracking / process monitoring / quality assurance | roadmap | pre-/post-process OCT features (Stadter et al. 2019) |
 | inline coherent imaging | `io` wire format | optional high-rate acquisition variant (Webster et al.) |
+
+## Parameter provenance ledger (`config/sources.json`)
+
+Every constant the end-to-end model uses lives in one ledger,
+`config/sources.json`. The model reads its plant constants from there and fails
+closed when an entry is missing, so a number cannot drift into the code. The
+disclaimer travels with the file: *model-level only, not a weld recipe, not
+silicon, not real sensor data; every number is sourced or a labelled assumption
+and nothing implies a predicted weld penetration.*
+
+Each entry carries a `value`, a `unit`, a `kind` and its provenance:
+
+| Kind | Meaning | Examples |
+|---|---|---|
+| `sourced` | a number printed by a paper **inside** `docs/oct-research/` (DOI + evidence quoted) | Al 1050 450 um / Ni-plated Cu 300 um, 175 mm/s, 650 W minimum core, 800 W → 0.68 ± 0.03 mm, 650 W + 900 W ring → 0.78 ± 0.02 mm, OCT error 0.22 → 0.11 mm, OCT window 20 um (all Sokolov 2020, doi:10.2351/7.0000336); 40 kHz acquisition (Brežan 2023, doi:10.2351/7.0000803); OCT spot ≈50 um vs 55 um single-mode process spot (Schmoeller 2019, doi:10.2351/1.5096104); ICI 312 kHz line rate (Webster 2014, doi:10.1364/ol.39.006217); >80 % of ICI depth samples within ±14 um of X-ray (Fleming 2023, doi:10.1016/j.addma.2023.103798); <5 % mean depth error (Boley 2019, doi:10.1016/j.optlaseng.2019.03.014) |
+| `derived` | computed here, arithmetic shown | `keyhole.collapse_time_s` = sqrt(r0^3 rho / gamma) = 5.5e-5 s (Kroos 1993); `laser.power_step_limit_w` = 800 W − 650 W = 150 W (Sokolov 2020); `plant.depth_exponent_v` = −1 from d ~ v* · D_spot / v_feed with v* ~ P^(1/4) (Semak 1994) |
+| `assumption` | not verifiable against the snapshot: the paper is outside it, or the sources are silent | `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so |
+
+The rule is enforced, not narrative: a `sourced` entry whose DOI is not in
+`docs/oct-research/papers.json` fails `python scripts/gates/gate_t20_kg.py`,
+and every DOI quoted in these docs must be in the same snapshot. That is why
+the papers in the previous section carry their DOIs in the ledger instead of
+here.
+
+The concept side of the same snapshot — concept → papers → WeldScope component,
+plus the explicit list of what the corpus does **not** contain (no weld
+recipes, no raw OCT recordings, no penetration-depth law, no published
+d_ss(P,v) map) — is generated into `docs/kg/concepts.md`.
 
 ## Grounding gaps currently assumed (avenues for the KG to close)
 

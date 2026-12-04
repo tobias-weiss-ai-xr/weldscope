@@ -1,0 +1,1010 @@
+[
+ {
+  "title": "Seeded SU(1,1) interferometry for Fourier-domain optical coherence tomography",
+  "date": "2026-08",
+  "url": "https://arxiv.org/abs/2608.18750",
+  "category": "method",
+  "subcategory": "fundamentals",
+  "authors": [
+   "Alejandra A. Padilla",
+   "Valentina Gacha",
+   "Daniel F. Urrego",
+   "Juan P. Torres"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Bridging the gap: Using deep learning to reconstruct noise-reduced super-resolved OCT images from gapped spectra",
+  "date": "2026-08",
+  "url": "https://arxiv.org/abs/2608.11989",
+  "category": "method",
+  "subcategory": "sd-oct",
+  "authors": [
+   "Jonas Nienhaus",
+   "Thomas Schlegl",
+   "Wolfgang Drexler",
+   "Tilman Schmoll",
+   "Rainer A. Leitgeb"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "In Defense of OCTA: The Reconstruction-Utility Gap in OCT-to-OCTA Synthesis",
+  "date": "2026-08",
+  "url": "https://arxiv.org/abs/2608.15626",
+  "category": "method",
+  "subcategory": "octa",
+  "authors": [
+   "Michael Chertok",
+   "Alon Tiosano",
+   "Orly Gal-Or",
+   "Lior Kramarski",
+   "Einav Baharav Shlezinger",
+   "Irit Bahar",
+   "Lior Wolf"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Time-resolved sedimentation of dense potato-starch suspensions measured by optical coherence tomography",
+  "date": "2026-08",
+  "url": "https://arxiv.org/abs/2608.15067",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "T. Saiki",
+   "H. Katsuragi"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Full end-to-end diagnostic workflow automation of 3D OCT via foundation model-driven AI for retinal diseases",
+  "date": "2026-02",
+  "url": "https://arxiv.org/abs/2602.03302",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Jinze Zhang",
+   "Jian Zhong",
+   "Li Lin",
+   "Jiaxiong Li",
+   "Ke Ma",
+   "Naiyang Li",
+   "Meng Li",
+   "Yuan Pan"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Intracoronary Optical Coherence Tomography Image Processing and Vessel Classification Using Machine Learning",
+  "date": "2026-02",
+  "url": "https://arxiv.org/abs/2602.15579",
+  "category": "application",
+  "subcategory": "cardio",
+  "authors": [
+   "Amal Lahchim",
+   "Lambros Athanasiou"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Polarization-Sensitive Module for Optical Coherence Tomography Instruments",
+  "date": "2025-11",
+  "url": "https://arxiv.org/abs/2511.11274",
+  "category": "method",
+  "subcategory": "ps-oct",
+  "authors": [
+   "Po-Yi Lee",
+   "Chuan-Bor Chueh",
+   "Milen Shishkov",
+   "Sebastián Ruiz-Lopera",
+   "Tai-Ang Wang",
+   "Hsiang-Chieh Lee",
+   "Teresa Chen",
+   "Brett E. Bouma"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Defect Segmentation in OCT scans of ceramic parts for non-destructive inspection using deep learning",
+  "date": "2025-10",
+  "url": "https://arxiv.org/abs/2510.00745",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Andrés Laveda-Martínez",
+   "Natalia P. García-de-la-Puente",
+   "Fernando García-Torres",
+   "Niels Møller Israelsen",
+   "Ole Bang",
+   "Dominik Brouczek",
+   "Niels Benson",
+   "Adrián Colomer"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "MIRAGE: Multimodal foundation model and benchmark for comprehensive retinal OCT image analysis",
+  "date": "2025-06",
+  "url": "https://arxiv.org/abs/2506.08900",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "José Morano",
+   "Botond Fazekas",
+   "Emese Sükei",
+   "Ronald Fecso",
+   "Taha Emre",
+   "Markus Gumpinger",
+   "Georg Faustmann",
+   "Marzieh Oghbaie"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Bayesian Deep Learning Approaches for Uncertainty-Aware Retinal OCT Image Segmentation for Multiple Sclerosis",
+  "date": "2025-05",
+  "url": "https://arxiv.org/abs/2505.12061",
+  "category": "application",
+  "subcategory": "neuro",
+  "authors": [
+   "Samuel T. M. Ball"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "3D Deep-learning-based Segmentation of Human Skin Sweat Glands and Their 3D Morphological Response to Temperature Variations",
+  "date": "2025-04",
+  "url": "https://arxiv.org/abs/2504.17255",
+  "category": "application",
+  "subcategory": "derm",
+  "authors": [
+   "Shaoyu Pei",
+   "Renxiong Wu",
+   "Hao Zheng",
+   "Lang Qin",
+   "Shuaichen Lin",
+   "Yuxing Gan",
+   "Wenjing Huang",
+   "Zhixuan Wang"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Attenuation artifact detection and severity classification in intracoronary OCT using mixed image representations",
+  "date": "2025-03",
+  "url": "https://arxiv.org/abs/2503.05322",
+  "category": "application",
+  "subcategory": "cardio",
+  "authors": [
+   "Pierandrea Cancian",
+   "Simone Saitta",
+   "Xiaojin Gu",
+   "Rudolf L. M. van Herten",
+   "Thijs J. Luttikholt",
+   "Jos Thannhauser",
+   "Rick H. J. A. Volleberg",
+   "Ruben G. A. van der Waerden"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Nonperfused Retinal Capillaries -- A New Method Developed on OCT and OCTA",
+  "date": "2024-11",
+  "url": "https://arxiv.org/abs/2411.05244",
+  "category": "application",
+  "subcategory": "ophthal",
+  "authors": [
+   "Min Gao",
+   "Yukun Guo",
+   "Tristan T. Hormel",
+   "Jie Wang",
+   "Elizabeth White",
+   "Dong-Wouk Park",
+   "Thomas S. Hwang",
+   "Steven T. Bailey"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Multiscale Color Guided Attention Ensemble Classifier for Age-Related Macular Degeneration using Concurrent Fundus and Optical Coherence Tomography Images",
+  "date": "2024-09",
+  "url": "https://arxiv.org/abs/2409.00718",
+  "category": "application",
+  "subcategory": "ophthal",
+  "authors": [
+   "Pragya Gupta",
+   "Subhamoy Mandal",
+   "Debashree Guha",
+   "Debjani Chakraborty"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "OCTolyzer: Fully automatic toolkit for segmentation and feature extracting in optical coherence tomography and scanning laser ophthalmoscopy data",
+  "date": "2024-07",
+  "url": "https://arxiv.org/abs/2407.14128",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Jamie Burke",
+   "Justin Engelmann",
+   "Samuel Gibbon",
+   "Charlene Hamid",
+   "Diana Moukaddem",
+   "Dan Pugh",
+   "Tariq Farrah",
+   "Niall Strang"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Deep Learning to Predict Glaucoma Progression using Structural Changes in the Eye",
+  "date": "2024-06",
+  "url": "https://arxiv.org/abs/2406.05605",
+  "category": "application",
+  "subcategory": "ophthal",
+  "authors": [
+   "Sayan Mandal"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Memory-efficient High-resolution OCT Volume Synthesis with Cascaded Amortized Latent Diffusion Models",
+  "date": "2024-05",
+  "url": "https://arxiv.org/abs/2405.16516",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Kun Huang",
+   "Xiao Ma",
+   "Yuhan Zhang",
+   "Na Su",
+   "Songtao Yuan",
+   "Yong Liu",
+   "Qiang Chen",
+   "Huazhu Fu"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Less is more: Ensemble Learning for Retinal Disease Recognition Under Limited Resources",
+  "date": "2024-02",
+  "url": "https://arxiv.org/abs/2402.09747",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Jiahao Wang",
+   "Hong Peng",
+   "Shengchao Chen",
+   "Sufen Ren"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "OCTDL: Optical Coherence Tomography Dataset for Image-Based Deep Learning Methods",
+  "date": "2023-12",
+  "url": "https://arxiv.org/abs/2312.08255",
+  "category": "evaluation",
+  "subcategory": "dataset",
+  "authors": [
+   "Mikhail Kulyabin",
+   "Aleksei Zhdanov",
+   "Anastasia Nikiforova",
+   "Andrey Stepichev",
+   "Anna Kuznetsova",
+   "Mikhail Ronkin",
+   "Vasilii Borisov",
+   "Alexander Bogachev"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Understanding the coaxial optical coherence tomography signal during the laser welding of hidden T-joints",
+  "date": "2023-12",
+  "url": "https://doi.org/10.2351/7.0001157",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Thorsten Mattulat"
+  ],
+  "abstract": "In the case of “hidden” T-joints, the nonvisible web sheet is welded through the face sheet. Positioning tolerances and movement due to the distortion of the web sheet represent the main challenges to maintain on track during laser beam welding. This study investigated the assumption that keyhole monitoring based on optical coherence tomography (OCT) could be utilized for seam tracking by detecting critical misalignments between the laser beam and the web sheet position. It hereby analyzed whether an emerging misalignment between the laser beam and the web sheet could be discerned in the OCT data before the laser beam misses the web sheet and penetrated only the face sheet. This prediction represents a key requirement for the industrial use of this approach. To this end, this study investigated the welding of hidden T-joints with angular and parallel offsets of the laser path relative to the web sheet centerline while recording with OCT. The interface zone between the web and face sheets was recorded by a high-speed camera to detect the transmission of laser radiation through a lower keyhole opening. It was shown that a lower keyhole opening, in combination with transmitted radiation, was advantageous for the reliable detection of an emerging misalignment. This lower keyhole opening can occur lateral to the web sheet prior to a misalignment, therefore enabling a prediction of spot misalignments via OCT. The welding parameter dependent maximum distance of the laser spot edge to the web sheet edge at detection was 0.1 mm in this study.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Retinal OCT Synthesis with Denoising Diffusion Probabilistic Models for Layer Segmentation",
+  "date": "2023-11",
+  "url": "https://arxiv.org/abs/2311.05479",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Yuli Wu",
+   "Weidong He",
+   "Dennis Eschweiler",
+   "Ningxin Dou",
+   "Zixin Fan",
+   "Shengli Mi",
+   "Peter Walter",
+   "Johannes Stegmaier"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Deep learning segmentation of fibrous cap in intravascular optical coherence tomography images",
+  "date": "2023-11",
+  "url": "https://arxiv.org/abs/2311.06202",
+  "category": "application",
+  "subcategory": "cardio",
+  "authors": [
+   "Juhwan Lee",
+   "Justin N. Kim",
+   "Luis A. P. Dallan",
+   "Vladislav N. Zimin",
+   "Ammar Hoori",
+   "Neda S. Hassani",
+   "Mohamed H. E. Makhlouf",
+   "Giulio Guagliumi"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Synchrotron validation of inline coherent imaging for tracking laser keyhole depth",
+  "date": "2023-09",
+  "url": "https://doi.org/10.1016/j.addma.2023.103798",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Tristan G. Fleming",
+   "Samuel J. Clark",
+   "Xianqiang Fan",
+   "Kamel Fezzaa",
+   "Chu Lun Alex Leung",
+   "Peter Lee",
+   "James M. Fräser"
+  ],
+  "abstract": "In situ monitoring is critical to the increasing adoption of laser powder bed fusion (LPBF) and laser welding by industry for manufacture of complex metallic components. Optical coherence tomography (OCT), an interferometric imaging technique adapted from medical applications, is now widely used for operando monitoring of morphology during high-power laser material processing. However, even in stable processing regimes, some OCT depth measurements from the keyhole (vapor cavity formed at laser beam spot) appear too shallow or too deep when compared to ex situ measurements of weld depth. It has remained unclear whether these outliers are due to imaging artifacts, multiple scattering of the imaging beam within the keyhole, or real changes in keyhole depth, making it difficult to accurately extract weld depth and determine error bounds. To provide a definitive explanation, we combine inline coherent imaging (ICI), a type of OCT, with synchrotron X-ray imaging for simultaneous, operando monitoring of the full 2-dimensional keyhole profile at high-speed (280 kHz and 140 kHz, respectively). Even in a highly turbulent pore-generation mode, the depth measured with ICI closely follows the keyhole depth extracted from radiography (>80% within ±14 µm). Ray-tracing simulations are used to confirm that the outliers in ICI depth measurements (that significantly disagree with radiography) primarily result from multiple reflections of the imaging light (57%). Synchrotron X-ray imaging also enables tracking of bubble and pore formation events. Pores are generated during laser welding when the sidewalls of the keyhole rapidly (>10 m/s) collapse inwards, pinching off a bubble from the keyhole root and resulting in a rapid decrease in keyhole depth. Evidence of bubble formation can be found in ICI depth profiles alone, as rapid depth changes exhibit moderate correlation with bubble formation events (0.26). This work moves closer to accurate, localized defect detection during laser welding and LPBF using ICI.",
+  "venue": "Additive manufacturing"
+ },
+ {
+  "title": "Deep Learning and Computer Vision for Glaucoma Detection: A Review",
+  "date": "2023-07",
+  "url": "https://arxiv.org/abs/2307.16528",
+  "category": "survey",
+  "subcategory": "review",
+  "authors": [
+   "Mona Ashtari-Majlan",
+   "Mohammad Mahdi Dehshibi",
+   "David Masip"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Deep Learning based Skin-layer Segmentation for Characterizing Cutaneous Wounds from Optical Coherence Tomography Images",
+  "date": "2023-06",
+  "url": "https://arxiv.org/abs/2306.01252",
+  "category": "application",
+  "subcategory": "derm",
+  "authors": [
+   "Prashant Kumar",
+   "Swatantra Dhara",
+   "Ayan Gope",
+   "Jyotirmoy Chatterjee",
+   "Subhamoy Mandal"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Deep learning network to correct axial and coronal eye motion in 3D OCT retinal imaging",
+  "date": "2023-05",
+  "url": "https://arxiv.org/abs/2305.18361",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Yiqian Wang",
+   "Alexandra Warter",
+   "Melina Cavichini",
+   "Varsha Alex",
+   "Dirk-Uwe G. Bartsch",
+   "William R. Freeman",
+   "Truong Q. Nguyen",
+   "Cheolhong An"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "An Efficient Method for Laser Welding Depth Determination Using Optical Coherence Tomography",
+  "date": "2023-05",
+  "url": "https://doi.org/10.3390/s23115223",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Guanming Xie",
+   "Sanhong Wang",
+   "Yueqiang Zhang",
+   "Biao Hu",
+   "Yu Fu",
+   "Qifeng Yu",
+   "You Li"
+  ],
+  "abstract": "Online monitoring of laser welding depth is increasingly important, with the growing demand for the precise welding depth in the field of power battery manufacturing for new energy vehicles. The indirect methods of welding depth measurement based on optical radiation, visual image and acoustic signals in the process zone have low accuracy in the continuous monitoring. Optical coherence tomography (OCT) provides a direct welding depth measurement during laser welding and shows high achievable accuracy in continuous monitoring. Statistical evaluation approach accurately extracts the welding depth from OCT data but suffers from complexity in noise removal. In this paper, an efficient method coupled DBSCAN (Density-Based Spatial Clustering of Application with Noise) and percentile filter for laser welding depth determination was proposed. The noise of the OCT data were viewed as outliers and detected by DBSCAN. After eliminating the noise, the percentile filter was used to extract the welding depth. By comparing the welding depth determined by this approach and the actual weld depth of longitudinal cross section, an average error of less than 5% was obtained. The precise laser welding depth can be efficiently achieved by the method.",
+  "venue": "Sensors"
+ },
+ {
+  "title": "Retinal blood flow speed quantification at the capillary level using temporal autocorrelation fitting OCTA",
+  "date": "2023-02",
+  "url": "https://arxiv.org/abs/2302.11612",
+  "category": "method",
+  "subcategory": "octa",
+  "authors": [
+   "Yunchan Hwang",
+   "Jungeun Won",
+   "Antonio Yaghy",
+   "Hiroyuki Takahashi",
+   "Jessica M. Girgis",
+   "Kenneth Lam",
+   "Siyu Chen",
+   "Eric M. Moult"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "nnUNet RASPP for Retinal OCT Fluid Detection, Segmentation and Generalisation over Variations of Data Sources",
+  "date": "2023-02",
+  "url": "https://arxiv.org/abs/2302.13195",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Nchongmaje Ndipenoch",
+   "Alina Miron",
+   "Zidong Wang",
+   "Yongmin Li"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Fusing optical coherence tomography and photodiodes for diagnosis of weld features during remote laser welding of copper-to-aluminum",
+  "date": "2023-01",
+  "url": "https://doi.org/10.2351/7.0000803",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Tine Brežan",
+   "Pasquale Franciosa",
+   "Matija Jezeršek",
+   "Dariusz Ceglarek"
+  ],
+  "abstract": "This study has been designed to investigate whether variations in the features of laser weldments can be isolated and diagnosed by fusing photodiodes and optical coherence tomography (OCT). Two manufacturing scenarios (variation in laser power and focal offset) have been considered during remote laser welding of 0.2 mm thick Cu foils on 2 mm thick Al 1050 plates with an adjustable ring mode laser integrated with a 1D oscillation head. The process was monitored by measuring weld penetration depth with OCT and by process emissions (plasma and back-reflection) via photodiodes. The acquisition frequency of all signals was 40 kHz. Strong correlations (r > 0.75) were shown between plasma, back-reflection, and OCT signals and measured depth and width of the weld. Weak correlations (r < 0.5) between voids, cracks, and sensor signals were observed. Although plasma is the predominant signal that carries most of the information about the process, and the OCT allows direct measurement of the penetration depth, their integration reached 87% classification accuracy of the tested welding scenarios. The main misclassification was observed between “good weld” and “over weld,” defined by the measured weld depth. Sensor fusion strategies with manufacturing implications are discussed throughout the paper.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "OMSN and FAROS: OCTA Microstructure Segmentation Network and Fully Annotated Retinal OCTA Segmentation Dataset",
+  "date": "2022-12",
+  "url": "https://arxiv.org/abs/2212.13059",
+  "category": "method",
+  "subcategory": "octa",
+  "authors": [
+   "Peng Xiao",
+   "Xiaodong Hu",
+   "Ke Ma",
+   "Gengyuan Wang",
+   "Ziqing Feng",
+   "Yuancong Huang",
+   "Jin Yuan"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Algorithms for Weld Depth Measurement in Laser Welding of Copper with Scanning Optical Coherence Tomography",
+  "date": "2022-12",
+  "url": "https://doi.org/10.3390/mi13122243",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Thomas Will",
+   "Eduardo Massieu Garcia",
+   "Claudio Hoelbling",
+   "Christian Goth",
+   "Michael Schmidt"
+  ],
+  "abstract": "In-process monitoring of weld penetration depth is possible with optical coherence tomography (OCT). The weld depth can be identified with OCT by statistical signal processing of the raw OCT signal and keyhole mapping. This approach is only applicable to stable welding processes and requires a time-consuming keyhole mapping to identify the optimal placement of a singular OCT measuring beam. In this work, we use an OCT measurement line for the identification of the weld depth. This approach shows the advantage that the calibration effort can be reduced as the measurement line requires only calibration in one dimension. As current literature focuses on weld depth measurement with a singular measurement point in the keyhole, no optimal algorithm exists for weld depth measurement with an OCT measurement line. We developed seven different weld depth processing pipelines and tested these algorithms under different weld conditions, such as stable deep penetration welding, unstable deep penetration welding, and heat conduction welding. We analyzed the accuracy of the weld depth processing algorithms by comparing the measured weld depth with metallographic weld depths. The intensity accumulation approach is identified as the most accurate algorithm for successful weld depth measurement with a scanning OCT measurement line.",
+  "venue": "Micromachines"
+ },
+ {
+  "title": "Structural constrained virtual histology staining for human coronary imaging using deep learning",
+  "date": "2022-11",
+  "url": "https://arxiv.org/abs/2211.06737",
+  "category": "application",
+  "subcategory": "cardio",
+  "authors": [
+   "Xueshen Li",
+   "Hongshan Liu",
+   "Xiaoyu Song",
+   "Brigitta C. Brott",
+   "Silvio H. Litovsky",
+   "Yu Gan"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "In-Process Analysis of Melt Pool Fluctuations with Scanning Optical Coherence Tomography for Laser Welding of Copper for Quality Monitoring",
+  "date": "2022-11",
+  "url": "https://doi.org/10.3390/mi13111937",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Thomas Will",
+   "Tobias Jeron",
+   "Claudio Hoelbling",
+   "Lars Müller",
+   "Michael Schmidt"
+  ],
+  "abstract": "Optical coherence tomography (OCT) is an inline process monitoring technology for laser welding with various applications in the pre-, in-, and post-process. In-process monitoring with OCT focuses on the measurement of weld depth by the placement of a singular measurement beam into the keyhole. A laterally scanned measurement beam gives the opportunity to measure the keyhole and melt pool width. The processing region can be identified by separating higher signal intensities on the workpiece surface from lower signal intensities from the keyhole and the melt pool. In this work, we apply a scanned measurement beam for the identification of keyhole fluctuations. Different laser processing parameters are varied for laser welding of copper to evoke welds in the heat conduction regime, stable deep penetration welding, and unstable deep penetration welding. As keyhole instabilities can be related to the generation of spatter and other defects, we identified a feature for the classification of different weld statuses. In consequence, feedback can be given about possible defects which are originated in keyhole fluctuations (e.g., spatter).",
+  "venue": "Micromachines"
+ },
+ {
+  "title": "Multi-scale reconstruction of undersampled spectral-spatial OCT data for coronary imaging using deep learning",
+  "date": "2022-04",
+  "url": "https://arxiv.org/abs/2204.11769",
+  "category": "method",
+  "subcategory": "ss-oct",
+  "authors": [
+   "Xueshen Li",
+   "Shengting Cao",
+   "Hongshan Liu",
+   "Xinwen Yao",
+   "Brigitta C. Brott",
+   "Silvio H. Litovsky",
+   "Xiaoyu Song",
+   "Yuye Ling"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Inflation of test accuracy due to data leakage in deep learning -based classification of OCT images",
+  "date": "2022-02",
+  "url": "https://arxiv.org/abs/2202.12267",
+  "category": "evaluation",
+  "subcategory": "dataset",
+  "authors": [
+   "Iulian Emil Tampu",
+   "Anders Eklund",
+   "Neda Haj-Hosseini"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "ADC-Net: An Open-Source Deep Learning Network for Automated Dispersion Compensation in Optical Coherence Tomography",
+  "date": "2022-01",
+  "url": "https://arxiv.org/abs/2201.12625",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Shaiban Ahmed",
+   "David Le",
+   "Taeyoon Son",
+   "Tobiloba Adejumo",
+   "Xincheng Yao",
+   "Department of Biomedical Engineering",
+   "University of Illinois at Chicago",
+   "Department of Ophthalmology"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Demystifying Deep Learning Models for Retinal OCT Disease Classification using Explainable AI",
+  "date": "2021-11",
+  "url": "https://arxiv.org/abs/2111.03890",
+  "category": "method",
+  "subcategory": "dl",
+  "authors": [
+   "Tasnim Sakib Apon",
+   "Mohammad Mahmudul Hasan",
+   "Abrar Islam",
+   "MD. Golam Rabiul Alam"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Automatic Segmentation of the Optic Nerve Head Region in Optical Coherence Tomography : A Methodological Review",
+  "date": "2021-09",
+  "url": "https://arxiv.org/abs/2109.02322",
+  "category": "survey",
+  "subcategory": "review",
+  "authors": [
+   "Rita Marques",
+   "Danilo Andrade De Jesus",
+   "João Barbosa Breda",
+   "Jan Van Eijgen",
+   "Ingeborg Stalmans",
+   "Theo van Walsum",
+   "Stefan Klein",
+   "Pedro G. Vaz"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Cervical Optical Coherence Tomography Image Classification Based on Contrastive Self-Supervised Texture Learning",
+  "date": "2021-08",
+  "url": "https://arxiv.org/abs/2108.05081",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Kaiyi Chen",
+   "Qingbin Wang",
+   "Yutao Ma"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Neural network-based image reconstruction in swept - source optical coherence tomography using undersampled spectral data",
+  "date": "2021-03",
+  "url": "https://arxiv.org/abs/2103.03877",
+  "category": "method",
+  "subcategory": "ss-oct",
+  "authors": [
+   "Yijie Zhang",
+   "Tairan Liu",
+   "Manmohan Singh",
+   "Yilin Luo",
+   "Yair Rivenson",
+   "Kirill V. Larin",
+   "Aydogan Ozcan"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "OCT Capillary Depth Measurement in Copper Micro Welding Using Green Lasers",
+  "date": "2021-03",
+  "url": "https://doi.org/10.3390/app11062655",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Tobias Beck",
+   "Christoph Bantel",
+   "Meiko Boley",
+   "Jean Pierre Bergmann"
+  ],
+  "abstract": "The transition of the powertrain from combustion to electric systems increases the demand for reliable copper connections. For such applications, laser welding has become a key technology. Due to the complexity of laser welding, especially at micro welding with small weld seam dimensions and short process times, reliable in-line process monitoring has proven to be difficult. By using a green laser with a wavelength of λ=515 nm, the welding process of copper benefits from an increased absorption, resulting in a shallow and stable deep penetration welding process. This opens up new possibilities for the process monitoring. In this contribution, the monitoring of the capillary depth in micro copper welding, with welding depth of up to 1 mm, was performed coaxially using an optical coherence tomography (OCT) system. By comparing the measured capillary depth and the actual welding depth, a good correlation between two measured values could be shown independently of the investigated process parameters and stability. Measuring the capillary depth allows a direct determination of the present aspect ratio in the welding process. For deep penetration welding, aspect ratios as low as 0.35 could be shown. By using an additional scanning system to superimpose the welding motion with a spacial oscillating of the OCT beam perpendicular to the welding motion, multiple information about the process could be determined. Using this method, several process information can be measured simultaneously and is shown for the weld seam width exemplarily.",
+  "venue": "Applied Sciences"
+ },
+ {
+  "title": "Applying optical coherence tomography for weld depth monitoring in remote laser welding of automotive battery tab connectors",
+  "date": "2020-12",
+  "url": "https://doi.org/10.2351/7.0000336",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Mikhail Sokolov",
+   "Pasquale Franciosa",
+   "Tianzhu Sun",
+   "Dariusz Ceglarek",
+   "Vincenzo Dimatteo",
+   "Alessandro Ascari",
+   "Alessandro Fortunato",
+   "Falk Nagel"
+  ],
+  "abstract": "This paper addresses in-process monitoring of weld penetration depth (WPD) during remote laser welding of battery tab connectors using optical coherence tomography (OCT). The research aims at studying the impact of welding process parameters on the accuracy of WPD measurements. In general, the highest measurement accuracy is achievable by positioning the OCT measuring beam toward the bottom of the keyhole. However, finding and maintaining the alignment between the OCT measuring beam and the bottom of the keyhole is a challenging task because of the dynamic changes in the size and shape of the keyhole itself. The paper addresses the above challenge by (1) developing welding process parameters for the Al-Cu thin foil lap joint (Al 1050 foil 450 μm and Ni-plated Cu foil 300 μm) using a novel adjustable ring mode (ARM) laser and (2) integrating OCT technology with two beams: one targeting the bottom of the keyhole and another as a reference to the part surface (TwinTec technology). The methodology is underpinned by the “Keyhole Mapping” approach, which helps one to identify the optimal placement of the OCT measuring beam with considerations to both measurement accuracy and stability of the keyhole. Findings indicated that welding with the ARM laser results in a more stable process, reduces fluctuations of the keyhole opening, and, therefore, helps one to improve the measurement accuracy by a factor of 50% (from the average error of 0.22 mm to 0.11 mm). Results further identified that the feasible operating window of the OCT measuring beam, corresponding to the highest measurement accuracy, is below 20 μm in length.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "ROSE: A Retinal OCT - Angiography Vessel Segmentation Dataset and New Model",
+  "date": "2020-07",
+  "url": "https://arxiv.org/abs/2007.05201",
+  "category": "method",
+  "subcategory": "octa",
+  "authors": [
+   "Yuhui Ma",
+   "Huaying Hao",
+   "Huazhu Fu",
+   "Jiong Zhang",
+   "Jianlong Yang",
+   "Jiang Liu",
+   "Yalin Zheng",
+   "Yitian Zhao"
+  ],
+  "abstract": "",
+  "venue": ""
+ },
+ {
+  "title": "Keyhole mapping to enable closed-loop weld penetration depth control for remote laser welding of aluminum components using optical coherence tomography",
+  "date": "2020-06",
+  "url": "https://doi.org/10.2351/7.0000086",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Mikhail Sokolov",
+   "Pasquale Franciosa",
+   "Rehab Al Botros",
+   "Dariusz Ceglarek"
+  ],
+  "abstract": "Remote laser welding (RLW) combines the positive features of tactile laser welding with additional benefits such as increased processing speed, reduced operational cost and service, and higher process flexibility. A leading challenge preventing the full uptake of RLW technology in industry is the lack of efficient closed loop in-process (CLIP) monitoring and weld quality control solutions. This underpins the need to fuse multiple sensor technologies and data analytics with predictive engineering simulations. Although the development and integration of a variety of sensors covers the radiation spectrum from ultraviolet to far-infrared, the flawless deployment of CLIP solutions is still challenged by the need for the following: signal denoising in the case of process instability; real-time data analytics; and adaptive control engineering architecture to cope with process variations induced by manufacturing tolerances. This paper focuses on the aspect of weld penetration depth control using optical coherence tomography (OCT) as a necessary step to enable adaptive penetration depth control during RLW of aluminum components in the fillet lap joint configuration with consideration to part-to-part gap variation. The approach entails decoupling the welding process parameters in two subsets: (1) in-plane control of the heat input on the upper part to facilitate the droplet formation; and (2) out-of-plane heat management to achieve the desired level of penetration control in the keyhole mode. This paper presents the results of finding the optimal placement of the OCT beam with variable part-to-part gap conditions. Results have shown that statistical signal processing of the raw OCT signal gives insight not only into the depth of the keyhole but can infer the shape of the keyhole itself. Current limitations and next phases of research and development are highlighted based on the experimental study.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Real-time prediction of quality characteristics in laser beam welding using optical coherence tomography and machine learning",
+  "date": "2020-05",
+  "url": "https://doi.org/10.2351/7.0000077",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Christian Stadter",
+   "Maximilian Schmoeller",
+   "Lara von Rhein",
+   "Michael F. Zaeh"
+  ],
+  "abstract": "Laser beam welding significantly outperforms conventional joining techniques in terms of flexibility and productivity. The process benefits, in particular, from the highly focused energy and thus from a well-defined heat input. The high intensities of brilliant laser radiation, however, induce very dynamic effects and complex processes within the interaction zone. The high process dynamics require a consistent and reliable quality assurance to ensure the required weld quality. A novel sensor concept for laser material processing based on optical coherence tomography (OCT) was used to measure the capillary depth of the keyhole during deep penetration welding. The OCT measurements were compared with analyses of the surface quality of the weld seams. A machine learning approach could be utilized to reveal correlations between the weld depth signal and the weld seam surface quality, underlining the high level of information contained in the OCT signal about characteristic process phenomena that affect the weld seam quality. Fundamental investigations on aluminum, copper, and galvanized steel were carried out to analyze the structure of the data recorded by the OCT sensor. Based on that, evaluation strategies focusing on quality characteristics were developed and validated to enable a valid interpretation of the OCT signal. The topography of the weld seams was used to classify the surface quality and correlated with the weld depth signal of the OCT system. For this purpose, a preprocessing of the OCT data and a detailed analysis of the topographic information were developed. The processed data were correlated using artificial neural networks. It was shown that by using adequate network structures and training methods, the inline process data of the capillary depth can be used to predict the surface quality with decent prediction accuracy.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Novel approach for weld depth determination using optical coherence tomography measurement in laser deep penetration welding of aluminum and steel",
+  "date": "2019-04",
+  "url": "https://doi.org/10.2351/1.5082263",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Christoph Mittelstädt",
+   "Thorsten Mattulat",
+   "Thomas Seefeld",
+   "Markus Kogel‐Hollacher"
+  ],
+  "abstract": "The optical coherence tomography (OCT) is a measuring technology which is well-established in medical engineering since the early 1990s. More recently, the technology found its way into laser materials processing where it is used for seam tracking and inspection and also for monitoring and control of deep-penetration laser welding. In this work, deep-penetration laser welding of aluminum and steel using an OCT-system for in-process monitoring of the weld depth was investigated. It is shown that statistical data processing is mandatory to extract the actual keyhole depth. Therefore, two different measures, percentile filtering and considering the frequency distribution of the OCT-data, were considered. Thereby, it is demonstrated that the frequency distribution of the OCT-data has a specific pattern with a local maximum which correlates with the keyhole depth. Moreover, this feature is more significant for welding aluminum and therefore enables one to detect the weld depth more independently and accurately compared to currently applied measures.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Process control and quality assurance in remote laser beam welding by optical coherence tomography",
+  "date": "2019-04",
+  "url": "https://doi.org/10.2351/1.5096103",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Christian Stadter",
+   "Maximilian Schmoeller",
+   "Martin Zeitler",
+   "Volkan Tueretkan",
+   "Ulrich Munzert",
+   "Michael F. Zaeh"
+  ],
+  "abstract": "Remote laser beam welding significantly outperforms conventional joining techniques in terms of flexibility and productivity. This process benefits in particular from a highly focused laser radiation and thus from a well-defined heat input. The small spot sizes of high brilliance laser beam sources, however, require a highly dynamic and precise positioning of the beam. Also, the laser intensities typically applied in this context result in high process dynamics and in demand for a method to ensure a sufficient weld quality. A novel sensor concept for remote laser processing based on optical coherence tomography (OCT) was used for both quality assurance and edge tracking. The OCT sensor was integrated into a 3D scanner head equipped with an additional internal scanner to deflect the measuring beam independently of the processing beam. With this system, the surface topography of the process zone as well as the surrounding area can be recorded. Fundamental investigations on aluminum, copper, and galvanized steel were carried out. Initially, the influence of the material, the angle of incidence, the welding position within the scanning field, and the temperature on the OCT measuring signal were evaluated. Based on this, measuring strategies for edge tracking were developed and validated. It was shown that orthogonal measuring lines in the advance of the process zone can reliably track the edge of a fillet weld. By recording the topography in the trailing area of the process zone, it was possible to assess the weld seam quality. Comparing the results to microscopic measurements, it was shown that the system is capable of clearly identifying characteristic features of the weld seam. Also, it was possible to observe an influence of the welding process on the surface properties in the heat-affected zone, based on the quality of the measuring signal.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Inline weld depth measurement for high brilliance laser beam sources using optical coherence tomography",
+  "date": "2019-04",
+  "url": "https://doi.org/10.2351/1.5096104",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Maximilian Schmoeller",
+   "Christian Stadter",
+   "Stefan Liebl",
+   "Michael F. Zaeh"
+  ],
+  "abstract": "As a result of the rapidly growing importance of applications in electro mobility that require a precisely defined laser weld depth, the demand for inline process monitoring and control is increasing. To overcome the challenges in process data acquisition, this paper proposes the application of a novel sensor concept for deep penetration laser beam welding with high brilliance laser sources. The experiments show that optical coherence tomography (OCT) can be used to measure the weld depth by comparing the distance to the material surface with the distance to the keyhole bottom measured by the sensor. Within the presented work, the measuring principle was used for the first time to observe a welding process with a highly focused laser beam source. First, a preliminary experimental study was carried out to evaluate the influence of the angle of incidence, the material, and the weld joint geometry on the quality of the sensor signal. When using a multimode fiber laser with a focus diameter of 320 μm, the measurements showed a distinct behavior for aluminum and copper. The findings about the measurement signal properties were then applied to laser beam welding with a single-mode fiber laser with a spot diameter of only 55 μm. The spot diameter of the OCT measuring beam was about 50 μm and thus only slightly smaller than that of the single-mode processing beam. A wide variety of tests were carried out to determine the limits of the measurement procedure. The results show that the application of OCT allows inline monitoring of the weld depth using both a multimode and a highly focused single-mode laser beam. In addition, various influences on the signal were identified, e.g., the material-specific melt pool dynamics as well as several characteristic reflection and absorption properties.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Statistical evaluation method to determine the laser welding depth by optical coherence tomography",
+  "date": "2019-03",
+  "url": "https://doi.org/10.1016/j.optlaseng.2019.03.014",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Meiko Boley",
+   "Florian Fetzer",
+   "Rudolf Weber",
+   "Thomas Graf"
+  ],
+  "abstract": "Abstract A statistical filtering method to determine the depth of laser-welded seams from signals recorded by means of optical coherence tomography (OCT) is proposed and discussed. The measured data points are initially classified into noise and significant data by means of a noise probability, which was defined based on the normalized Poisson distribution. A percentile filter is then applied to the significant data to obtain the depth of the weld seam. It is shown that the depth determined by this approach corresponds to the real seam depth, as obtained from longitudinal sections, to within an average error of less than 5%. The method can be applied to different laser welding situations without having to adjust the filter parameters.",
+  "venue": "Optics and Lasers in Engineering"
+ },
+ {
+  "title": "Clinically applicable deep learning for diagnosis and referral in retinal disease",
+  "date": "2018-08",
+  "url": "https://doi.org/10.1038/s41591-018-0107-6",
+  "category": "application",
+  "subcategory": "ophthal",
+  "authors": [
+   "Jeffrey De Fauw",
+   "Joseph R. Ledsam",
+   "Bernardino Romera‐Paredes",
+   "Stanislav Nikolov",
+   "Nenad Tomašev",
+   "Sam Blackwell",
+   "Harry Askham",
+   "Xavier Glorot"
+  ],
+  "abstract": "",
+  "venue": "Nature Medicine"
+ },
+ {
+  "title": "Pivotal trial of an autonomous AI-based diagnostic system for detection of diabetic retinopathy in primary care offices",
+  "date": "2018-08",
+  "url": "https://doi.org/10.1038/s41746-018-0040-6",
+  "category": "application",
+  "subcategory": "ophthal",
+  "authors": [
+   "Michael D. Abràmoff",
+   "Philip T. Lavin",
+   "Michele Birch",
+   "Nilay Shah",
+   "James C. Folk"
+  ],
+  "abstract": "Artificial Intelligence (AI) has long promised to increase healthcare affordability, quality and accessibility but FDA, until recently, had never authorized an autonomous AI diagnostic system. This pivotal trial of an AI system to detect diabetic retinopathy (DR) in people with diabetes enrolled 900 subjects, with no history of DR at primary care clinics, by comparing to Wisconsin Fundus Photograph Reading Center (FPRC) widefield stereoscopic photography and macular Optical Coherence Tomography (OCT), by FPRC certified photographers, and FPRC grading of Early Treatment Diabetic Retinopathy Study Severity Scale (ETDRS) and Diabetic Macular Edema (DME). More than mild DR (mtmDR) was defined as ETDRS level 35 or higher, and/or DME, in at least one eye. AI system operators underwent a standardized training protocol before study start. Median age was 59 years (range, 22-84 years); among participants, 47.5% of participants were male; 16.1% were Hispanic, 83.3% not Hispanic; 28.6% African American and 63.4% were not; 198 (23.8%) had mtmDR. The AI system exceeded all pre-specified superiority endpoints at sensitivity of 87.2% (95% CI, 81.8-91.2%) (>85%), specificity of 90.7% (95% CI, 88.3-",
+  "venue": "npj Digital Medicine"
+ },
+ {
+  "title": "Identifying Medical Diagnoses and Treatable Diseases by Image-Based Deep Learning",
+  "date": "2018-02",
+  "url": "https://doi.org/10.1016/j.cell.2018.02.010",
+  "category": "application",
+  "subcategory": "ophthal",
+  "authors": [
+   "Daniel Kermany",
+   "Michael H. Goldbaum",
+   "Wenjia Cai",
+   "Carolina C. S. Valentim",
+   "Huiying Liang",
+   "Sally L. Baxter",
+   "Alex McKeown",
+   "Ge Yang"
+  ],
+  "abstract": "",
+  "venue": "Cell"
+ },
+ {
+  "title": "Non-Destructive Identification of Weld-Boundary and Porosity Formation During Laser Transmission Welding by Using Optical Coherence Tomography",
+  "date": "2018-01",
+  "url": "https://doi.org/10.1109/access.2018.2882527",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Kanghae Kim",
+   "Pilun Kim",
+   "Jaeyul Lee",
+   "Suwon Kim",
+   "Sungjo Park",
+   "Soo Ho Choi",
+   "JunHo Hwang",
+   "Jong‐Hoon Lee",
+   "Ho Lee",
+   "﻿Ruchire Eranga ﻿Wijesinghe",
+   "Mansik Jeon",
+   "Jeehyun Kim"
+  ],
+  "abstract": "Laser transmission welding offers significant benefits over conventional welding techniques enabling single-stage rapid plastic joining. The quality of laser transmission welded products is commonly assessed by measuring the weld penetration depth, hardened weld boundary, and inspecting the formation of porosity. However, the existing methods of verification are inevitably accompanied by destruction of the specimen. Thus, non-destructive quality assessment methods for laser transmission welding have gained attention recently. Here, we demonstrated an extended industrial application of 860 nm wavelength-based spectral domain optical coherence tomography for the non-destructive inspection of the aforementioned quality parameters of laser transmission welded industrial plastic materials, i.e., polycarbonate and acrylonitrile butadiene styrene copolymer. The acquired cross-sectional resolution and volumetric and intensity profiles sufficiently contributed to the quality assessment procedure, revealing the weld boundary and porosity formation, and thus confirming the potential applicability of optical coherence tomography for the quality inspection of laser transmission welded products.",
+  "venue": "IEEE Access"
+ },
+ {
+  "title": "Optical coherence tomography angiography",
+  "date": "2017-12",
+  "url": "https://doi.org/10.1016/j.preteyeres.2017.11.003",
+  "category": "survey",
+  "subcategory": "review",
+  "authors": [
+   "Richard F. Spaide",
+   "James G. Fujimoto",
+   "Nadia K. Waheed",
+   "Srinivas R. Sadda",
+   "Giovanni Staurenghi"
+  ],
+  "abstract": "Optical coherence tomography (OCT) was one of the biggest advances in ophthalmic imaging. Building on that platform, OCT angiography (OCTA) provides depth resolved images of blood flow in the retina and choroid with levels of detail far exceeding that obtained with older forms of imaging. This new modality is challenging because of the need for new equipment and processing techniques, current limitations of imaging capability, and rapid advancements in both imaging and in our understanding of the imaging and applicable pathophysiology of the retina and choroid. These factors lead to a steep learning curve, even for those with a working understanding dye-based ocular angiography. All for a method of imaging that is a little more than 10 years old. This review begins with a historical account of the development of OCTA, and the methods used in OCTA, including signal processing, image generation, and display techniques. This forms the basis to understand what OCTA images show as well as how image artifacts arise. The anatomy and imaging of specific vascular layers of the eye are reviewed. The integration of OCTA in multimodal imaging in the evaluation of retinal vascular occlusive dis",
+  "venue": "Progress in Retinal and Eye Research"
+ },
+ {
+  "title": "Automatic laser welding and milling with in situ inline coherent imaging",
+  "date": "2014-10",
+  "url": "https://doi.org/10.1364/ol.39.006217",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Paul J. L. Webster",
+   "Logan G. Wright",
+   "Y. Ji",
+   "Christopher M. Galbraith",
+   "A. W. Kinross",
+   "C. Van Vlack",
+   "James M. Fräser"
+  ],
+  "abstract": "Although new affordable high-power laser technologies enable many processing applications in science and industry, depth control remains a serious technical challenge. In this Letter we show that inline coherent imaging (ICI), with line rates up to 312 kHz and microsecond-duration capture times, is capable of directly measuring laser penetration depth, in a process as violent as kW-class keyhole welding. We exploit ICI's high speed, high dynamic range, and robustness to interference from other optical sources to achieve automatic, adaptive control of laser welding, as well as ablation, achieving 3D micron-scale sculpting in vastly different heterogeneous biological materials.",
+  "venue": "Optics Letters"
+ },
+ {
+  "title": "3D Polymer Weld Seam Characterization Based on Optical Coherence Tomography for Laser Transmission Welding Applications",
+  "date": "2014-01",
+  "url": "https://doi.org/10.1016/j.phpro.2014.08.055",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Robert Schmitt",
+   "Guilherme Mallmann",
+   "M. Devrient",
+   "Michael Schmidt"
+  ],
+  "abstract": "Laser transmission welding is an established single-stage plastic joining process, which enables hermetically sealed joints under the workpiece surface. The process requires joining partners with proper degrees of transmission and absorption to the processing wavelength. For reaching a stable process an in-process quality assurance is very valuable. Current monitoring systems have a limited usage, as no quantitative information of the weld itself is obtained without its destruction. In medical and pharmaceutical applications a weld with leakage is e.g. unacceptable. The main objective of this paper is the presentation of the optical coherence tomography as a tool for the quality assurance in laser transmission welding. This approach enables the measurement of any residual gap, weld geometry, internal pores and leaks. The presented results show that this technique allows even the characterization of welds using joining partners with thicknesses of 2 mm or with glass fiber reinforcement levels of 30% per weight.",
+  "venue": "Physics Procedia"
+ },
+ {
+  "title": "Sensitivity advantage of swept source and Fourier domain optical coherence tomography",
+  "date": "2003-09",
+  "url": "https://doi.org/10.1364/OE.11.002183",
+  "category": "method",
+  "subcategory": "sd-oct",
+  "authors": [
+   "Michael A. Choma",
+   "Marinko V. Šarunic",
+   "Changhuei Yang",
+   "Joseph A. Izatt"
+  ],
+  "abstract": "We present theoretical and experimental results which demonstrate the superior sensitivity of swept source (SS) and Fourier domain (FD) optical coherence tomography (OCT) techniques over the conventional time domain (TD) approach. We show that SS- and FD-OCT have equivalent expressions for system signal-to-noise ratio which result in a typical sensitivity advantage of 20-30dB over TD-OCT. Experimental verification is provided using two novel spectral discrimination (SD) OCT systems: a differential fiber-based 800nm FD-OCT system which employs deep-well photodiode arrays, and a differential 1300nm SS-OCT system based on a swept laser with an 87nm tuning range.",
+  "venue": "Optics Express"
+ },
+ {
+  "title": "Optical coherence tomography - principles and applications",
+  "date": "2003-01",
+  "url": "https://doi.org/10.1088/0034-4885/66/2/204",
+  "category": "survey",
+  "subcategory": "review",
+  "authors": [
+   "Adolf F. Fercher",
+   "Wolfgang Drexler",
+   "Christoph K. Hitzenberger",
+   "Theo Lasser"
+  ],
+  "abstract": "There have been three basic approaches to optical tomography since the early 1980s: diffraction tomography, diffuse optical tomography and optical coherence tomography (OCT). Optical techniques are of particular importance in the medical field, because these techniques promise to be safe and cheap and, in addition, offer a therapeutic potential. Advances in OCT technology have made it possible to apply OCT in a wide variety of applications but medical applications are still dominating. Specific advantages of OCT are its high depth and transversal resolution, the fact, that its depth resolution is decoupled from transverse resolution, high probing depth in scattering media, contact-free and non-invasive operation, and the possibility to create various function dependent image contrasting methods. This report presents the principles of OCT and the state of important OCT applications. OCT synthesises cross-sectional images from a series of laterally adjacent depth-scans. At present OCT is used in three different fields of optical imaging, in macroscopic imaging of structures which can be seen by the naked eye or using weak magnifications, in microscopic imaging using magnifications up",
+  "venue": "Reports on Progress in Physics"
+ },
+ {
+  "title": "Optical Coherence Tomography",
+  "date": "1991-11",
+  "url": "https://doi.org/10.1126/science.1957169",
+  "category": "method",
+  "subcategory": "fundamentals",
+  "authors": [
+   "David Huang",
+   "Eric A. Swanson",
+   "Charles P. Lin",
+   "Joel S. Schuman",
+   "William G. Stinson",
+   "Warren Chang",
+   "Michael R. Hee",
+   "Thomas Flotte"
+  ],
+  "abstract": "A technique called optical coherence tomography (OCT) has been developed for noninvasive cross-sectional imaging in biological systems. OCT uses low-coherence interferometry to produce a two-dimensional image of optical scattering from internal tissue microstructures in a way that is analogous to ultrasonic pulse-echo imaging. OCT has longitudinal and lateral spatial resolutions of a few micrometers and can detect reflected signals as small as approximately 10(-10) of the incident optical power. Tomographic imaging is demonstrated in vitro in the peripapillary area of the retina and in the coronary artery, two clinically relevant examples that are representative of transparent and turbid media, respectively.",
+  "venue": "Science"
+ }
+]
