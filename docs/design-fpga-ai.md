@@ -2062,6 +2062,14 @@ Two things are easy to get wrong here and are therefore written down:
   dropped frames at 312 kHz; this one does not, and the difference is the
   model, not the hardware.
 
+* **The 0.5 µs API figure is a guess, and it is now a flag.** A real realtime
+  hop is 10–100 µs, not sub-microsecond; with 50 µs the pipeline misses the
+  4 µs frame period and drops frames. The CLI can state that explicitly:
+  `cargo run -q -p pipeline --bin pipeline -- --api-latency-us 50 --report`.
+  The 250 kHz conclusion rests on the assumption that the API streams **one
+  depth value per frame**, not a whole profile; that is the design decision the
+  model exposes rather than hides.
+
 Rates are in **Hz**, frame periods in **µs**, depth in **bins**, and the action
 in **W and mm/s** — `chain::UNITS`, unchanged. No micrometre, millisecond or
 weld-recipe conversion is faked anywhere in the crate.

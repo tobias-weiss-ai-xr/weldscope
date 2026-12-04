@@ -40,17 +40,27 @@ const DEMO_API_LATENCY_US: f64 = 0.5;
 /// Frames the demo's realtime queue can hold behind the one being served.
 const DEMO_QUEUE_CAP: usize = 4;
 
+fn flag_value(args: &[String], name: &str) -> Option<String> {
+    let at = args.iter().position(|a| a == name)?;
+    args.get(at + 1).cloned()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let config = fpgasim::SimConfig::default();
     let target = DEFAULT_TARGET_BIN;
     let frames = fpgasim::control::ramp_frames(&config, target, DEMO_FRAMES);
+    // 0.5 µs is the demo's stated assumption, not a measured hop. A real
+    // realtime hop is 10-100 µs, which the CLI can now model explicitly.
+    let api_latency_us = flag_value(&args, "--api-latency-us")
+        .map(|v| v.parse::<f64>().expect("--api-latency-us must be a number"))
+        .unwrap_or(DEMO_API_LATENCY_US);
     let report = pipeline::run_pipeline(
         &config,
         &frames,
         target,
         DEMO_SENSOR_RATE_HZ,
-        DEMO_API_LATENCY_US,
+        api_latency_us,
         DEMO_QUEUE_CAP,
     );
 

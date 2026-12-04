@@ -714,6 +714,24 @@ mod tests {
         assert!(err.is_err(), "a negative API cost must panic");
     }
 
+    /// The API cost is the caller's assumption, and a realistic hop breaks the
+    /// 250 kHz frame period: 10-100 us is a real realtime hop, not 0.5 us.
+    #[test]
+    fn a_realistic_api_hop_fails_the_250_khz_period() {
+        let config = SimConfig::default();
+        let frames = ramp_frames(&config, DEFAULT_TARGET_BIN, 80);
+        let fast = run_pipeline(&config, &frames, DEFAULT_TARGET_BIN, 250_000.0, 0.5, 4);
+        assert!(fast.meets_rate);
+        let slow = run_pipeline(&config, &frames, DEFAULT_TARGET_BIN, 250_000.0, 50.0, 4);
+        assert!(
+            !slow.meets_rate,
+            "a 50 us API hop must fail the 4 us frame period"
+        );
+        assert!(slow.service_time_us > slow.frame_period_us);
+        assert_eq!(slow.api_latency_us, 50.0);
+        assert!(slow.end_to_end_us() > fast.end_to_end_us());
+    }
+
     /// 330 MHz / 330 kHz variant: the same task graph at a higher clock. The
     /// mesh demand needs only 713 / 3.03 us = 235 MHz for 330 kHz, so this is
     /// clock margin, not necessity.
