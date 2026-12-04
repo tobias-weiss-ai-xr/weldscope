@@ -58,6 +58,10 @@ crates/report    # per-seam quality record: depth stats, defects, verdict, hash 
 crates/weldscope # orchestrator (offline / run / kill) + latency stats
 crates/webcore   # wasm-bindgen shim (in-browser FFT, presets, detect, report)
 config/presets/  # sensor presets + scenarios: recipes with a `physics` block
+config/sources.json # provenance ledger: every model constant, sourced or a labelled assumption
+docs/oct-research/ # embedded oct-research corpus snapshot (MIT, read-only): 60 papers + 59 concepts
+docs/kg/concepts.md # generated: concept -> papers -> WeldScope component + what the corpus lacks
+scripts/kg/      # snapshot.py (embed the corpus) + extract.py (write docs/kg/concepts.md)
 scripts/gates/   # acceptance gates (python scripts/gates/<name>.py)
 harness/         # pytest: golden, latency, soak, regression
 web/             # GitHub Pages: Three.js demo + docs pages
@@ -119,8 +123,19 @@ figures only, vendor-neutral — see [docs/literature.md](docs/literature.md)):
 The data is synthetic by design (see the note at the top): public in-process
 weld-OCT data does not exist
 (verified across arXiv/OpenAlex/Zenodo/GitHub, 2026-09 — see
-[`docs/literature.md`](docs/literature.md) for the 15 empirical papers and
+[`docs/literature.md`](docs/literature.md) for the empirical papers and
 what their systems used); the simulator is
 physically consistent (spectrum = IFFT of designed reflectivity) so the FFT
 chain is exercised with realistic signals. A real sensor plugs in behind the
 `acq` frame producer without touching the core.
+
+## Provenance of the numbers
+
+| Where | What it holds |
+|---|---|
+| [`docs/oct-research/`](docs/oct-research/) + [`config/sources.json`](config/sources.json) | the embedded `oct-research` corpus snapshot (MIT, read-only, refreshed by `python scripts/kg/snapshot.py`) and the ledger that grounds every constant the end-to-end model uses: each entry is `sourced` to a paper inside that snapshot, `derived` with its arithmetic, or an `assumption` that says why the sources are silent. Model-level only — not a weld recipe, not silicon, not real sensor data. |
+
+The concept side of the same snapshot — concept → papers → WeldScope
+component, plus the list of what the corpus does *not* contain — is generated
+into [`docs/kg/concepts.md`](docs/kg/concepts.md); the gate behind both is
+`python scripts/gates/gate_t20_kg.py`.

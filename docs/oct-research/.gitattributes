@@ -1,0 +1,8 @@
+# Byte-exact snapshot of the sibling oct-research repository (see SNAPSHOT.md).
+#
+# `*  -text` switches off Git's line-ending conversion for this directory: the
+# three generated JSON outputs (papers.json, concepts.json, concept_graph.json)
+# carry CRLF upstream, and `python scripts/kg/snapshot.py --check` compares the
+# committed bytes with the upstream bytes. Without this, a checkout with a
+# different core.autocrlf would rewrite the files and report a false "stale".
+* -text

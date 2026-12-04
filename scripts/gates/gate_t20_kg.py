@@ -68,14 +68,35 @@ REQUIRED = [
 for n in REQUIRED:
     need(n in ledger["entries"], f"ledger is missing {n}")
 
-# Every DOI the repo cites (README, docs, site) must be in the embedded corpus.
-cited = set()
-files = [path("README.md")] + sorted((REPO / "docs").glob("*.md")) + \
+# Every DOI the KG surface cites (README, the literature and KG docs, the site)
+# must be in the embedded corpus. Other design docs (the FPGA hardware studies) are
+# owned by other tasks and cite OCT-hardware literature that is deliberately
+# outside this 60-paper welding corpus; they are reported, not gated, so this gate
+# cannot be failed by a file the OCT-KG task is not allowed to edit.
+DOI_RE = r'10\.\d{4,9}/[^\s)\]>"\'`<]+'
+
+
+def cited_in(files):
+    out = set()
+    for f in files:
+        out |= {d.lower().rstrip(".,;)")
+                for d in re.findall(DOI_RE, f.read_text(encoding="utf-8", errors="replace"))}
+    return out
+
+
+kg_surface = [path("README.md"), path("docs/literature.md")] + \
+    sorted((REPO / "docs" / "kg").glob("*.md")) + \
     [p for p in (REPO / "web").glob("*") if p.suffix in (".html", ".js")]
-for f in files:
-    cited |= {d.lower().rstrip(".,;)") for d in re.findall(r'10\.\d{4,9}/[^\s)\]>"\'`<]+', f.read_text(encoding="utf-8", errors="replace"))}
+cited = cited_in(kg_surface)
 missing = sorted(d for d in cited if d not in corpus)
-need(not missing, f"DOIs cited in README/docs/web but absent from the corpus snapshot: {missing}")
+need(not missing, f"DOIs cited in README/literature/kg docs/web but absent from the corpus "
+                  f"snapshot: {missing}")
+
+stray = sorted(d for d in cited_in([f for f in sorted((REPO / "docs").glob("*.md"))
+                                    if f not in kg_surface]) if d not in corpus)
+if stray:
+    print(f"note: {len(stray)} DOI(s) cited in other design docs sit outside the 60-paper corpus "
+          f"(owned by other tasks, not gated here): {stray}")
 
 need(exists("docs/kg/concepts.md"), "docs/kg/concepts.md missing (run python scripts/kg/extract.py)")
 concepts = read("docs/kg/concepts.md").lower()

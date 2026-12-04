@@ -1,0 +1,343 @@
+{
+  "_meta": {
+    "disclaimer": "Model-level only. Not a weld recipe, not silicon, not real sensor data. Every number is sourced or a labelled assumption in config/sources.json; nothing implies a predicted weld penetration.",
+    "purpose": "Provenance ledger of every constant the end-to-end model (crates/sim, crates/pipeline, the e2e binary) uses. The model reads its plant constants from here and fails closed when an entry is missing.",
+    "corpus": "docs/oct-research/ - byte-exact snapshot of the sibling oct-research repository (MIT License), see docs/oct-research/SNAPSHOT.md for the upstream commit.",
+    "kinds": {
+      "sourced": "The value is a number printed by a paper that is inside the embedded corpus snapshot; `doi` + `evidence` quote it.",
+      "derived": "The value is computed here from other entries or from an explicit formula; `derivation` shows the arithmetic.",
+      "assumption": "The value cannot be verified against the embedded corpus: the paper is outside the 60-paper snapshot, or the sources are silent. `assumption` says which of the two, and names the paper when there is one.",
+      "": "An empty `doi` means: no paper at all, pure model choice."
+    },
+    "rule": "A `sourced` entry must cite a DOI that resolves inside docs/oct-research/papers.json - the OCT-KG gate enforces it. Papers that are real but outside that snapshot (Kroos 1993, Semak 1994, Schmoeller 2022, Kaufmann 2023, Dib 2026, Harati & Kah 2022, Kumar 2024, Zwicker 2020, Grajczak 2024) are therefore carried as `assumption` (or `derived` where arithmetic is shown) with their DOI in this file, so the ledger never claims a corpus verification it does not have.",
+    "not_in_here": "No weld recipe, no parameter set that prescribes a weld, no predicted penetration depth. See docs/kg/concepts.md for what the corpus does not contain."
+  },
+  "entries": {
+    "keyhole.collapse_time_s": {
+      "value": 5.5e-05,
+      "unit": "s",
+      "kind": "derived",
+      "doi": "10.1088/0022-3727/26/3/022",
+      "evidence": "Kroos, Schuoecker & Fischer, 'Dynamic behaviour of the keyhole in laser welding', J. Phys. D: Appl. Phys. 26 (1993) 022: the keyhole closes on the capillary time scale tau = sqrt(r0^3 * rho / gamma). DOI outside the embedded corpus snapshot, so the entry is derived, not sourced.",
+      "derivation": "tau = sqrt(r0^3 * rho / gamma) with r0 = 100 um = 1e-4 m, rho = 2700 kg/m^3 (aluminium), gamma = 0.9 N/m: r0^3 = 1e-12 m^3; 1e-12 * 2700 / 0.9 = 3.0e-9 s^2; sqrt(3.0e-9 s^2) = 5.48e-5 s -> 5.5e-5 s. With gamma = 0.8 N/m the same formula gives 5.8e-5 s, i.e. the figure is good to ~5 %. r0 = 100 um is itself a model choice: no paper in the corpus states the keyhole radius."
+    },
+    "keyhole.growth_speed_min_m_s": {
+      "value": 1.5,
+      "unit": "m/s",
+      "kind": "assumption",
+      "doi": "10.2351/1.5058872",
+      "assumption": "Lower edge of the 1.5-15 m/s keyhole-growth band. Semak, 'Dynamics of penetration depth during laser welding' (ICALEO 1994) gives the scaling v* ~ P^(1/4) but no absolute band that is corroborated inside the embedded corpus, so the band is not independently verified and is carried as a labelled assumption."
+    },
+    "keyhole.growth_speed_max_m_s": {
+      "value": 15.0,
+      "unit": "m/s",
+      "kind": "assumption",
+      "doi": "10.2351/1.5058872",
+      "assumption": "Upper edge of the 1.5-15 m/s keyhole-growth band (see keyhole.growth_speed_min_m_s): same Semak 1994 reference, same missing corroboration inside the embedded corpus, therefore a labelled assumption."
+    },
+    "laser.step_response_s": {
+      "value": 0.024,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "10.3390/pr10071422",
+      "assumption": "24 ms laser power step response, as reported by Schmoeller et al., 'Inline Weld Depth Evaluation and Control Based on OCT Keyhole Depth Measurement and Fuzzy Control', Processes 10 (2022) 1422. The DOI is outside the embedded corpus snapshot, so the figure cannot be verified against it here and is carried as a labelled assumption."
+    },
+    "laser.power_offset_w": {
+      "value": -30.0,
+      "unit": "W",
+      "kind": "assumption",
+      "doi": "10.3390/pr10071422",
+      "assumption": "-30 W power offset applied by the fuzzy/FFNN depth controller of Schmoeller et al. 2022 (Processes 10, 1422). DOI outside the embedded corpus snapshot -> labelled assumption, not a corpus-verified number."
+    },
+    "laser.power_step_limit_w": {
+      "value": 150.0,
+      "unit": "W",
+      "kind": "derived",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al., 'Applying optical coherence tomography for weld depth monitoring in remote laser welding of automotive battery tab connectors', J. Laser Appl. 32 (2020) 1 - in the embedded corpus.",
+      "derivation": "800 W - 650 W = 150 W. Sokolov 2020 wields two core-only powers on the Al-Cu lap joint: 650 W is the minimum that penetrates and 800 W gives 0.68 +- 0.03 mm. Their difference is the largest single power change the published window supports, so the model never steps further than that."
+    },
+    "control.oct_cadence_s": {
+      "value": 0.006,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "10.3390/pr10071422",
+      "assumption": "6 ms OCT measuring cadence of the inline depth control loop (Schmoeller et al. 2022, Processes 10, 1422). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "control.open_loop_warmup_s": {
+      "value": 0.24,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Model choice: 10 x laser.step_response_s = 10 x 24 ms = 240 ms. No paper in the corpus prescribes an open-loop warm-up; the factor 10 only makes the open-loop baseline average over several laser response times. Source is silent -> assumption."
+    },
+    "control.mean_deviation_en_aw_6082_pct": {
+      "value": 6.1,
+      "unit": "%",
+      "kind": "assumption",
+      "doi": "10.3390/pr10071422",
+      "assumption": "Upper edge of the 1.7-6.1 % mean weld-depth deviation reported for fuzzy/FFNN control on EN AW-6082 (Schmoeller et al. 2022, Processes 10, 1422; the alloy is the one characterised by Kaufmann et al. 2023, doi:10.3390/ma16031069). Both DOIs are outside the embedded corpus snapshot, so the band is carried as a labelled assumption and the model takes the pessimistic edge."
+    },
+    "ici.loop_response_s": {
+      "value": 1.8e-05,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "arXiv:1404.4419",
+      "assumption": "18 us ICI closed-loop response. Wright et al., 'Fully-automatic laser welding and micro-sculpting with universal inline coherent imaging' (arXiv:1404.4419) report ICI closed-loop operation with capture times of microseconds; the 18 us figure is the model's assumption, not a number stated by the paper. Not a DOI and not in the corpus snapshot."
+    },
+    "ici.line_rate_hz": {
+      "value": 312000.0,
+      "unit": "Hz",
+      "kind": "sourced",
+      "doi": "10.1364/ol.39.006217",
+      "evidence": "Webster, Wright & Fraser, 'Automatic laser welding and milling with in situ inline coherent imaging', Optics Letters 39 (2014) 6217: ICI 'with line rates up to 312 kHz and microsecond-duration capture times' for kW-class keyhole welding - in the embedded corpus."
+    },
+    "powermod.frequency_band_hz": {
+      "value": 200.0,
+      "unit": "Hz",
+      "kind": "assumption",
+      "doi": "10.1002/adem.202401386",
+      "assumption": "Upper edge of the 50-200 Hz temporal power-modulation band that increases weld depth through keyhole inertia (Grajczak et al. 2024, Advanced Engineering Materials). DOI outside the embedded corpus snapshot -> labelled assumption; the band edges are the separate entries powermod.frequency_min_hz / powermod.frequency_max_hz."
+    },
+    "powermod.frequency_min_hz": {
+      "value": 50.0,
+      "unit": "Hz",
+      "kind": "assumption",
+      "doi": "10.1002/adem.202401386",
+      "assumption": "Lower edge of the 50-200 Hz power-modulation band (Grajczak et al. 2024). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "powermod.frequency_max_hz": {
+      "value": 200.0,
+      "unit": "Hz",
+      "kind": "assumption",
+      "doi": "10.1002/adem.202401386",
+      "assumption": "Upper edge of the 50-200 Hz power-modulation band (Grajczak et al. 2024). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "joint.alcu.top_um": {
+      "value": 450.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 'Al 1050 foil 450 um and Ni-plated Cu foil 300 um' lap joint, welded with an adjustable ring mode laser."
+    },
+    "joint.alcu.bottom_um": {
+      "value": 300.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the lower partner of the lap joint is a Ni-plated Cu foil of 300 um."
+    },
+    "joint.alcu.speed_mm_s": {
+      "value": 175.0,
+      "unit": "mm/s",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the Al-Cu battery-tab lap joint is remote-laser-welded at 175 mm/s."
+    },
+    "joint.alcu.core_min_w": {
+      "value": 650.0,
+      "unit": "W",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 650 W core power is the minimum that penetrates the Al 450 um / Ni-plated Cu 300 um lap joint."
+    },
+    "joint.alcu.ring_w": {
+      "value": 900.0,
+      "unit": "W",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the ARM point 650 W core + 900 W ring."
+    },
+    "joint.alcu.pwc_core_only_mm": {
+      "value": 0.68,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 800 W core only -> weld penetration depth 0.68 +- 0.03 mm."
+    },
+    "joint.alcu.pwc_core_ring_mm": {
+      "value": 0.78,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 650 W core + 900 W ring -> weld penetration depth 0.78 +- 0.02 mm."
+    },
+    "joint.alcu.wpd_error_core_mm": {
+      "value": 0.22,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): average weld-penetration-depth measurement error 0.22 mm with a single OCT beam on the keyhole bottom."
+    },
+    "joint.alcu.wpd_error_ring_mm": {
+      "value": 0.11,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): with the ARM laser and 'keyhole mapping' the average error drops from 0.22 mm to 0.11 mm (a factor of 2)."
+    },
+    "joint.alcu.distinct_error_mm": {
+      "value": 0.15,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the OCT signal counts as 'distinct' when its error stays below 0.15 mm at a modality index above 0.3."
+    },
+    "joint.alcu.modality_index_min": {
+      "value": 0.3,
+      "unit": "1",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): modality index > 0.3 marks a 'distinct' OCT signal (with error < 0.15 mm)."
+    },
+    "joint.alcu.oct_window_um": {
+      "value": 20.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 'the feasible operating window of the OCT measuring beam, corresponding to the highest measurement accuracy, is below 20 um in length'."
+    },
+    "joint.alcu.oct_window_across_um": {
+      "value": 10.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the same OCT beam window is below 10 um across the welding direction."
+    },
+    "joint.alcu.twintec_path_um": {
+      "value": 150.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000336",
+      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the TwinTec head adds a surface-reference sub-beam next to the keyhole sub-beam, roughly 150 um of extra optical path."
+    },
+    "joint.cual.top_um": {
+      "value": 200.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000803",
+      "evidence": "Brežan, Franciosa, Jezeršek et al., J. Laser Appl. 35 (2023) 1 (embedded corpus): remote laser welding of '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head."
+    },
+    "joint.cual.bottom_um": {
+      "value": 2000.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000803",
+      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 2 mm thick Al 1050 plate under the 0.2 mm Cu foil."
+    },
+    "joint.busbar.top_um": {
+      "value": 900.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.1016/j.jmrt.2024.10.012",
+      "assumption": "0.9 mm busbar (Kumar et al. 2024, 'In-depth evaluation of laser welding of thick busbar to 21700 Li-ion cell terminal', J. Mater. Res. Technol.). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "joint.busbar.terminal_um": {
+      "value": 300.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.1016/j.jmrt.2024.10.012",
+      "assumption": "0.3 mm terminal of the 21700 cell under the 0.9 mm busbar (Kumar et al. 2024). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "joint.busbar.bottom_penetration_pct": {
+      "value": 63.0,
+      "unit": "%",
+      "kind": "assumption",
+      "doi": "10.1016/j.jmrt.2024.10.012",
+      "assumption": "About 63 % of the bottom sheet is penetrated in the busbar-to-terminal joint; full penetration leads to electrolyte leakage and thermal runaway (Kumar et al. 2024). DOI outside the embedded corpus snapshot -> labelled assumption. The joint architecture itself follows Zwicker et al. 2020, 'Automotive battery pack manufacturing - a review of battery to tab joining' (doi:10.1016/j.jajp.2020.100017), also outside the snapshot."
+    },
+    "cell.tcrit_c": {
+      "value": 65.0,
+      "unit": "degC",
+      "kind": "assumption",
+      "doi": "10.3390/ma16031069",
+      "assumption": "T_crit = 65 degC measured 20 mm away from the weld on EN AW-6082 (Kaufmann et al. 2023, Materials 16, 1069). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "cell.t_probe_c": {
+      "value": 120.0,
+      "unit": "degC",
+      "kind": "assumption",
+      "doi": "10.3934/matersci.2022053",
+      "assumption": "Cell-safety threshold of the tab weld: staying above 120 degC for 4 s is the statement the model probes (Harati & Kah 2022, AIMS Materials Science 9, 1053). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "cell.t_probe_hold_s": {
+      "value": 4.0,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "10.3934/matersci.2022053",
+      "assumption": "The 4 s hold that turns 120 degC into a cell-safety statement (Harati & Kah 2022). DOI outside the embedded corpus snapshot -> labelled assumption."
+    },
+    "plant.depth_exponent_p": {
+      "value": 0.25,
+      "unit": "1",
+      "kind": "assumption",
+      "doi": "10.2351/1.5058872",
+      "assumption": "Quarter-power scaling of penetration depth with laser power, d ~ P^(1/4), taken from Semak 1994's keyhole-growth result v* ~ P^(1/4) (ICALEO 1994) with an interaction time that does not depend on P. The DOI is outside the embedded corpus snapshot and the corpus holds no d(P) law at all, so the exponent is a labelled assumption, not a fitted constant."
+    },
+    "plant.depth_exponent_v": {
+      "value": -1.0,
+      "unit": "1",
+      "kind": "derived",
+      "doi": "10.2351/1.5058872",
+      "derivation": "Steady depth ~ growth speed x interaction time: d = v* * t_i with t_i ~ D_spot / v_feed, and v* ~ P^(1/4) (Semak 1994). Then d ~ P^(1/4) * D_spot / v_feed, so the speed exponent is -1 (the classic energy-per-length scaling P/v). The exponent inherits the unverified quarter-power assumption of plant.depth_exponent_p; the corpus publishes no d(P, v) map to check it against.",
+      "evidence": "Semak 1994 (doi:10.2351/1.5058872) is outside the embedded corpus snapshot; the -1 is this repository's derivation, not the paper's number."
+    },
+    "plant.thermal_tau_s": {
+      "value": 0.02,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "The sources are silent: no paper in the embedded corpus states a thermal time constant of the melt pool or the keyhole, and none of the cited process papers does either. The model uses 20 ms - the order of the 24 ms laser step response it already carries - and labels it an assumption. It is NOT the capillary collapse time (keyhole.collapse_time_s, 5.5e-5 s), which is four orders of magnitude faster."
+    },
+    "sensor.oct_spot_um": {
+      "value": 34.0,
+      "unit": "um",
+      "kind": "derived",
+      "doi": "10.1016/j.jajp.2026.100396",
+      "derivation": "Value restated, not computed: Dib et al. 2026 ('Depth monitoring protocol for OCT in laser welding with single-mode core and ring beam configurations', J. Adv. Joining Processes) give an OCT spot of 34 um aligned to the laser. The DOI is outside the embedded corpus snapshot, so the entry cannot be `sourced`; the arithmetic-free restatement is flagged here rather than passed off as corpus-verified.",
+      "evidence": "Dib et al. 2026, doi:10.1016/j.jajp.2026.100396 - outside the embedded corpus snapshot."
+    },
+    "sensor.oct_spot_ifsw_um": {
+      "value": 50.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/1.5096104",
+      "evidence": "Schmoeller et al. 2019, J. Laser Appl. 31 (2019) 1 (embedded corpus): 'the spot diameter of the OCT measuring beam was about 50 um and thus only slightly smaller than that of the single-mode processing beam' (55 um)."
+    },
+    "sensor.laser_spot_single_mode_um": {
+      "value": 55.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/1.5096104",
+      "evidence": "Schmoeller et al. 2019, J. Laser Appl. 31, 1 (embedded corpus): single-mode fibre laser with a spot diameter of only 55 um (the multimode focus is 320 um)."
+    },
+    "sensor.laser_spot_multimode_um": {
+      "value": 320.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.2351/1.5096104",
+      "evidence": "Schmoeller et al. 2019, J. Laser Appl. 31, 1 (embedded corpus): multimode fibre laser with a focus diameter of 320 um."
+    },
+    "sensor.acquisition_hz": {
+      "value": 40000.0,
+      "unit": "Hz",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000803",
+      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 'the acquisition frequency of all signals was 40 kHz' (OCT depth plus plasma and back-reflection photodiodes)."
+    },
+    "oct.error_vs_xray_um": {
+      "value": 14.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.1016/j.addma.2023.103798",
+      "evidence": "Fleming, Clark, Fan et al., Additive Manufacturing 67 (2023) 103798 (embedded corpus): inline coherent imaging vs synchrotron X-ray - more than 80 % of the depth samples agree within +-14 um."
+    },
+    "oct.depth_error_pct": {
+      "value": 5.0,
+      "unit": "%",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlaseng.2019.03.014",
+      "evidence": "Boley, Fetzer, Weber & Graf, Optics and Lasers in Engineering 116 (2019) 1 (embedded corpus): the statistical (percentile) evaluation of OCT data reaches a mean depth error below 5 % against metallography."
+    }
+  }
+}
