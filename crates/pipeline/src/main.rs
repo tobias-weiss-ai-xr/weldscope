@@ -68,11 +68,24 @@ fn main() {
     if args.iter().any(|a| a == "--api-sweep") {
         // Ablation of the realtime-API assumption, from 0 to an absurd extreme.
         // Each row is the same 80-frame chain with a different per-profile cost.
+        // Sound values, not absurd extremes:
+        // 0 is the lower bound; 0.5 is the model's original assumption;
+        // 2.65 is where api+downstream equals the mesh demand (2.85);
+        // 3.8 is the 250 kHz threshold; 10/50/100 are the realistic hop band.
         let values = [
-            0.0, 0.5, 1.0, 2.0, 4.0, 10.0, 50.0, 100.0, 1_000.0, 1_000_000.0,
+            (0.0, "lower bound (no API cost)"),
+            (0.5, "original model assumption"),
+            (1.0, "sub-microsecond local hop"),
+            (2.0, "sub-microsecond local hop"),
+            (2.65, "mesh demand / API balance"),
+            (3.8, "250 kHz period threshold"),
+            (4.0, "just over the 4 us period"),
+            (10.0, "realistic realtime hop"),
+            (50.0, "realistic realtime hop"),
+            (100.0, "realistic realtime hop"),
         ];
         let mut rows = Vec::new();
-        for api_us in values {
+        for (api_us, why) in values {
             let r = pipeline::run_pipeline(
                 &config,
                 &frames,
@@ -83,6 +96,7 @@ fn main() {
             );
             rows.push(serde_json::json!({
                 "api_latency_us": api_us,
+                "why": why,
                 "service_time_us": r.service_time_us,
                 "frame_period_us": r.frame_period_us,
                 "meets_rate": r.meets_rate,
