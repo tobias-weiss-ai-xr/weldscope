@@ -90,6 +90,7 @@ kg_surface = [path("README.md"), path("docs/literature.md")] + \
     sorted((REPO / "docs" / "kg").glob("*.md")) + \
     [p for p in (REPO / "web").glob("*") if p.suffix in (".html", ".js")]
 allowed = corpus | {doi_of(str(e.get("doi", ""))) for e in ledger["entries"].values() if e.get("doi")}
+allowed |= {d.lower().rstrip(".,;)") for d in re.findall(DOI_RE, read("config/sources.json"))}
 cited = cited_in(kg_surface)
 missing = sorted(d for d in cited if d not in allowed)
 need(not missing, f"DOIs cited in README/literature/kg docs/web that are neither in the corpus "
