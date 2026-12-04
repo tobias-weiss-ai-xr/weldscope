@@ -9,16 +9,16 @@
 //! what happens to a frame when it does not?**
 //!
 //! ```text
-//! camera ----> FPGA -----------> realtime API ----> chain / features / ai / control
-//! frame i     run_mesh           api_latency_us    chain::run_chain
-//! at          BASELINE_VARIANT   per profile       (§17: one ChainStep per frame)
-//! i * 1e6      latency_clocks
-//! / rate_hz    / clock_hz
+//! camera --> [FIFO] --> FPGA --------> [FIFO] --> realtime API + chain
+//! frame i              run_mesh                  api_latency_us + 0.2 us per frame
+//! at                   BASELINE_VARIANT         chain::run_chain (§17, one step per frame)
+//! i * 1e6              fpga_service_us per frame  <- fed by the mesh's departures
+//! / rate_hz            (fpga_latency_us in flight)
 //! ```
 //!
 //! [`run_pipeline`] runs that once and returns one [`PipelineReport`]: the four
-//! latencies, the service time they add up to, and the queue that forms when
-//! the service time exceeds the frame period. Nothing here is a measurement:
+//! latencies, the per-frame demand of the slowest stage, and the queues that
+//! form when that demand exceeds the frame period. Nothing here is a measurement:
 //! the frames come out of `fpgasim::control::ramp_frames`, the spectrum out of
 //! the §10 mesh model, the class out of `ai/weights.json`, the action out of
 //! §15's chosen, uncalibrated law, and **every latency below is either counted
@@ -39,22 +39,29 @@
 //!   exposure to action.
 //! * **FPGA** is the one number here that is *not* an assumption: it is
 //!   counted, not guessed — `fpgasim::run_mesh` on [`fpgasim::BASELINE_VARIANT`]
-//!   gives the clocks of one isolated A-scan, and
-//!   `fpga_latency_us = latency_clocks / clock_hz * 1e6`. It is a *model*
-//!   count, not silicon.
+//!   gives the clocks of one isolated A-scan (`fpga_latency_us = latency_clocks /
+//!   clock_hz * 1e6`) and, on the batch, the steady-state cost of one more
+//!   frame (`fpga_service_us`: 713 clocks on the default mesh, §10's `clocks`).
+//!   The mesh is pipelined, so the second figure, not the first, is its
+//!   per-frame demand. Both are *model* counts, not silicon.
 //! * **API** ([`PipelineReport::api_latency_us`]) is the caller's stated cost
 //!   of one realtime-API profile, in µs. An assumption, supplied per run.
 //! * **Downstream** ([`DOWNSTREAM_LATENCY_US`] = 0.2 µs) is the assumed cost
 //!   of §17's `chain::run_chain` (spectrum → profile → features → ai →
 //!   control) for one frame. An assumption: the crate measures nothing, and
 //!   0.2 µs is not a benchmark of that Rust code.
-//! * **Queue**: one server, FIFO, service time
-//!   `fpga + api + downstream` per frame. A frame that arrives while the
-//!   previous service is still running waits; when `queue_cap` frames are
-//!   already waiting, the newcomer is **dropped** (counted, never served, and
-//!   it consumes no server time). `queue_max` is the high-water mark of frames
-//!   *waiting* (a frame being served is not waiting), so `queue_max <=
-//!   queue_cap` always. [`PipelineReport::meets_rate`] is
+//! * **Queue**: two FIFO servers in tandem, each with room for `queue_cap`
+//!   waiting frames — the mesh (`fpga_service_us` per frame) feeds the API +
+//!   downstream stage (`api + downstream` per frame). A frame that arrives
+//!   while its stage's previous service is still running waits; when
+//!   `queue_cap` frames are already waiting, the newcomer is **dropped**
+//!   (counted, never served, and it consumes no server time). `queue_max` is
+//!   the high-water mark over both queues of frames *waiting* (a frame being
+//!   served is not waiting), so `queue_max <= queue_cap` always.
+//!   [`PipelineReport::service_time_us`] is the demand of the *slowest* stage:
+//!   the stages overlap — the mesh starts frame i+1 while the API still holds
+//!   frame i — so the latencies add for the end-to-end delay and only the
+//!   bottleneck limits the rate. [`PipelineReport::meets_rate`] is
 //!   `service_time_us <= frame_period_us && drops == 0`.
 //!
 //! ```
@@ -111,8 +118,8 @@ pub const MODEL: &str = "model of assumptions on simulated A-scans — not a sen
 // The report
 // ---------------------------------------------------------------------------
 
-/// One whole-chain run: the four latencies, the service time, the queue and
-/// §17's per-frame steps.
+/// One whole-chain run: the four latencies, the two stages' demands, the
+/// queues and §17's per-frame steps.
 ///
 /// Every field is a model output or a stated assumption (see the crate docs);
 /// none is a measurement. `frames` is the number of frames handed to
@@ -133,15 +140,25 @@ pub struct PipelineReport {
     /// clock_hz * 1e6`, counted by `fpgasim::run_mesh` (a model count, not
     /// silicon).
     pub fpga_latency_us: f64,
+    /// Mesh demand per frame in steady state, in µs: the batch makespan per
+    /// frame (`ceil(RunStats::clocks / frames)`, the same figure as
+    /// `fpgasim::simulate`'s `clocks`: 713 on the default mesh) at the
+    /// config's clock. The mesh is pipelined, so this, not the latency, is
+    /// what one frame costs the mesh stage. Equals the latency for a single
+    /// frame, 0 for none.
+    pub fpga_service_us: f64,
     /// Realtime-API cost of one profile, in µs (an input, an assumption).
     pub api_latency_us: f64,
     /// Downstream `chain::run_chain` cost of one frame, in µs
     /// ([`DOWNSTREAM_LATENCY_US`], an assumption).
     pub downstream_latency_us: f64,
-    /// `fpga + api + downstream`, in µs: what one frame costs the server.
+    /// The per-frame demand of the slowest stage, in µs:
+    /// `max(fpga_service_us, api_latency_us + downstream_latency_us)`. The
+    /// stages overlap, so this — not the sum of the latencies — is what the
+    /// frame period has to beat.
     pub service_time_us: f64,
-    /// High-water mark of frames *waiting* in the queue (never above the
-    /// queue capacity, and 0 whenever the chain keeps up).
+    /// High-water mark of frames *waiting* in either queue (never above the
+    /// queue capacity, and 0 whenever both stages keep up).
     pub queue_max: usize,
     /// Frames dropped because the queue was full when they arrived.
     pub drops: usize,
@@ -153,10 +170,14 @@ pub struct PipelineReport {
 
 impl PipelineReport {
     /// Latency of one frame from exposure to control action, in µs:
-    /// `sensor_latency_us + service_time_us`, **excluding** any queue wait.
-    /// The sensor term is an assumption and the rest is counted by the model.
+    /// `sensor + fpga + api + downstream` latencies, **excluding** any queue
+    /// wait: the latencies add, the demands do not. The sensor term is an
+    /// assumption and the rest is counted by the model.
     pub fn end_to_end_us(&self) -> f64 {
-        self.sensor_latency_us + self.service_time_us
+        self.sensor_latency_us
+            + self.fpga_latency_us
+            + self.api_latency_us
+            + self.downstream_latency_us
     }
 
     /// The JSON object that `--report` prints: every field, the per-frame
@@ -169,6 +190,7 @@ impl PipelineReport {
             "frame_period_us": self.frame_period_us,
             "sensor_latency_us": self.sensor_latency_us,
             "fpga_latency_us": self.fpga_latency_us,
+            "fpga_service_us": self.fpga_service_us,
             "api_latency_us": self.api_latency_us,
             "downstream_latency_us": self.downstream_latency_us,
             "service_time_us": self.service_time_us,
@@ -246,14 +268,30 @@ pub fn run_pipeline(
         "a lone A-scan cannot beat the steady state"
     );
     let fpga_latency_us = latency_clocks as f64 / config.clock_hz * 1.0e6;
+    // The mesh's per-frame *demand*: the batch makespan per frame, which is
+    // `fpgasim::simulate`'s `clocks` (713 on the default mesh). The mesh
+    // pipelines, so this, not the latency, is what one frame costs the stage.
+    let fpga_service_clocks = if frames.is_empty() {
+        0
+    } else {
+        (stats.clocks as f64 / frames.len() as f64).ceil() as u64
+    };
+    let fpga_service_us = fpga_service_clocks as f64 / config.clock_hz * 1.0e6;
 
-    // API + downstream: one service per frame.
+    // Two servers in tandem: the mesh, then API + downstream fed by the mesh's
+    // departures. Latencies add for `end_to_end_us`; only the slower stage
+    // limits the rate.
     let downstream_latency_us = DOWNSTREAM_LATENCY_US;
-    let service_time_us = fpga_latency_us + api_latency_us + downstream_latency_us;
+    let api_stage_us = api_latency_us + downstream_latency_us;
+    let service_time_us = fpga_service_us.max(api_stage_us);
 
-    // The queue, over the arrival times the sensor model implies.
-    let (queue_max, drops) =
-        simulate_queue(frames.len(), frame_period_us, service_time_us, queue_cap);
+    let arrivals: Vec<f64> = (0..frames.len()).map(|i| i as f64 * frame_period_us).collect();
+    let (mesh_queue_max, mesh_drops, mesh_departures) =
+        simulate_queue(&arrivals, fpga_service_us, queue_cap);
+    let (api_queue_max, api_drops, _) =
+        simulate_queue(&mesh_departures, api_stage_us, queue_cap);
+    let queue_max = mesh_queue_max.max(api_queue_max);
+    let drops = mesh_drops + api_drops;
 
     // §17's chain: one step per frame, whatever the queue did.
     let steps = chain::run_chain(config, frames, target_bin);
@@ -264,6 +302,7 @@ pub fn run_pipeline(
         frame_period_us,
         sensor_latency_us: SENSOR_LATENCY_US,
         fpga_latency_us,
+        fpga_service_us,
         api_latency_us,
         downstream_latency_us,
         service_time_us,
@@ -283,28 +322,29 @@ fn isolated_latency_clocks(config: &SimConfig, frames: &[Vec<f64>]) -> u64 {
     run_mesh(config, std::slice::from_ref(&probe), BASELINE_VARIANT).clocks
 }
 
-/// The queue of one FIFO server fed by `frames` frames `frame_period_us` apart,
-/// each costing `service_time_us`: returns `(queue_max, drops)`.
+/// The queue of one FIFO server fed by `arrivals` (µs on the run's time axis),
+/// each costing `service_time_us`: returns `(queue_max, drops, departures)`,
+/// the departures being the service-end time of every frame *served* — the
+/// arrival times of the next stage in a tandem.
 ///
 /// A frame is dropped — counted, never served, and it consumes no server time —
 /// when `queue_cap` frames are already waiting at the instant it arrives. A
 /// frame that finds the server idle never queues, so a capacity of zero drops
 /// only the frames that arrive behind a busy server.
 fn simulate_queue(
-    frames: usize,
-    frame_period_us: f64,
+    arrivals: &[f64],
     service_time_us: f64,
     queue_cap: usize,
-) -> (usize, usize) {
+) -> (usize, usize, Vec<f64>) {
     // Finish times of the frames in the system: the oldest is being served,
     // the rest are waiting behind it.
     let mut in_system: VecDeque<f64> = VecDeque::new();
     let mut free_at = 0.0f64;
     let mut queue_max = 0usize;
     let mut drops = 0usize;
+    let mut departures = Vec::with_capacity(arrivals.len());
 
-    for i in 0..frames {
-        let arrival = i as f64 * frame_period_us;
+    for &arrival in arrivals {
         // Retire every frame whose service ended at or before this arrival.
         while in_system.front().is_some_and(|&finish| finish <= arrival) {
             in_system.pop_front();
@@ -317,10 +357,11 @@ fn simulate_queue(
         let start = arrival.max(free_at);
         free_at = start + service_time_us;
         in_system.push_back(free_at);
+        departures.push(free_at);
         queue_max = queue_max.max(in_system.len().saturating_sub(1));
     }
 
-    (queue_max, drops)
+    (queue_max, drops, departures)
 }
 
 // ---------------------------------------------------------------------------
@@ -337,7 +378,7 @@ mod tests {
     /// period is 4 us.
     fn default_run(rate_hz: f64, queue_cap: usize) -> PipelineReport {
         let config = SimConfig::default();
-        // 96 frames of section 15's ramp: long enough for a 312 kHz backlog to
+        // 96 frames of section 15's ramp: long enough for a 400 kHz backlog to
         // overflow a four-frame queue, short enough to stay quick.
         let frames = ramp_frames(&config, DEFAULT_TARGET_BIN, 96);
         run_pipeline(
@@ -381,9 +422,22 @@ mod tests {
     }
 
     #[test]
-    fn three_twelve_khz_misses_the_rate_and_drops() {
+    fn three_twelve_khz_fits_and_four_hundred_khz_drops() {
+        // §1's inline-coherent-imaging line rate fits at the 250 MHz model
+        // clock: the mesh stage takes 2.852 us of a 3.205 us frame, and the
+        // 0.7 us API stage overlaps it instead of adding to it.
         let r = default_run(fpgasim::RATE_ICI_HZ, 4);
         assert_eq!(r.frame_period_us, 1.0e6 / 312_000.0);
+        assert!(
+            r.service_time_us <= r.frame_period_us,
+            "service {} us must fit a {} us frame",
+            r.service_time_us,
+            r.frame_period_us
+        );
+        assert!(r.meets_rate, "312 kHz is inside the 350 kHz the mesh sustains");
+        assert_eq!((r.queue_max, r.drops), (0, 0));
+        // Above that, the backlog grows until the four-frame queue is full.
+        let r = default_run(400_000.0, 4);
         assert!(
             r.service_time_us > r.frame_period_us,
             "service {} us cannot fit a {} us frame",
@@ -404,7 +458,7 @@ mod tests {
         // and a tighter queue drops at least as much as a looser one.
         let mut previous = usize::MAX;
         for cap in [0usize, 1, 2, 4, 8] {
-            let r = small_run(1_000_000.0, 0.5, cap);
+            let r = small_run(2_000_000.0, 0.5, cap);
             assert!(
                 r.service_time_us > r.frame_period_us,
                 "the load must overrun for this test to say anything"
@@ -414,14 +468,14 @@ mod tests {
                 "queue_max {} above the capacity {cap}",
                 r.queue_max
             );
-            assert!(r.drops > 0, "capacity {cap} still overruns at 1 MHz");
+            assert!(r.drops > 0, "capacity {cap} still overruns at 2 MHz");
             assert!(r.drops <= previous, "a wider queue cannot drop more");
             previous = r.drops;
         }
         // Capacity 0 keeps nothing: only the frame being served is in the
         // system, so every frame that arrives behind a busy server is dropped
-        // (here every other one — the service is ~1.7 us against a 1 us frame).
-        let r = small_run(1_000_000.0, 0.5, 0);
+        // (the mesh stage alone takes ~1.02 us against a 0.5 us frame).
+        let r = small_run(2_000_000.0, 0.5, 0);
         assert_eq!(r.queue_max, 0);
         assert!(
             r.drops > 0 && r.drops < r.frames,
@@ -457,13 +511,13 @@ mod tests {
         );
         // Dropped frames still get their step: the drop is the queue's, not the
         // chain's.
-        let d = default_run(fpgasim::RATE_ICI_HZ, 0);
+        let d = default_run(400_000.0, 0);
         assert!(d.drops > 0);
         assert_eq!(d.frames, d.steps.len());
     }
 
     #[test]
-    fn service_time_is_the_sum_of_the_three_stages() {
+    fn service_time_is_the_slowest_stage_and_end_to_end_the_sum() {
         let r = small_run(250_000.0, 0.75, 4);
         let config = SimConfig {
             n: 256,
@@ -474,17 +528,32 @@ mod tests {
         assert_eq!(r.sensor_latency_us, SENSOR_LATENCY_US);
         assert_eq!(r.downstream_latency_us, DOWNSTREAM_LATENCY_US);
         assert_eq!(r.api_latency_us, 0.75);
+        // Two stages in tandem: the demand is the slower one, the latency the sum.
+        let api_stage = 0.75 + DOWNSTREAM_LATENCY_US;
+        assert!((r.service_time_us - r.fpga_service_us.max(api_stage)).abs() < 1e-12);
+        assert!(r.fpga_service_us > api_stage, "the mesh is this shape's bottleneck");
         assert!(
-            (r.service_time_us - (r.fpga_latency_us + 0.75 + DOWNSTREAM_LATENCY_US)).abs() < 1e-12
+            (r.end_to_end_us() - (r.sensor_latency_us + r.fpga_latency_us + api_stage)).abs()
+                < 1e-12
         );
-        assert!((r.end_to_end_us() - (r.sensor_latency_us + r.service_time_us)).abs() < 1e-12);
-        // The FPGA term is the mesh's own clock count, in us at the config's
-        // clock - an isolated A-scan, as `fpgasim::simulate` measures it.
+        assert!(
+            r.end_to_end_us() > r.sensor_latency_us + r.service_time_us,
+            "latencies add, demands do not"
+        );
+        // The FPGA latency is the mesh's own clock count of an isolated A-scan,
+        // in us at the config's clock; the FPGA demand is the batch makespan
+        // per frame - `fpgasim::simulate`'s `clocks` - and no larger.
         let single = run_mesh(&config, std::slice::from_ref(&frames[0]), BASELINE_VARIANT);
         assert_eq!(
             r.fpga_latency_us,
             single.clocks as f64 / config.clock_hz * 1.0e6
         );
+        let batch = run_mesh(&config, &frames, BASELINE_VARIANT);
+        assert_eq!(
+            r.fpga_service_us,
+            (batch.clocks as f64 / frames.len() as f64).ceil() / config.clock_hz * 1.0e6
+        );
+        assert!(r.fpga_service_us <= r.fpga_latency_us);
         assert_eq!(r.frames, 32);
         assert_eq!(r.steps.len(), 32);
     }
@@ -518,6 +587,7 @@ mod tests {
             "fpga_latency_us",
             "api_latency_us",
             "downstream_latency_us",
+            "fpga_service_us",
             "service_time_us",
             "queue_max",
             "drops",
@@ -543,22 +613,40 @@ mod tests {
         assert_eq!(json["steps"][0]["units"], chain::UNITS);
     }
 
+    /// `simulate_queue` on `n` frames `period` us apart — the uniform arrival
+    /// pattern every run feeds its first stage — as `(queue_max, drops)`.
+    fn uniform(n: usize, period: f64) -> Vec<f64> {
+        (0..n).map(|i| i as f64 * period).collect()
+    }
+
+    fn sq(n: usize, period: f64, service: f64, cap: usize) -> (usize, usize) {
+        let (q, d, _) = simulate_queue(&uniform(n, period), service, cap);
+        (q, d)
+    }
+
     #[test]
-    fn the_queue_model_is_one_fifo_server() {
+    fn the_queue_model_is_a_fifo_server_per_stage() {
         // Hand-checked: 5 frames, 1 us apart, 2.5 us of service each. Frame 0
         // is served at once (0 -> 2.5); frames 1 and 2 arrive while it runs and
         // wait; frame 3 arrives after frame 0 retired, so one frame is waiting
         // and it is served; frame 4 finds two frames waiting and is dropped at
         // capacity 2.
-        assert_eq!(simulate_queue(5, 1.0, 2.5, 2), (2, 1));
+        assert_eq!(sq(5, 1.0, 2.5, 2), (2, 1));
         // The same load, one frame of slack: nothing is dropped, and the
         // high-water mark is the whole backlog.
-        assert_eq!(simulate_queue(5, 1.0, 2.5, 3), (3, 0));
+        assert_eq!(sq(5, 1.0, 2.5, 3), (3, 0));
         // A server that keeps up never queues, at any capacity.
-        assert_eq!(simulate_queue(6, 4.0, 3.0, 0), (0, 0));
+        assert_eq!(sq(6, 4.0, 3.0, 0), (0, 0));
         // A server that never keeps up drops everything but the first frame.
-        assert_eq!(simulate_queue(5, 1.0, 10.0, 0), (0, 4));
-        assert_eq!(simulate_queue(0, 4.0, 3.0, 4), (0, 0));
+        assert_eq!(sq(5, 1.0, 10.0, 0), (0, 4));
+        assert_eq!(sq(0, 4.0, 3.0, 4), (0, 0));
+        // Tandem: the second stage is fed by the first one's departures, so a
+        // stage faster than the one before it never queues, even at capacity 0.
+        let (q, d, departures) = simulate_queue(&uniform(5, 1.0), 2.5, 3);
+        assert_eq!((q, d), (3, 0));
+        assert_eq!(departures, vec![2.5, 5.0, 7.5, 10.0, 12.5]);
+        let (q, d, served) = simulate_queue(&departures, 0.7, 0);
+        assert_eq!((q, d, served.len()), (0, 0, 5));
     }
 
     #[test]
@@ -597,8 +685,9 @@ mod tests {
         assert!(err.is_err(), "a negative API cost must panic");
     }
 
-    /// Optimised 330 MHz / 330 kHz variant: the same 715-clock task graph at a
-    /// higher clock closes the 330 kHz frame period with a 0.5 us API.
+    /// 330 MHz / 330 kHz variant: the same task graph at a higher clock. The
+    /// mesh demand needs only 713 / 3.03 us = 235 MHz for 330 kHz, so this is
+    /// clock margin, not necessity.
     #[test]
     fn optimised_330_mhz_meets_330_khz() {
         let config = SimConfig::default().with_clock_hz(330.0e6);
@@ -606,7 +695,7 @@ mod tests {
         let r = run_pipeline(&config, &frames, DEFAULT_TARGET_BIN, 330_000.0, 0.5, 4);
         assert!((r.frame_period_us - 1.0e6 / 330_000.0).abs() < 1e-9);
         assert!((r.fpga_latency_us - 715.0 / 330.0).abs() < 1e-9);
-        assert!((r.service_time_us - (715.0 / 330.0 + 0.5 + 0.2)).abs() < 1e-9);
+        assert!((r.service_time_us - 713.0 / 330.0).abs() < 1e-9);
         assert!(r.meets_rate);
         assert_eq!(r.drops, 0);
         assert_eq!(r.queue_max, 0);

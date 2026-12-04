@@ -90,9 +90,15 @@ fn main() {
         config.clock_hz * 1.0e-6
     );
     println!(
-        "  service   : fpga {:.3} + api {:.3} + downstream {:.3} = {:.3} us per frame; \
-                 end to end {:.3} us without queueing",
-        report.fpga_latency_us,
+        "  fpga job  : {:.3} us per frame in steady state ({} clocks — the mesh pipelines, \
+                 so this, not the latency, is its demand)",
+        report.fpga_service_us,
+        (report.fpga_service_us * config.clock_hz * 1.0e-6).round() as u64
+    );
+    println!(
+        "  stages    : mesh {:.3} vs api {:.3} + downstream {:.3} us per frame; the slower, \
+                 {:.3} us, is the demand; end to end {:.3} us without queueing",
+        report.fpga_service_us,
         report.api_latency_us,
         report.downstream_latency_us,
         report.service_time_us,
