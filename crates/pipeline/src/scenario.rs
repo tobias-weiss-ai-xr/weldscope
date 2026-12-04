@@ -16,9 +16,11 @@
 //!
 //! `amount` is a number for a scalar disturbance (`power_drift`, `beam_offset`)
 //! and an object for one that changes the joint (`thickness_step`, `material`,
-//! `gap`). An unknown `kind` is refused by [`crate::run_closed_loop`] rather
-//! than ignored: a scenario the model does not understand must not silently run
-//! as an undisturbed seam.
+//! `gap`) or schedules a depth excursion (`spatter`, `instability`: `amp_um` +
+//! `freq_hz`, **both model choices** the scenario file labels — no paper in the
+//! corpus states either). An unknown `kind` is refused by
+//! [`crate::run_closed_loop`] rather than ignored: a scenario the model does not
+//! understand must not silently run as an undisturbed seam.
 
 use std::path::{Path, PathBuf};
 
@@ -63,7 +65,7 @@ pub struct Disturbance {
     /// When it hits, in seconds from the start of the seam.
     pub at_s: f64,
     /// What kind (`thickness_step`, `material`, `gap`, `power_drift`,
-    /// `beam_offset`).
+    /// `beam_offset`, `spatter`, `instability`).
     pub kind: String,
     /// How much: a number for a scalar disturbance, an object for one that
     /// changes the joint.
@@ -195,6 +197,38 @@ mod tests {
                 s.seam_mm
             );
         }
+    }
+
+    #[test]
+    #[test]
+    fn the_spatter_scenario_schedules_a_labelled_depth_excursion() {
+        let s = Scenario::load("spatter", root());
+        assert_eq!(s.joint, "alcu-foil");
+        assert_eq!(s.disturbances.len(), 1);
+        let d = &s.disturbances[0];
+        assert!(
+            d.kind == "spatter" || d.kind == "instability",
+            "the disturbance must be a spatter/instability one, got {}",
+            d.kind
+        );
+        assert!((d.at_s - 0.008).abs() < 1e-12, "at ~8 ms: {}", d.at_s);
+        let amp = Scenario::amount_f64(d, "amp_um");
+        let freq = Scenario::amount_f64(d, "freq_hz");
+        assert!(amp > 0.0 && amp < 100.0, "the amplitude must be a labelled model choice: {amp}");
+        assert!(freq > 0.0, "the frequency must be a labelled model choice: {freq}");
+        // A short seam on the battery tab: 175 mm/s x 24 ms = 4.2 mm.
+        assert!((s.seam_mm - 4.2).abs() < 1e-9, "{}", s.seam_mm);
+        assert!((s.duration_s - 0.024).abs() < 1e-12, "{}", s.duration_s);
+        // The figures are carried in the ledger as labelled assumptions, so a
+        // reader can find them without opening the scenario file.
+        let ledger = sim::Sources::load();
+        assert_eq!(ledger.value("spatter.excursion_amp_um"), amp);
+        assert_eq!(ledger.value("spatter.osc_freq_hz"), freq);
+        assert_eq!(ledger.doi("spatter.excursion_amp_um"), Some("10.3390/mi13111937"));
+        // ... and the scenario cites that paper and the joint's.
+        assert!(s.dois().iter().any(|d| d == "10.3390/mi13111937"), "{:?}", s.dois());
+        assert!(s.dois().iter().any(|d| d == "10.2351/7.0000336"), "{:?}", s.dois());
+        assert!(s.notes.to_lowercase().contains("model choice"), "the notes must say it");
     }
 
     #[test]

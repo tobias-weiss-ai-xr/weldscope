@@ -19,6 +19,9 @@ fn recipe() -> SimConfig {
         osc_amp_bins: 0.0,
         osc_hz: 120.0,
         defects: vec![],
+        surface_amp: 0.25,
+        secondary_amp: 0.15,
+        detector_noise_amp: 2.0,
         physics: Some(Physics {
             name: "test sensor".to_string(),
             source: "a test recipe, not a datasheet".to_string(),
@@ -183,19 +186,35 @@ fn the_thermal_state_lags_the_delivered_power() {
 }
 
 #[test]
-fn a_beam_offset_silences_the_ascan() {
+fn a_beam_offset_kills_the_keyhole_but_not_the_detector_noise() {
     let mut m = plant(450.0, 300.0);
     let loud = m.advance_with_input(650.0, 175.0);
     m.set_measurement_gain(0.0);
     let dark = m.advance_with_input(650.0, 175.0);
     assert_eq!(loud.len(), 256);
-    assert!(loud.iter().any(|v| v.abs() > 1.0), "the keyhole must be visible");
-    assert!(dark.iter().all(|v| *v == 0.0), "a dark A-scan must be silent");
+    let peak = |s: &[f32]| s.iter().fold(0.0f32, |a, v| a.max(v.abs()));
+    // A dark A-scan is no longer silent: the detector keeps adding its own
+    // noise, which the measurement gain deliberately does not scale. What is
+    // gone is the keyhole return — and it is gone by two orders of magnitude,
+    // not merely "quieter": nothing is left but the detector floor.
+    assert!(peak(&dark) > 0.0, "detector noise must survive a dark A-scan");
+    assert!(
+        peak(&dark) < 0.05 * peak(&loud),
+        "the keyhole return must be gone, not dimmed: {} vs {}",
+        peak(&dark),
+        peak(&loud)
+    );
+    // The detector floor is the recipe's own amplitude, not a leftover signal.
+    let rms = |s: &[f32]| (s.iter().map(|v| *v as f64 * *v as f64).sum::<f64>() / s.len() as f64).sqrt();
+    assert!(
+        (rms(&dark) - 2.0).abs() < 0.5,
+        "a dark A-scan is the detector noise alone: rms {}",
+        rms(&dark)
+    );
     // A partial offset scales the return, not the depth: the keyhole is still
     // where it was, only dimmer.
     m.set_measurement_gain(0.5);
     let dim = m.advance_with_input(650.0, 175.0);
-    let peak = |s: &[f32]| s.iter().fold(0.0f32, |a, v| a.max(v.abs()));
     assert!(peak(&dim) > 0.0 && peak(&dim) <= peak(&loud), "{}", peak(&dim));
     assert!(m.true_depth_um() > 0.0);
     assert_eq!(m.measurement_gain(), 0.5);
@@ -207,9 +226,16 @@ fn the_ascan_is_a_zero_mean_wavepacket_at_the_keyhole() {
     let s = m.advance_with_input(650.0, 175.0);
     let peak = s.iter().fold(0.0f32, |a, v| a.max(v.abs()));
     assert!(peak > 100.0, "the keyhole return must be visible: peak {peak}");
-    // No DC pedestal (the chain's peak search must not find bin 0) ...
+    // No *legacy* DC pedestal (that one belongs to `advance()`): the only DC
+    // term here is the surface reflection, because a reflector at depth bin 0
+    // *is* a constant. Its amplitude is the recipe's `surface_amp * peak_amp`.
     let mean = s.iter().map::<f32, _>(|v| *v).sum::<f32>() / s.len() as f32;
-    assert!(mean.abs() < 1e-3 * peak, "the A-scan must be AC-coupled, mean {mean}");
+    let surface = 0.25 * 120.0f32;
+    assert!(
+        (mean - surface).abs() < 0.05 * surface,
+        "the surface reflection is the A-scan's one DC term: mean {mean} vs {surface}"
+    );
+    assert!(surface < 0.05 * peak, "and it must stay small next to the return");
     // ... a signed interferogram, and a *compact* wavepacket: a narrow depth
     // reflectivity inverse-transforms into a few cycles straddling sample 0
     // (the transform is circular, so it wraps: sample 255 is its other half),

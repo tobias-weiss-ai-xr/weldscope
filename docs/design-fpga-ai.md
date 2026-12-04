@@ -2398,7 +2398,7 @@ whose figures disagree with `config/sources.json`):
 | `alcu-foil` | Al 1050 **450 µm** | Ni-plated Cu **300 µm**, lap | 450 + 50 % of 300 = **600 µm** | **sourced**: Sokolov et al. 2020, doi:10.2351/7.0000336 (in the corpus snapshot). The 50 % is a **model choice** — the paper states no target percentage, so the model aims at the middle of the acceptance window and says so |
 | `busbar-21700` | busbar **900 µm** | 21700 cell terminal **300 µm** | 900 + 63 % of 300 = **1089 µm** | **labelled assumption**: Kumar et al. 2024, doi:10.1016/j.jmrt.2024.10.012 (outside the snapshot). 63 % of the bottom sheet is penetrated; full penetration leads to electrolyte leakage and thermal runaway. The map is **not** anchored on this joint, so any KPI on it is a statement about the model |
 
-Six scenarios in `config/scenarios/`, each with `joint`, `seam_mm`,
+Seven scenarios in `config/scenarios/`, each with `joint`, `seam_mm`,
 `speed_mm_s`, `duration_s`, `disturbances [{at_s, kind, amount}]`, `tcrit_c`
 and `notes` naming its sources:
 
@@ -2409,7 +2409,8 @@ and `notes` naming its sources:
 | `gap` | 8.4 mm / 48 ms | at 10 ms the interface disappears (`bottom_um` → 2000) | the window's upper edge runs away; the loop aims at 1450 µm, saturates, and the seam scraps on temperature |
 | `power-drift` | 4.2 mm / 24 ms | at 8 ms the delivery drifts a further **−30 W** | the open loop's depth falls and stays; the closed loop does **not** reject it (it is already at the band floor) — stated plainly rather than claimed as a win |
 | `open-warmup` | 10.5 mm / 60 ms | none; the first **50 ms** are open loop | the loop holds the nominal power until 50 ms and only then engages |
-| `beam-offset` | 4.2 mm / 24 ms | at 8 ms the OCT spot moves **34 µm** off the keyhole | the returning light scales with the leftover overlap (`1 − offset/spot`), the A-scans go dark, §15's law holds the operating point and the loop stops closing |
+| `beam-offset` | 4.2 mm / 24 ms | at 8 ms the OCT spot moves **34 µm** off the keyhole | the returning light scales with the leftover overlap (`max(0, 1 − (offset/spot)²)`, §19.10C), the A-scans go dark at the keyhole and keep only the detector floor, §15's law holds the operating point and the loop stops closing |
+| `spatter` | 4.2 mm / 24 ms | at 8 ms the keyhole depth starts moving **±60 µm at 1.2 kHz** (§19.10D) | the plant superimposes a deterministic depth excursion; the laser is **not** disturbed, so the loop chases a pool that moves on its own and `kpis.mean_confidence` falls (0.9994 → 0.9979) |
 
 Every scenario states `tcrit_c = 65 °C` (the ledger's `cell.tcrit_c`, Kaufmann
 et al. 2023, doi:10.3390/ma16031069 — outside the snapshot, so a labelled
@@ -2499,6 +2500,7 @@ Measured KPIs on the shipped scenarios (`--controller p` unless stated), all
 | `saturation_frac` | fraction of control windows in which the actuator clipped the law's request |
 | `verdict` | `pass` iff every A-scan was inside the window and no A-scan was above `T_crit`; else `scrap` |
 | `peak_temp_c` | highest probe temperature of the seam |
+| `mean_confidence` | mean **softmax confidence** of the classifier's predicted class over the windows it classified (`0.0` when it classified none, §19.10E) — the classifier's own `0..1` scale, no new unit and no claim about correctness |
 | `sources` | DOIs of every ledger entry the run used — each one must resolve in `config/sources.json` (the gate enforces it) |
 | `disclaimer`, `model` | what the run is *not*: "not a weld recipe, not silicon, not real sensor data", "model, not silicon" |
 
@@ -2531,6 +2533,8 @@ does not know about. The entries this section's loop reads:
 | `joint.busbar.*` | 900 / 300 µm, 63 % | assumption | Kumar et al. 2024, doi:10.1016/j.jmrt.2024.10.012 (outside the snapshot) |
 | `cell.tcrit_c` | 65 °C | assumption | Kaufmann et al. 2023, doi:10.3390/ma16031069 |
 | `sensor.oct_spot_um` | 34 µm | derived | Dib et al. 2026, doi:10.1016/j.jajp.2026.100396 |
+| `spatter.excursion_amp_um` | 60 µm | assumption | Will et al. 2022, doi:10.3390/mi13111937 — the paper couples spatter to melt-pool fluctuation and states **no** excursion amplitude (§19.10D) |
+| `spatter.osc_freq_hz` | 1200 Hz | assumption | same: no frequency for a keyhole-depth excursion is stated anywhere in the corpus |
 
 The rule the ledger follows: a `sourced` entry must cite a DOI that resolves
 inside the embedded corpus snapshot; papers that are real but outside it are
@@ -2545,11 +2549,15 @@ ledger never claims a corpus verification it does not have.
   two anchors; it is not fitted, not validated away from the Al-Cu tab, and it
   says nothing about any other joint. A reader who wants "will 650 W penetrate
   450 µm of Al?" is asking a question this model cannot answer.
-* **No molten metal, no fluid dynamics, no plasma, no multiple reflections, no
-  keyhole instability.** The "pool" is one ODE; the "keyhole" is one depth.
-  Spatter, humping and pores exist only as `crates/sim`'s scripted defects on
-  the legacy path, and the classifier's verdicts are a distribution assumption
-  (§17.2) — the spectra here come from `fpgasim`'s mesh, not from the plant.
+* **No molten metal, no fluid dynamics, no plasma, no multiple-scattering
+  chain, no keyhole instability *physics*.** The "pool" is one ODE; the
+  "keyhole" is one depth. §19.10 adds a *surface* return, *one* secondary return
+  at twice the depth, a detector floor and a *scripted* spatter excursion — four
+  model choices with chosen amplitudes, not a model of the light path or of the
+  pool. Spatter, humping and pores otherwise exist only as `crates/sim`'s
+  scripted defects on the legacy path, and the classifier's verdicts are a
+  distribution assumption (§17.2) — the spectra here come from `fpgasim`'s mesh,
+  not from the plant.
 * **The thermal path is one line, anchored at `T_crit`.** `T_ss(P) = T_amb +
   (T_crit − T_amb) · P / P_anchor` makes the nominal power sit *exactly* at
   `T_crit`, so the loop has no thermal headroom: every watt it adds to chase
@@ -2574,10 +2582,12 @@ ledger never claims a corpus verification it does not have.
 ### 19.8 How to reproduce, and what the tests check
 
 ```sh
-cargo test -p sim -p pipeline                 # 71 tests: 45 in sim (8 on the reactive plant), 26 in pipeline
+cargo test -p sim -p pipeline                 # 86 tests: 54 in sim (16 on the reactive plant and its realism amplitudes), 32 in pipeline
 cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p --report
+cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p --report   # §19.10
 cargo run -q -p pipeline --bin e2e -- --list  # the scenarios
 python scripts/gates/gate_t21_e2e.py           # GATE PASS: E2E
+python scripts/gates/gate_t23_sim_realism.py   # GATE PASS: SIM-REALISM
 ```
 
 `e2e --report` prints **one JSON object on the last line**: `samples`,
@@ -2621,7 +2631,17 @@ The tests assert, independently of the JSON:
 11. **The contract is enforced**: an open-loop warm-up holds the nominal power
     until it ends, the busbar joint reports that it is outside the map, an
     unknown disturbance kind and a non-ledger `T_crit` are refused, and a
-    recipe without a `physics` block cannot be welded in.
+    recipe without a `physics` block cannot be welded in;
+12. **§19.10's realism is real and is a model** — the emitted A-scan carries a
+    surface peak at bin 0 and a secondary peak at exactly `2z` with the keyhole
+    still dominant, a reflector past the profile extent does not alias back in,
+    a dark A-scan keeps its detector noise and loses the keyhole by two orders
+    of magnitude, the overlap law is dark at exactly one spot diameter, the
+    legacy `advance()` is *bit-identical* with the realism amplitudes at zero
+    and at 100, old recipes parse onto the documented defaults, the spatter
+    excursion is deterministic and bounded by its own amplitude, the loop's
+    minimum detectable depth sits 3× above the noise peak and 100× below a real
+    one, and the spatter seam's `mean_confidence` is a probability below 1.0.
 
 ---
 
@@ -2654,6 +2674,119 @@ loop cannot meet 250 kHz; the FPGA/SoC must carry the control, and HTTP is for
 monitoring or slow supervisory updates. A persistent gRPC/WebSocket/HTTP-2
 stream with a binary payload is the low-latency standard-protocol option, but
 even that is 0.1–1 ms and still does not close a 4 µs-period loop.
+
+---
+
+### 19.10 Surface and secondary reflections, detector noise, spatter, confidence (model choices, not silicon)
+
+§19.1's A-scan was one point reflector at the keyhole bottom. A real coaxial
+OCT A-scan of a keyhole is not: the workpiece **surface** reflects, the
+keyhole's own walls and the sheet under it give **secondary** returns, the
+**detector** adds noise whether or not light came back, and the keyhole depth
+itself moves when the pool spatters. All four are now in the reactive plant, and
+**all four are model choices** — this subsection says which, and what the
+sources do and do not state. Nothing here is silicon, nothing is a measurement,
+and none of it changes a single KPI's meaning: every seam KPI stays a *relative*
+statement between controllers on the same seam.
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p --report
+```
+
+**A. Three reflectors in the depth domain** (`KeyholeModel::emit_reactive`).
+The A-scan is now the inverse transform of
+`R[b] = peak_amp · ( G(b − z) + surface_amp · G(b) + secondary_amp · G(b − 2z) )`
+— the keyhole bottom at `z` (amplitude 1.0, still the **dominant** peak, so
+§11's argmax returns the keyhole and not bin 0), the surface at bin 0
+(`surface_amp = 0.25`) and a second-surface return at **twice** the depth
+(`secondary_amp = 0.15`). Three consequences a reader should know:
+
+* **The surface reflection is the A-scan's one DC term.** A reflector at depth
+  bin 0 *is* a constant, so the reactive A-scan is no longer zero-mean — it is
+  zero-mean *apart from* the surface return, whose amplitude is exactly
+  `surface_amp · peak_amp`. The legacy `advance()` recipe (the demo's contract)
+  is untouched and keeps its own `dc_level` pedestal instead.
+* **A reflector past the profile's depth extent is not imaged.** A real-valued
+  A-scan carries only `spectrum_bins / 2` independent depth bins, so the
+  secondary return is emitted only while `2z` lies inside them. On the loop's
+  256-point mesh (128 bins × 8 µm = 1.024 mm) the keyhole at ~640 µm puts `2z`
+  out of range and the secondary return is simply absent — **out of the
+  measuring range, not aliased back into it**, which the plant's tests assert.
+* **Both amplitudes are model choices.** Fleming et al. 2023
+  (doi:10.1016/j.addma.2023.103798) report that inline coherent imaging throws
+  outliers "from multiple reflections" — that is the corpus's entire statement
+  on the subject, and it states no amplitude. Nothing is fitted here.
+
+**B. Detector noise after the gain.** `detector_noise_amp = 2.0` (~1.7 % of
+`peak_amp = 120`) is added to every emitted A-scan **after** the measurement
+gain multiplies the returning light, so it is *not* scaled by it:
+
+```text
+A[n] = ( x[n] + noise_amp·N(0,1) ) · measurement_gain + detector_noise_amp·N(0,1)
+```
+
+That ordering is the whole point. A spot that has left the keyhole loses the
+keyhole peak and **keeps the detector floor**, which is what an offset A-scan
+looks like; scaling the noise with the gain would make a dark A-scan digitally
+silent, which no detector is. Boley et al. 2019
+(doi:10.1016/j.optlaseng.2019.03.014) and Xie et al. 2023
+(doi:10.3390/s23115223) both have to *classify* a noise floor out of real OCT
+depth data, which is the corpus's way of saying the floor exists — **neither
+states its amplitude**, so 2.0 is a labelled choice, not a datasheet figure.
+It also has a consequence the loop has to handle: §11's peak search reports the
+strongest bin above the 75th-percentile floor, and white noise is not flat, so
+*a noise-only A-scan always has one* (measured on the reference recipe: an
+offset A-scan's "peak" is ~60–100 against ~30 500 for a keyhole). The loop
+therefore applies the rule a real instrument has — a peak below
+`pipeline::MIN_MEASURABLE_FRACTION` = 1 % of the full-scale keyhole return
+(`peak_amp · transform_length`, the model's own scale, not a new tunable) is the
+detector floor and not a depth, and §15's law holds the operating point on it.
+The margin is 3× against noise and 100× for a real return, both asserted.
+
+**C. The overlap law is a parabola.** `measurement_gain` is now
+`max(0, 1 − (offset_um / spot_um)²)` (`sim::spot_overlap`) instead of the
+earlier `1 − offset/spot`. **A model choice, not a measured
+reflectivity-versus-offset curve**: the corpus states the spot
+(`sensor.oct_spot_um` = 34 µm, Dib et al. 2026, doi:10.1016/j.jajp.2026.100396)
+and that a spot which misses the keyhole returns nothing usable — no paper
+states the falloff. The parabola is the simplest law with the two properties the
+model needs: full return at zero offset and **exactly dark at one spot
+diameter** (the `beam-offset` scenario's 34 µm), monotone in between, where it
+now keeps 75 % at half a spot instead of the old line's 50 %.
+
+**D. The `spatter` scenario.** `config/scenarios/spatter.json` is a fourth
+disturbance on the Al-Cu tab: at **8 ms** the keyhole depth starts moving on its
+own, **±60 µm at 1.2 kHz**, and keeps moving to the end of the 24 ms seam. The
+plant superimposes a **deterministic** excursion on its own depth state — half a
+sine at `freq_hz`, half a per-frame jitter drawn from the same `[0,1)` hash the
+legacy scripted `Defect::Spatter` uses — so the seam replays bit for bit and no
+RNG enters the closed loop. The **laser is not disturbed**: the power the loop
+commands is untouched, which is the honest signature of spatter (a disturbance
+of the pool, not of the delivery). Will et al. 2022
+(doi:10.3390/mi13111937) couple spatter to melt-pool fluctuation with scanning
+OCT, which is the mechanism modelled; **the amplitude and the frequency are
+model choices** — the corpus states neither — and both are carried in
+`config/sources.json` as `spatter.excursion_amp_um` and `spatter.osc_freq_hz`
+(kind `assumption`) as well as labelled in the scenario file.
+
+**E. `kpis.mean_confidence`.** Every closed-loop report now carries the mean
+classifier confidence over the windows the chain classified: the **softmax
+probability of `ai/weights.json`'s predicted class**, in `0.0..=1.0`, averaged
+over the frames whose class is not `warmup`, and `0.0` when a seam classified no
+window at all. **No new scale and no new claim**: it is the classifier's own
+number, it says how *certain* the verdicts were and nothing about whether they
+were *right*, and every pre-existing KPI key and unit is unchanged. On the
+reference seam it reads 0.9994 (`thickness-step`, P controller) against **0.9979**
+on the spatter seam — the disturbed depth is classified less confidently, which
+is the observable consequence of the excursion, and the gate asserts
+`mean_confidence < 1.0` rather than any particular value.
+
+**What is still not in the model** (§19.7 stands, with one item now partly
+addressed): multiple *reflections* are modelled as one secondary return at twice
+the depth with a chosen amplitude — not as the real multiple-scattering chain —
+and the surface return ignores the angle, the roughness and the plasma that
+dominate a real keyhole's light path. **Model-level only: not a weld recipe, not
+silicon, not real sensor data, and no predicted weld penetration.**
 
 ## 20. Browser playback and the published report (a recording, not a live weld)
 

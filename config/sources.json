@@ -435,6 +435,20 @@
       "kind": "assumption",
       "doi": "10.1109/TII.2011.2172434",
       "assumption": "Cena et al. 2011 evaluated EtherCAT distributed-clock performance; clock skew is typically below 1 us. This is synchronization, not data latency."
+    },
+    "spatter.excursion_amp_um": {
+      "value": 60.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.3390/mi13111937",
+      "assumption": "Half-amplitude of the deterministic spatter/instability depth excursion the `spatter` scenario schedules (config/scenarios/spatter.json). Will, Jeron, Hoelbling et al., Micromachines 13 (2022) 1937 (embedded corpus) couple spatter to melt-pool fluctuation, which is the mechanism modelled, but state no depth-excursion amplitude: 60 um (~9 % of the 633 um the nominal power gives, 7.5 depth bins of the loop's 8 um bins) is a model choice, labelled here and in the scenario file."
+    },
+    "spatter.osc_freq_hz": {
+      "value": 1200.0,
+      "unit": "Hz",
+      "kind": "assumption",
+      "doi": "10.3390/mi13111937",
+      "assumption": "Frequency of the deterministic oscillation half of the spatter excursion (the other half is a per-frame jitter). No paper in the corpus states a keyhole-depth fluctuation frequency for this joint; 1.2 kHz is chosen so the excursion is sampled many times per A-scan (250 kHz) and resolved by the loop's 320 us control window (~0.4 cycle) rather than aliased by it. A model choice, not a measurement."
     }
   }
 }

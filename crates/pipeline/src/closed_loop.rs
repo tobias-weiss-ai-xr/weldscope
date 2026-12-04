@@ -163,6 +163,27 @@ pub const FPGA_LOOP_LATENCY_US: f64 = 6.86;
 /// it is published so a reader can see it and change it.
 pub const KI_PER_BIN: f64 = 0.0005;
 
+/// The loop's **minimum detectable depth**, as a fraction of the recipe's
+/// full-scale keyhole return.
+///
+/// The chain's peak search (`fpgasim::depth_profile`) reports the strongest bin
+/// above the 75th-percentile floor, and against *white detector noise* that rule
+/// always finds one — a noise-only A-scan is not flat, it is exponentially
+/// spiky, so "the strongest bin is twice the floor" is true of pure noise too.
+/// The loop therefore adds the rule a real instrument has: **a peak this small
+/// is the detector floor, not a depth**, and the loop treats it exactly as it
+/// treats a dark A-scan (no measurement, §15's law holds the operating point).
+///
+/// The scale is the model's own, not a new tunable: a keyhole the spot sits on
+/// comes back through the chain as `peak_amp x transform_length` (the inverse
+/// transform is unnormalised and the chain's forward transform undoes it), so
+/// 1 % of that is the floor. Measured on the reference recipe: a keyhole peak is
+/// ~30 500, an offset A-scan's noise peak ~60-100, i.e. the rule rejects the
+/// noise with a 3x margin and keeps a real return with a 100x one. Under the
+/// quadratic overlap law it means the loop stops measuring at 99.5 % of a spot
+/// diameter rather than at exactly 100 %.
+pub const MIN_MEASURABLE_FRACTION: f64 = 0.01;
+
 /// Units label every closed-loop JSON report carries.
 pub const LOOP_UNITS: &str = "um (depth), W (power), mm/s (speed), s (time), degC (temperature), \
                         us (latency)";
@@ -411,6 +432,14 @@ pub struct ClosedLoopReport {
     pub temp_exceeded: bool,
     /// Whether any A-scan blew through the joint.
     pub blow_through: bool,
+    /// Mean classifier confidence over the windows the chain **classified** —
+    /// the softmax probability of `ai/weights.json`'s predicted class, in
+    /// `0.0..=1.0`, averaged over every frame whose `class` is not
+    /// [`chain::WARMUP`]. `0.0` when no window was classified (a seam shorter
+    /// than one feature window). **No new scale**: this is the classifier's own
+    /// number, and a low mean means the verdicts on this seam were uncertain —
+    /// it says nothing about whether they were right.
+    pub mean_confidence: f64,
     /// One record per A-scan.
     pub frames: Vec<FrameRecord>,
     /// The chain's timing of the last window (identical for every window: the
@@ -433,6 +462,7 @@ impl ClosedLoopReport {
             "peak_temp_c": self.peak_temp_c,
             "temp_exceeded": self.temp_exceeded,
             "blow_through": self.blow_through,
+            "mean_confidence": self.mean_confidence,
         })
     }
 
@@ -559,6 +589,13 @@ fn run_loop(
         .map(|t| t.latency_windows.iter().copied().max().unwrap_or(0))
         .unwrap_or(latency_windows);
 
+    // The loop's minimum detectable depth (see [`MIN_MEASURABLE_FRACTION`]):
+    // a peak below it is the detector floor a dark A-scan still carries, not a
+    // depth, and §15's law must hold the operating point on it.
+    let min_measurable = MIN_MEASURABLE_FRACTION
+        * f64::from(config.recipe.peak_amp)
+        * config.mesh.n as f64;
+
     let mut plant = sim::KeyholeModel::reactive(config.recipe.clone(), sources, config.mesh.n);
     let mut actuator = sim::Actuator::new(joint.nominal_power_w, sources);
     let base_speed_mm_s = scenario.speed_mm_s;
@@ -587,6 +624,10 @@ fn run_loop(
     let mut window_saturated = false;
     let mut fired = vec![false; scenario.disturbances.len()];
     let mut pipeline = None;
+    // Accumulators of the `mean_confidence` KPI: the classifier's own softmax
+    // probability, summed over the frames it gave a verdict to.
+    let mut confidence_sum = 0.0f64;
+    let mut classified = 0usize;
 
     for w in 0..windows {
         let t_start = w as f64 * window_s;
@@ -626,12 +667,15 @@ fn run_loop(
         let t1 = seam.top_um;
         for (i, step) in report.steps.iter().enumerate() {
             let true_depth = plant.true_depth_um();
-            let measured = step
-                .peak_amp
+            let measured = measured_amp(step.peak_amp, min_measurable)
                 .gt(&0.0)
                 .then(|| step.peak_bin as f64 * depth_bin_um);
             let blow = plant.blow_through();
             let temp = plant.peak_temp_c();
+            if step.class != chain::WARMUP {
+                classified += 1;
+                confidence_sum += f64::from(step.confidence);
+            }
             frames.push(FrameRecord {
                 frame: w * window_frames + i,
                 t_s: t_start + i as f64 * dt,
@@ -666,7 +710,14 @@ fn run_loop(
             let profile = DepthProfile {
                 bins: Vec::new(),
                 peak_bin,
-                peak_amp: last.peak_amp,
+                // A peak at the detector floor is *no* peak (`has_peak()` is
+                // false), so the law holds the operating point instead of
+                // correcting towards noise.
+                peak_amp: if measured_amp(last.peak_amp, min_measurable) > 0.0 {
+                    last.peak_amp
+                } else {
+                    0.0
+                },
             };
             let operating_point_w = actuator.command_w();
             Some(match controller {
@@ -719,6 +770,13 @@ fn run_loop(
         .fold(f64::MIN, f64::max);
     let temp_exceeded = frames.iter().any(|f| !f.temp_ok);
     let blow = frames.iter().any(|f| f.blow_through);
+    // Mean classifier confidence over the windows the chain actually classified
+    // (a `warmup` frame carries no verdict and so no confidence to average).
+    let mean_confidence = if classified == 0 {
+        0.0
+    } else {
+        confidence_sum / classified as f64
+    };
     let mut sources_out = plant.plant().dois(sources);
     for doi in joint.dois().iter().chain(scenario.dois().iter()) {
         if !sources_out.iter().any(|d| d == doi) {
@@ -746,6 +804,7 @@ fn run_loop(
         peak_temp_c,
         temp_exceeded,
         blow_through: blow,
+        mean_confidence,
         frames,
         pipeline: pipeline.expect("at least one window"),
         sources: sources_out,
@@ -923,6 +982,17 @@ impl HttpTrialSummary {
     }
 }
 
+/// The amplitude the loop is willing to call a measurement: `amp` when it
+/// clears the minimum detectable depth ([`MIN_MEASURABLE_FRACTION`]), else
+/// `0.0` — which is what a dark A-scan looks like to §15's law.
+fn measured_amp(amp: f64, min_measurable: f64) -> f64 {
+    if amp >= min_measurable {
+        amp
+    } else {
+        0.0
+    }
+}
+
 /// `PI`: §15's proportional correction plus an integral term.
 ///
 /// The integral accumulates the depth error in **bins, once per window** and is
@@ -965,7 +1035,9 @@ fn apply_disturbance(
     seam: &mut SeamState,
     plant: &mut sim::KeyholeModel,
     actuator: &mut sim::Actuator,
-    sources: &sim::Sources,
+    // Kept in the signature so every disturbance resolves against the ledger
+    // the run was built on; the beam offset now reads the plant's own spot.
+    _sources: &sim::Sources,
 ) {
     let amount = |field: &str| Scenario::amount_f64(d, field);
     match d.kind.as_str() {
@@ -997,10 +1069,18 @@ fn apply_disturbance(
         // The OCT spot moves off the keyhole: the return scales with what is
         // left of the overlap, and at one spot diameter it is gone.
         "beam_offset" => {
-            let offset_um = amount("offset_um");
-            let spot = sources.value("sensor.oct_spot_um");
-            let overlap = (1.0 - offset_um / spot).clamp(0.0, 1.0);
-            plant.set_measurement_gain(overlap as f32);
+            // The OCT spot moves off the keyhole: the return is the spot's
+            // overlap with it, `max(0, 1 - (offset / spot)^2)` — a model
+            // choice, not a measured reflectivity curve (see
+            // `sim::spot_overlap`). At one spot diameter nothing comes back.
+            plant.set_beam_offset_um(amount("offset_um"));
+        }
+        // Spatter / keyhole instability: a deterministic depth excursion the
+        // plant superimposes on its map state. Both the amplitude and the
+        // frequency are **model choices** the scenario file carries and labels
+        // — no paper in the corpus states either (see `sim::DepthDisturbance`).
+        "spatter" | "instability" => {
+            plant.set_spatter(amount("amp_um"), amount("freq_hz"));
         }
         other => panic!("unknown disturbance kind '{other}' (scenario {})", d.kind),
     }
@@ -1220,8 +1300,10 @@ mod tests {
 
     #[test]
     fn a_beam_offset_blinds_the_loop_and_freezes_the_command() {
-        // The spot leaves the keyhole, the chain measures silence, and §15's
-        // law holds the operating point: the closed loop can no longer close.
+        // The spot leaves the keyhole, the A-scans go dark at the keyhole (all
+        // that is left is the detector floor, which
+        // `the_detector_floor_is_not_a_depth` pins down separately), §15's law
+        // holds the operating point and the closed loop can no longer close.
         let blind = run("beam-offset", Controller::P, FPGA_LOOP_LATENCY_US);
         assert!(
             blind.frames.iter().any(|f| f.measured_depth_um.is_none()),
@@ -1306,6 +1388,115 @@ mod tests {
             b.true_depth_um
         );
         assert_eq!(open.saturation_frac, 0.0, "the open loop never requests anything");
+    }
+
+    #[test]
+    fn the_detector_floor_is_not_a_depth() {
+        // The chain's peak search reports *a* peak on almost any A-scan: white
+        // detector noise is not flat, so "the strongest bin is twice the 75th
+        // percentile" holds of pure noise too. The loop's minimum detectable
+        // depth is what keeps an offset A-scan dark, and it must sit between the
+        // two regimes with a wide margin on both sides.
+        let min_measurable = MIN_MEASURABLE_FRACTION
+            * f64::from(config().recipe.peak_amp)
+            * config().mesh.n as f64;
+        let blind = run("beam-offset", Controller::P, FPGA_LOOP_LATENCY_US);
+        let dark: Vec<f64> = blind.pipeline.steps.iter().map(|s| s.peak_amp).collect();
+        assert!(
+            dark.iter().all(|a| *a > 0.0),
+            "the detector floor is *there*: the chain does not report silence, \
+             it reports a noise peak (min {})",
+            dark.iter().cloned().fold(f64::MAX, f64::min)
+        );
+        assert!(
+            dark.iter().all(|a| *a < min_measurable),
+            "and every one of them is below the minimum detectable depth: max {} vs {min_measurable}",
+            dark.iter().cloned().fold(0.0, f64::max)
+        );
+        // ... while the keyhole return of an undisturbed seam clears it by two
+        // orders of magnitude, so the rule never eats a real depth.
+        let bright = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        let keyhole: Vec<f64> = bright.pipeline.steps.iter().map(|s| s.peak_amp).collect();
+        let min_keyhole = keyhole.iter().cloned().fold(f64::MAX, f64::min);
+        assert!(
+            min_keyhole > 50.0 * min_measurable,
+            "a keyhole peak must clear the floor by two orders of magnitude: \
+             {min_keyhole} vs {min_measurable}"
+        );
+        assert!(
+            bright.frames.iter().all(|f| f.measured_depth_um.is_some()),
+            "so no undisturbed frame may be thrown away as noise"
+        );
+        // The rule is what makes the offset seam dark, and it is a *model*
+        // choice: it is published, and it is 1 % of the full-scale return.
+        assert_eq!(MIN_MEASURABLE_FRACTION, 0.01);
+    }
+
+    #[test]
+    fn the_spatter_scenario_runs_and_its_verdicts_are_not_certain() {
+        let spatter = run("spatter", Controller::P, FPGA_LOOP_LATENCY_US);
+        // The KPI is the classifier's own softmax probability, in 0..1, and no
+        // new scale: a seam with a disturbed depth cannot be classified with
+        // certainty.
+        assert!(
+            (0.0..=1.0).contains(&spatter.mean_confidence),
+            "mean_confidence must be a probability: {}",
+            spatter.mean_confidence
+        );
+        assert!(
+            spatter.mean_confidence < 1.0,
+            "spatter must not be classified with certainty: {}",
+            spatter.mean_confidence
+        );
+        assert!(spatter.mean_confidence > 0.0, "it is a softmax probability");
+        let kpis = spatter.kpis();
+        assert_eq!(kpis["mean_confidence"], spatter.mean_confidence);
+        // Every pre-existing KPI key is still there, with its unit unchanged.
+        for key in [
+            "samples", "windows", "in_tolerance_frac", "mean_abs_error_um",
+            "saturation_frac", "verdict", "peak_temp_c", "temp_exceeded",
+            "blow_through",
+        ] {
+            assert!(kpis.get(key).is_some(), "kpis lost '{key}'");
+        }
+        assert_eq!(kpis["samples"], spatter.samples);
+        // The disturbance really moves the keyhole: the same seam with the
+        // disturbance switched off has a depth that stands still, this one
+        // does not. (Open loop, so nothing is chasing the excursion.)
+        let open_spatter = run("spatter", Controller::Open, FPGA_LOOP_LATENCY_US);
+        let mut quiet = Scenario::load("spatter", root());
+        quiet.disturbances.clear();
+        let open_quiet = run_closed_loop(
+            &config(),
+            &joint(),
+            &quiet,
+            Controller::Open,
+            FPGA_LOOP_LATENCY_US,
+        );
+        let std = |r: &ClosedLoopReport| {
+            let tail = &r.frames[r.frames.len() / 2..];
+            let n = tail.len() as f64;
+            let mean = tail.iter().map(|f| f.true_depth_um).sum::<f64>() / n;
+            (tail.iter().map(|f| (f.true_depth_um - mean).powi(2)).sum::<f64>() / n).sqrt()
+        };
+        assert!(
+            std(&open_spatter) > 5.0 * std(&open_quiet),
+            "the scheduled excursion must move the depth: {} vs {} um",
+            std(&open_spatter),
+            std(&open_quiet)
+        );
+        // And it is deterministic: the same seam replays to the same KPIs.
+        let again = run("spatter", Controller::P, FPGA_LOOP_LATENCY_US);
+        assert_eq!(spatter.kpis(), again.kpis(), "spatter must replay bit for bit");
+        // The excursion is bounded by the scenario's own amplitude.
+        let amp = Scenario::amount_f64(&Scenario::load("spatter", root()).disturbances[0], "amp_um");
+        for f in &open_spatter.frames {
+            assert!(
+                f.true_depth_um >= 450.0 && f.true_depth_um <= 750.0 + amp,
+                "the excursion must stay physical: {} um",
+                f.true_depth_um
+            );
+        }
     }
 
     #[test]

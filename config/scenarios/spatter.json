@@ -1,0 +1,24 @@
+{
+  "name": "spatter",
+  "joint": "alcu-foil",
+  "seam_mm": 4.2,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.024,
+  "disturbances": [
+    {
+      "at_s": 0.008,
+      "kind": "spatter",
+      "amount": {
+        "amp_um": 60.0,
+        "freq_hz": 1200.0
+      }
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.3390/mi13111937",
+    "10.2351/7.0000336"
+  ],
+  "notes": "Spatter / keyhole instability on the Al-Cu battery tab: at 8 ms the keyhole depth starts moving on its own, by +/-60 um at 1.2 kHz, and keeps doing it to the end of the 24 ms seam. BOTH FIGURES ARE MODEL CHOICES, not measurements: Will, Jeron, Hoelbling et al. 2022 (doi:10.3390/mi13111937, in the embedded corpus snapshot) couple spatter to melt-pool fluctuation with scanning OCT, which is the mechanism modelled, but the corpus states no amplitude and no frequency for a keyhole-depth excursion - so they are labelled here and carried in config/sources.json as spatter.excursion_amp_um and spatter.osc_freq_hz (kind: assumption). The joint and the travel speed are Sokolov et al. 2020 (doi:10.2351/7.0000336): Al 1050 450 um on Ni-plated Cu 300 um at 175 mm/s, 4.2 mm of seam = 24 ms. WHAT THE MODEL DOES: sim::KeyholeModel::set_spatter superimposes a deterministic excursion on the plant's own depth - half a sine at freq_hz, half a per-frame jitter drawn from the same [0,1) hash the legacy Defect::Spatter uses - so the same seam replays bit for bit. The laser is not disturbed: the power the loop commands is untouched, which is the honest signature of spatter, a disturbance of the weld pool and not of the delivery. The excursion is 7.5 depth bins of the loop's 8 um bins, i.e. below the 15-bin spike threshold the feature extractor counts spatter with (chain::SPIKE_DELTA), so the classifier sees a wobbling depth rather than a spike train and its verdicts are correspondingly less certain - kpis.mean_confidence is the KPI that shows it. Every KPI stays a RELATIVE statement between controllers, never a predicted penetration."
+}
