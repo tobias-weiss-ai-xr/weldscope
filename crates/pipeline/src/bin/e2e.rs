@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p --report
+//! cargo run -q -p pipeline --bin e2e -- --scenario spatter --spatter-trials 3 --spatter-seed 17 --report
 //! cargo run -q -p pipeline --bin e2e -- --list
 //! ```
 //!
@@ -22,9 +23,10 @@ use std::path::Path;
 use std::process::exit;
 
 use pipeline::{
-    reference_recipe, run_closed_loop, run_http_trials, run_natural_trials, Controller,
-    HttpApiModel, LoopConfig, Scenario, FPGA_LOOP_LATENCY_US, NATURAL_DETECTOR_FACTOR_BAND,
-    NATURAL_SECONDARY_BAND, NATURAL_SURFACE_BAND,
+    reference_recipe, run_closed_loop, run_http_trials, run_natural_trials, run_spatter_trials,
+    Controller, HttpApiModel, LoopConfig, Scenario, FPGA_LOOP_LATENCY_US,
+    NATURAL_DETECTOR_FACTOR_BAND, NATURAL_SECONDARY_BAND, NATURAL_SURFACE_BAND,
+    SPATTER_FACTOR_BAND,
 };
 
 /// Repository root, resolved from this crate's manifest directory so the binary
@@ -42,6 +44,7 @@ USAGE:
         [--http-drop <p>] [--http-noise-um <um>] [--http-power-offset-w <w>]
         [--trials <n>] [--seed <n>] --report
     e2e --scenario <name> --natural-trials <n> [--natural-seed <n>] --report
+    e2e --scenario <name> --spatter-trials <n> [--spatter-seed <n>] --report
     e2e --list
 
 FLAGS:
@@ -63,6 +66,15 @@ FLAGS:
                              floor on the same seam (deterministic per-trial
                              interpolation, no new RNG)
     --natural-seed <n>       first seed for natural trials (default 17)
+    --spatter-trials <n>     spatter-sensitivity trials: the amplitude and the
+                             frequency of every scheduled spatter/instability
+                             excursion scaled across 0.5x..1.5x of the scenario
+                             file's own figures on the same seam (deterministic
+                             per-trial interpolation, no new RNG); the scenario
+                             must carry a spatter or instability disturbance
+    --spatter-seed <n>       sensor seed, held fixed across spatter trials so only
+                             the excursion moves (default: the reference recipe's
+                             own seed, so the 1.0x trial is the default run)
     --report                 print one JSON object on the last line
     --list                   print the scenarios the model knows
     -h, --help               this text
@@ -85,6 +97,10 @@ fn main() {
     let mut seed = 7u64;
     let mut natural_trials: Option<usize> = None;
     let mut natural_seed = 17u64;
+    let mut spatter_trials: Option<usize> = None;
+    // The reference recipe's own seed, so the middle (1.0x) spatter trial is the
+    // deterministic default run and the audit is a band around it.
+    let mut spatter_seed = u64::from(reference_recipe().seed);
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -168,6 +184,20 @@ fn main() {
                     exit(2);
                 });
             }
+            "--spatter-trials" => {
+                let raw = need(&args, &mut i, "--spatter-trials");
+                spatter_trials = Some(raw.parse::<usize>().unwrap_or_else(|_| {
+                    eprintln!("e2e: --spatter-trials must be an integer, got '{raw}'");
+                    exit(2);
+                }));
+            }
+            "--spatter-seed" => {
+                let raw = need(&args, &mut i, "--spatter-seed");
+                spatter_seed = raw.parse::<u64>().unwrap_or_else(|_| {
+                    eprintln!("e2e: --spatter-seed must be an integer, got '{raw}'");
+                    exit(2);
+                });
+            }
             "--report" => report = true,
             "--list" => {
                 println!("scenarios in {}:", Scenario::dir(repo_root()).display());
@@ -194,9 +224,59 @@ fn main() {
     let joint = sim::Joint::load(&scenario.joint, repo_root());
     let config = LoopConfig::new(reference_recipe());
 
-    if natural_trials.is_some() && http_min_ms.is_some() {
-        eprintln!("e2e: --natural-trials and --http-min-ms are separate operating points; run one at a time");
+    // Three separate operating points, one per run: they answer different
+    // questions and their reports are not comparable row for row.
+    let modes = [
+        ("--natural-trials", natural_trials.is_some()),
+        ("--spatter-trials", spatter_trials.is_some()),
+        ("--http-min-ms", http_min_ms.is_some()),
+    ];
+    let active: Vec<&str> = modes.iter().filter(|(_, on)| *on).map(|(f, _)| *f).collect();
+    if active.len() > 1 {
+        eprintln!(
+            "e2e: {} are separate operating points; run one at a time",
+            active.join(" and ")
+        );
         exit(2);
+    }
+
+    if let Some(n) = spatter_trials {
+        let summary =
+            run_spatter_trials(&config, &joint, &scenario, controller, n, spatter_seed);
+        if report {
+            println!("{}", summary.to_json());
+            return;
+        }
+        println!(
+            "WeldScope spatter-sensitivity e2e: seam '{}' on the {} joint, controller {} (a model — not silicon)",
+            scenario.name, joint.name, controller.as_str()
+        );
+        println!(
+            "  trials    : {} — pass {} / scrap {}, blow-through {}, temp exceeded {}",
+            summary.trials, summary.pass, summary.scrap, summary.blow_through, summary.temp_exceeded
+        );
+        println!(
+            "  KPIs      : in_tolerance {:.3} (min {:.3}, max {:.3}), confidence {:.4} (min {:.4}, max {:.4}), mean |error| {:.1} um",
+            summary.mean_in_tolerance_frac, summary.min_in_tolerance_frac,
+            summary.max_in_tolerance_frac, summary.mean_confidence,
+            summary.min_confidence, summary.max_confidence, summary.mean_abs_error_um
+        );
+        // What each trial actually ran: the excursion's amplitude and frequency,
+        // i.e. the two model choices this audit sweeps (no draw, no new RNG).
+        for row in &summary.rows {
+            println!(
+                "  trial {}   : amp_um {:.1} ({:.2}x), freq_hz {:.0} ({:.2}x)",
+                row["trial"], row["amp_um"], row["amp_factor"],
+                row["freq_hz"], row["freq_factor"]
+            );
+        }
+        println!(
+            "  varied    : spatter amp_um and freq_hz, {}x..{}x of the scenario file's own figures \
+             (model choices, not measured spatter statistics)",
+            SPATTER_FACTOR_BAND.0, SPATTER_FACTOR_BAND.1
+        );
+        println!("  fixed     : plant map, controller, actuator, sensor seed {spatter_seed}");
+        return;
     }
 
     if let Some(n) = natural_trials {

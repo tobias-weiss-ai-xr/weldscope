@@ -2586,6 +2586,8 @@ ledger never claims a corpus verification it does not have.
 cargo test -p sim -p pipeline                 # 86 tests: 54 in sim (16 on the reactive plant and its realism amplitudes), 32 in pipeline
 cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p --report
 cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p --report   # §19.10
+cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p \
+    --spatter-trials 3 --spatter-seed 17 --report                            # §19.12a
 cargo run -q -p pipeline --bin e2e -- --list  # the scenarios
 python scripts/gates/gate_t21_e2e.py           # GATE PASS: E2E
 python scripts/gates/gate_t23_sim_realism.py   # GATE PASS: SIM-REALISM
@@ -2642,7 +2644,15 @@ The tests assert, independently of the JSON:
     and at 100, old recipes parse onto the documented defaults, the spatter
     excursion is deterministic and bounded by its own amplitude, the loop's
     minimum detectable depth sits 3× above the noise peak and 100× below a real
-    one, and the spatter seam's `mean_confidence` is a probability below 1.0.
+    one, and the spatter seam's `mean_confidence` is a probability below 1.0;
+13. **The spatter band is audited, not assumed** (§19.12a) — three trials read
+    `0.5x/1.0x/1.5x` of the scenario file's own amplitude and the frequency the
+    other way round, so both ends of both knobs are reached; the middle trial is
+    the deterministic default run KPI for KPI; every trial has a verdict; the
+    confidence range is ordered, inside `0..1` and **below 1.0**; the verdicts
+    stay stable while the mean absolute error moves; a scenario with no
+    `spatter`/`instability` disturbance is refused, and so is a factor that would
+    switch the excursion off.
 
 ---
 
@@ -2870,6 +2880,72 @@ one row per trial with its seed and the three parameter values it ran at
 reflector fractions and the detector floor are model choices, not measured sensor
 statistics or measured reflector ratios**, and no trial predicts weld penetration.
 Model, not silicon; no measurement is involved anywhere in this mode.
+
+### 19.12a The spatter amplitude/frequency band audit (a model band, not a measured one)
+
+§19.10D runs the spatter seam at **one** excursion — ±60 µm at 1.2 kHz — and §19.11
+lists both figures among the assumptions nobody has measured. One excursion is a
+point, not a band, and a point cannot say whether the conclusion depends on it.
+`e2e` therefore has a **spatter-sensitivity** mode that runs the *same* seam,
+controller, actuator and sensor seed across a deterministic band of both figures:
+
+| what the trial varies | model band | why the band is that wide |
+|---|---|---|
+| excursion amplitude `amp_um` | `0.5x ..= 1.5x` of the scenario file's value | the file labels its ±60 µm a **model choice** (§19.10D); with no measured amplitude to sweep, the band is a factor of the choice |
+| excursion frequency `freq_hz` | `0.5x ..= 1.5x` of the scenario file's value | same status: the corpus couples spatter to melt-pool fluctuation and states no frequency |
+
+The interpolation is the one §19.12 uses (`pipeline::spatter_band_position`):
+trial 0 at the bottom, the last trial at the top, evenly spaced in between, a
+single trial in the middle — **no new RNG**, so a run's values are a function of
+`trials` alone. The amplitude follows the trial's position and the frequency runs
+the *other* way, so three trials read `(30 µm, 1.8 kHz)`, `(60 µm, 1.2 kHz)` and
+`(90 µm, 0.6 kHz)`: both ends of **both** knobs, with the middle trial at the
+scenario file's own figures — i.e. the deterministic default run, asserted KPI for
+KPI. Scaling both the same way would only walk the diagonal of the square, and "a
+large slow excursion" and "a small fast one" are the two corners an audit of an
+unmeasured band should not skip.
+
+Everything else is held fixed, and that is the point: the plant map, the control
+law, the actuator lag and the sensor's seed are bit-identical from trial to trial,
+so a KPI that moves does so because the excursion did. The scenario file itself is
+never edited — the audit clones it and scales the two figures it audits
+(`pipeline::spatter_scaled_scenario`), and a seam with no `spatter`/`instability`
+disturbance is **refused** rather than run as a quiet seam that would report a
+sensitivity the model never tested.
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p \
+    --spatter-trials 3 --spatter-seed 17 --report
+```
+
+The report carries `trials`, `pass`/`scrap`, the min/mean/max of
+`in_tolerance_frac` and `mean_confidence` (KPI names and units unchanged), and one
+row per trial with the `amp_um` and `freq_hz` it ran at. On the shipped band the
+verdicts are **stable** (three passes, `in_tolerance_frac` 1.0 at every trial)
+while the confidence is **not** certain — `min_confidence` 0.9628 against
+`max_confidence` 0.9989 — and the mean absolute error moves with the amplitude
+(31.5 µm averaged over the band). That is the honest reading: the excursion moves
+how *confident* and how *wrong* the loop is, not whether this seam passes, and
+`max_confidence < 1.0` is the assertion the gate makes rather than any particular
+value.
+
+**Its limits.** This is a sensitivity audit of two model choices, and nothing more:
+
+* the band is a factor of an **unmeasured** figure — `0.5x..1.5x` of ±60 µm is not
+  a tolerance anyone measured, and a wider band could move a verdict that this one
+  does not;
+* it varies the amplitude and the frequency of a **scheduled excursion** and not
+  spatter's real physics — droplet ejection, plume attenuation and recoil pressure
+  are not modelled (§19.10, §19.7), and the laser's delivery is deliberately
+  undisturbed;
+* one seam, one joint, one controller: three trials on the Al-Cu tab say nothing
+  about another joint, and the KPIs stay **relative** statements between trials of
+  one model seam;
+* the sensor's noise realisation does not vary here — that is §19.12's job — so a
+  stability across this band is a stability against the excursion only.
+
+**Model-level only: the spatter amplitude and frequency are model choices, not
+measurements, and no trial predicts weld penetration.**
 
 ### 19.13 `dark_frac`: the fraction of A-scans with no measured depth (a model availability KPI)
 
