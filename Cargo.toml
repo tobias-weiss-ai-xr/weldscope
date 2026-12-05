@@ -4,7 +4,7 @@ members = [
     "crates/io", "crates/sim", "crates/core", "crates/features",
     "crates/ai", "crates/weldscope", "crates/webcore",
     "crates/detect", "crates/report", "crates/fpgasim", "crates/chain",
-    "crates/pipeline",
+    "crates/pipeline", "crates/multiphysics",
 ]
 
 [workspace.package]
