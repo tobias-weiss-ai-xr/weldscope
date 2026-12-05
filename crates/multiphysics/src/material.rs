@@ -46,7 +46,7 @@ use sim::Sources;
 /// reads the kind where the ledger states it — in `config/sources.json` itself,
 /// through [`sim::EMBEDDED`] — rather than restating it as a constant that
 /// could drift from the file.
-fn ledger_kinds() -> &'static BTreeMap<String, String> {
+pub(crate) fn ledger_kinds() -> &'static BTreeMap<String, String> {
     static KINDS: OnceLock<BTreeMap<String, String>> = OnceLock::new();
     KINDS.get_or_init(|| {
         let json: serde_json::Value = serde_json::from_str(sim::EMBEDDED)

@@ -15,8 +15,10 @@
 //! |---|---|
 //! | [`material`] | the Al/Cu constants, every one with a provenance label |
 //! | [`thermal`] | the 1-D field, backward Euler, latent-heat phase change, melt front |
+//! | [`field2d`] | the 2-D axisymmetric field, ADI, `k(T)`/`cp(T)`, radial melt spread |
 //! | [`keyhole`] | the optical keyhole and its synthetic A-scan |
 //! | [`station`] | [`StationModel`]: all of it behind one plant API |
+//! | [`station2d`] | [`StationModel2D`]: the axisymmetric station, recoil, plume, spatter |
 //!
 //! # The API a pipeline uses
 //!
@@ -39,6 +41,44 @@
 //! assert!(!station.blow_through());
 //! ```
 //!
+//! The 1-D chain above is the **column**. `docs/plan-multiphysics2d.md` takes
+//! the next step and [`StationModel2D`] is it: a depth x radius
+//! (`z` x `r`) **axisymmetric** field with the ledger's four labelled 2-D terms
+//! on top — temperature-dependent conductivity and specific heat, a
+//! phenomenological recoil pressure that drives the keyhole's growth, a
+//! Marangoni-like radial melt spread that widens the pool and never drives the
+//! depth, and a Beer-Lambert plume attenuation of the delivered power.
+//!
+//! ```
+//! use multiphysics::StationModel2D;
+//!
+//! let mut station = StationModel2D::alcu_tab();
+//! // Same plant API as the 1-D model, so a pipeline can swap one for the other.
+//! let scan = station.advance_with_input(1_200.0, 175.0);
+//! assert!(scan.iter().all(|s| s.is_finite() && *s >= 0.0));
+//! // Four separate quantities, never one reported as another: the keyhole
+//! // depth the OCT sees, the melt-pool depth, the pool's *width* and the
+//! // keyhole *radius*.
+//! let depth_um = station.depth_um();
+//! let width_um = station.melt_pool_width_um();
+//! assert!(width_um >= 2.0 * station.keyhole_radius_um());
+//! assert!(station.melt_pool_depth_um() >= depth_um);
+//! // The three phenomenological terms: finite, non-negative, and labelled.
+//! assert!(station.recoil_pressure_pa().is_finite() && station.recoil_pressure_pa() >= 0.0);
+//! assert!((0.0..=1.0).contains(&station.spatter_rate()));
+//! assert!(station.temperature_profile_c(32).iter().all(|t| t.is_finite()));
+//! assert!(station.radial_profile_c(0.0, 16).iter().all(|t| t.is_finite()));
+//! assert!(!station.blow_through());
+//! ```
+//!
+//! **Still model-level, and less than it looks.** Adding a dimension added
+//! labelled assumptions, not evidence: the mesh is not converged (no mesh study
+//! is claimed), `k(T)` is a clamped linear slope and not a property table, the
+//! recoil pressure is a ratio of one atmosphere rather than a vapour-pressure
+//! law, and the Marangoni term is an inertial stress balance because the ledger
+//! carries no viscosity. It is **not** a validated CFD/FEA simulation, it is not
+//! anchored on any measured cross-section, and it predicts no weld penetration.
+//!
 //! # Where every number comes from
 //!
 //! `config/sources.json` is the only place a number enters the model, read
@@ -60,14 +100,23 @@
 #![forbid(unsafe_code)]
 // probe
 
+pub mod field2d;
 pub mod keyhole;
 pub mod material;
 pub mod station;
+pub mod station2d;
 pub mod thermal;
 
+pub use field2d::{
+    deposition_w_m3_2d, ledger_label, Field2D, LinearTempCoeffs, StepDiagnostics2D,
+    ATMOSPHERIC_PRESSURE_PA, K_FACTOR_FLOOR, MARANGONI_ENHANCEMENT_MAX,
+};
 pub use keyhole::{is_valid_scan, peak_bin, KeyholeOptics};
 pub use material::{ConstantLabel, Material, MUSHY_HALF_WIDTH_C};
 pub use station::{StationConfig, StationModel, StationStatus, MODEL_NAME};
+pub use station2d::{
+    Station2DConfig, StationModel2D, StationStatus2D, MODEL_NAME_2D,
+};
 pub use thermal::{
     deposition_w_m3, liquid_fraction, solve_tridiagonal, Layer, StepDiagnostics, ThermalField,
 };
