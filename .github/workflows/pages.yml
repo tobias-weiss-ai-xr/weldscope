@@ -27,10 +27,16 @@ jobs:
       - name: Verify site assets
         run: ls -la web web/wasm/pkg
       - name: Playwright e2e against built wasm (bun)
+        # The `serve` package on npm is not a static file server: unscoped, it
+        # resolves to Ray Serve, so the command this replaces printed a CLI
+        # error, listened on nothing and every spec failed on connection
+        # refused. Python's standard-library http.server ships with the runner,
+        # adds no dependency and serves the same static `web/` directory the
+        # Pages artifact is built from.
         run: |
           curl -fsSL https://bun.sh/install | bash
           export PATH=$HOME/.bun/bin:$PATH
-          bunx serve -l 8899 web &
+          python3 -m http.server 8899 --bind 127.0.0.1 --directory web &
           sleep 2
           cd web/e2e
           bun install --no-audit --no-fund
@@ -38,6 +44,8 @@ jobs:
           PLAYWRIGHT_BASE_URL=http://localhost:8899 bunx playwright test
       - name: Build the e2e report (gates, figures, sweep table)
         run: python3 scripts/report/build_report.py
+      - name: Verify the report is what this build produces
+        run: python3 scripts/report/build_report.py --check
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
