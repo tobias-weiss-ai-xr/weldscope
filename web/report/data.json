@@ -34,6 +34,7 @@
       "windows": 75,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.6666666666666666,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 26.528812263457674,
         "mean_confidence": 0.9998156460126241,
@@ -104,6 +105,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.6666666666666666,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 38.02006695836362,
           "mean_confidence": 0.9998085101445516,
@@ -119,6 +121,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.6666666666666666,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 26.528812263457674,
           "mean_confidence": 0.9998156460126241,
@@ -1414,6 +1417,7 @@
       "windows": 150,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 608.1524029351937,
         "mean_confidence": 0.9994334272543589,
@@ -1485,6 +1489,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 615.9101003006779,
           "mean_confidence": 0.9994255304336548,
@@ -1500,6 +1505,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 608.1524029351937,
           "mean_confidence": 0.9994334272543589,
@@ -3996,6 +4002,7 @@
       "windows": 75,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 26.528812263457674,
         "mean_confidence": 0.9994576533635458,
@@ -4067,6 +4074,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 38.02006695836362,
           "mean_confidence": 0.9992333229382833,
@@ -4082,6 +4090,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 26.528812263457674,
           "mean_confidence": 0.9994576533635458,
@@ -5377,6 +5386,7 @@
       "windows": 150,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 637.9888767059039,
         "mean_confidence": 0.9994387825330099,
@@ -5448,6 +5458,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 646.8684949440253,
           "mean_confidence": 0.9994255304336548,
@@ -5463,6 +5474,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 637.9888767059039,
           "mean_confidence": 0.9994387825330099,
@@ -7950,6 +7962,7 @@
       "windows": 187,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 37.30525451871438,
         "mean_confidence": 0.9994274687002049,
@@ -8021,6 +8034,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 38.02006695837555,
           "mean_confidence": 0.9994255304336548,
@@ -8036,6 +8050,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 37.30525451871438,
           "mean_confidence": 0.9994274687002049,
@@ -11115,6 +11130,7 @@
       "windows": 75,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 20.874838368938313,
         "mean_confidence": 0.9994399229685466,
@@ -11186,6 +11202,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 32.778905008472975,
           "mean_confidence": 0.9994285353024801,
@@ -11201,6 +11218,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 20.874838368938313,
           "mean_confidence": 0.9994399229685466,
@@ -12497,6 +12515,7 @@
       "windows": 75,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 30.857756772616902,
         "mean_confidence": 0.9978595503171285,
@@ -12568,6 +12587,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 38.83476376139001,
           "mean_confidence": 0.9975833106040954,
@@ -12583,6 +12603,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 30.857756772616902,
           "mean_confidence": 0.9978595503171285,
@@ -13880,6 +13901,7 @@
       "windows": 112,
       "kpis": {
         "blow_through": false,
+        "dark_frac": 0.0,
         "in_tolerance_frac": 1.0,
         "mean_abs_error_um": 50.34958075277757,
         "mean_confidence": 0.9994362752352443,
@@ -13950,6 +13972,7 @@
         "controller": "open",
         "kpis": {
           "blow_through": true,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 0.6785714285714286,
           "mean_abs_error_um": 61.96032278658048,
           "mean_confidence": 0.9994273212339196,
@@ -13965,6 +13988,7 @@
         "loop_latency_us": 0.0,
         "kpis": {
           "blow_through": false,
+          "dark_frac": 0.0,
           "in_tolerance_frac": 1.0,
           "mean_abs_error_um": 50.34958075277757,
           "mean_confidence": 0.9994362752352443,

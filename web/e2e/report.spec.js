@@ -16,7 +16,8 @@ test('report: every scenario card renders its natural-variability band', async (
   // the page says what it is, in the published wording
   const body = (await page.locator('body').innerText()).replace(/\s+/g, ' ').toLowerCase();
   for (const term of ['model, not silicon', 'synthetic data', 'not a weld recipe',
-                      'natural variability', 'model check, not a measurement']) {
+                      'natural variability', 'model check, not a measurement',
+                      'no measured depth', 'model availability']) {
     expect(body, `report page must say '${term}'`).toContain(term);
   }
   await expect(page.locator('a[href*="docs/literature.md"]').first()).toBeAttached();
@@ -49,6 +50,18 @@ test('report: every scenario card renders its natural-variability band', async (
     // the band does not replace the deterministic KPI table of the same card
     await expect(card.locator('table').first()).toContainText('closed loop');
     expect(await card.locator('tbody > tr').count()).toBeGreaterThan(3);
+
+    // the measurement-quality row: the fraction of A-scans with NO measured
+    // depth (a dark A-scan is not a depth of zero), published for both
+    // controllers out of the same data.json — a model availability KPI, never a
+    // sensor statistic.
+    const kpisTable = (await card.locator('table').first().innerText()).replace(/\s+/g, ' ');
+    expect(kpisTable, `${s.name}: the dark_frac row`).toContain('no measured depth');
+    expect(kpisTable, `${s.name}: closed-loop dark_frac`).toContain(`${(s.kpis.dark_frac * 100).toFixed(1)} %`);
+    expect(kpisTable, `${s.name}: open-loop dark_frac`)
+      .toContain(`${(s.open_loop.kpis.dark_frac * 100).toFixed(1)} %`);
+    expect(s.kpis.dark_frac, `${s.name}: dark_frac is a fraction`).toBeGreaterThanOrEqual(0);
+    expect(s.kpis.dark_frac, `${s.name}: dark_frac is a fraction`).toBeLessThanOrEqual(1);
   }
 
   // the rest of the page is still there

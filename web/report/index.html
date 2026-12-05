@@ -129,6 +129,16 @@
        is an assumption is drawn as one, not dressed up as a measurement.</p>
   </section>
 
+  <p class="banner"><b>A dark A-scan has no measured depth — not a depth of zero.</b>
+     Each scenario card below carries <code>dark_frac</code>: the fraction of the
+     seam's A-scans on which the chain found <em>no measured depth</em>, because
+     no return stood above the loop's minimum detectable depth. It is a
+     <em>model availability</em> KPI of the simulated run and nothing else — not
+     a sensor statistic, not a detector reading, and not a weld result. It does
+     not say the beam was off, that the detector was silent, or that the weld
+     was bad: only that this model's chain found nothing above its own floor on
+     that A-scan. Not a weld recipe; model, not silicon.</p>
+
   <section id="scenarios">
     <h2>Scenarios</h2>
     <p class="hint">Each card shows the deterministic run (closed loop, open-loop

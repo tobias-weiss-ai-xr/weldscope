@@ -594,6 +594,18 @@ pub struct ClosedLoopReport {
     /// number, and a low mean means the verdicts on this seam were uncertain —
     /// it says nothing about whether they were right.
     pub mean_confidence: f64,
+    /// Fraction of the run's A-scans the chain found **no depth** on, in
+    /// `0.0..=1.0`: the frames whose `measured_depth_um` is `None`, divided by
+    /// [`Self::samples`]. A dark A-scan is one whose strongest return sits
+    /// below the loop's minimum detectable depth ([`MIN_MEASURABLE_FRACTION`])
+    /// — a spot a diameter off the keyhole, a seam that is not there. **A model
+    /// availability statistic, not a sensor measurement and not a weld
+    /// result**: it says the chain found nothing above its own floor, and
+    /// nothing about *why* (the beam, the detector or the weld). `0.0` on a
+    /// seam where every A-scan measured. [`Self::mean_confidence`] hides this
+    /// by construction — a dark A-scan carries no verdict and so never enters
+    /// that average — which is why the fraction is published on its own.
+    pub dark_frac: f64,
     /// One record per A-scan.
     pub frames: Vec<FrameRecord>,
     /// The chain's timing of the last window (identical for every window: the
@@ -617,6 +629,7 @@ impl ClosedLoopReport {
             "temp_exceeded": self.temp_exceeded,
             "blow_through": self.blow_through,
             "mean_confidence": self.mean_confidence,
+            "dark_frac": self.dark_frac,
         })
     }
 
@@ -916,6 +929,13 @@ fn run_loop(
     // ---- the KPIs ----
     let samples = frames.len();
     let in_tol = frames.iter().filter(|f| f.in_window).count();
+    // The measurement-quality KPI: how much of the seam the chain could not
+    // measure at all. A frame with no measured depth is a *dark* A-scan — no
+    // return above the minimum detectable depth (see
+    // [`MIN_MEASURABLE_FRACTION`]) — which is not a depth of zero and not a
+    // weld verdict. `samples` is non-zero: the loop asserts at least one window.
+    let dark = frames.iter().filter(|f| f.measured_depth_um.is_none()).count();
+    let dark_frac = dark as f64 / samples as f64;
     let mean_abs_error = frames.iter().map(|f| (f.true_depth_um - f.target_depth_um).abs()).sum::<f64>()
         / samples as f64;
     let peak_temp_c = frames
@@ -959,6 +979,7 @@ fn run_loop(
         temp_exceeded,
         blow_through: blow,
         mean_confidence,
+        dark_frac,
         frames,
         pipeline: pipeline.expect("at least one window"),
         sources: sources_out,
@@ -1446,6 +1467,23 @@ mod tests {
         }
         // One trace point per window.
         assert_eq!(j["trace"].as_array().map(Vec::len), Some(r.windows));
+        // The measurement-quality KPI travels with the rest: `kpis()` carries it
+        // and `to_json()` gets it through `kpis()`, never as a second copy.
+        assert!(r.kpis().get("dark_frac").is_some(), "kpis() must publish dark_frac");
+        assert_eq!(j["kpis"]["dark_frac"], r.dark_frac);
+        assert!(
+            (0.0..=1.0).contains(&r.dark_frac),
+            "dark_frac must be a fraction in 0..1: {}",
+            r.dark_frac
+        );
+        // Every KPI the report published before is still there, unchanged.
+        for key in [
+            "samples", "windows", "in_tolerance_frac", "mean_abs_error_um",
+            "saturation_frac", "verdict", "peak_temp_c", "temp_exceeded",
+            "blow_through", "mean_confidence", "dark_frac",
+        ] {
+            assert!(j["kpis"].get(key).is_some(), "kpis lost '{key}'");
+        }
     }
 
     #[test]
@@ -1479,6 +1517,57 @@ mod tests {
         );
         let dark = blind.frames.iter().filter(|f| f.measured_depth_um.is_none()).count();
         assert!(dark > blind.samples / 2, "most of the seam must be dark: {dark}");
+
+        // `dark_frac` is that count over `samples`, published as a KPI so the
+        // measurement quality is visible instead of hiding inside
+        // `mean_confidence` (a dark A-scan carries no verdict, so it never
+        // enters that average at all). It is a *model availability* fraction in
+        // 0..1: it says the chain found no depth above the minimum detectable
+        // return, and nothing about the beam, the detector or the weld.
+        let kpis = blind.kpis();
+        assert_eq!(kpis["dark_frac"], blind.dark_frac);
+        assert_eq!(blind.to_json()["kpis"]["dark_frac"], blind.dark_frac);
+        assert!(
+            (blind.dark_frac - dark as f64 / blind.samples as f64).abs() < 1e-12,
+            "dark_frac must be the dark count over samples: {} vs {dark}/{}",
+            blind.dark_frac,
+            blind.samples
+        );
+        // The offset fires at 8 ms of a 24 ms seam, so exactly the last two
+        // thirds of the A-scans *can* be dark: everything before it is measured
+        // (the seam is undisturbed there) and everything after it is not.
+        let offset_frame = (Scenario::load("beam-offset", root()).disturbances[0].at_s
+            / config().dt_s()) as usize;
+        assert!(
+            blind.frames[..offset_frame].iter().all(|f| f.measured_depth_um.is_some()),
+            "the seam before the offset must measure every A-scan"
+        );
+        assert!(
+            (blind.dark_frac - 2.0 / 3.0).abs() < 1e-9,
+            "two thirds of the seam is dark, not all of it: {}",
+            blind.dark_frac
+        );
+        assert!(
+            (0.0..=1.0).contains(&blind.dark_frac),
+            "dark_frac must be a fraction in 0..1: {}",
+            blind.dark_frac
+        );
+
+        // The limiting case the KPI exists for: a seam whose spot is off the
+        // keyhole from its first A-scan has nothing above the floor anywhere, so
+        // the fraction is 1.0 -- "a fully offset seam is almost all dark". The
+        // shipped scenario fires at 8 ms and therefore reads 2/3; this is the
+        // same seam with the disturbance moved to t = 0, not a new scenario.
+        let mut from_start = Scenario::load("beam-offset", root());
+        from_start.disturbances[0].at_s = 0.0;
+        let blind_from_start =
+            run_closed_loop(&config(), &joint(), &from_start, Controller::P, FPGA_LOOP_LATENCY_US);
+        assert_eq!(blind_from_start.dark_frac, 1.0, "a seam offset from its first A-scan is all dark");
+        assert!(blind_from_start.dark_frac >= 0.9, "a fully offset seam is almost all dark");
+        assert!(
+            blind_from_start.frames.iter().all(|f| f.measured_depth_um.is_none()),
+            "and every one of its A-scans is dark"
+        );
 
         // The clip flag is the state in force *for* a window's A-scans, so the
         // window the offset fires in still carries the previous window's clip.
@@ -1595,6 +1684,17 @@ mod tests {
             bright.frames.iter().all(|f| f.measured_depth_um.is_some()),
             "so no undisturbed frame may be thrown away as noise"
         );
+        // That is the `dark_frac` KPI's other end: an undisturbed seam measures
+        // every A-scan, so its fraction of A-scans with no measured depth is a
+        // clean 0.0 and not a rounding of a small number. A model availability
+        // statistic -- it says the chain found a depth, not that the depth was
+        // right (that is `mean_abs_error_um` above) or the weld was good.
+        assert_eq!(
+            bright.dark_frac, 0.0,
+            "an undisturbed seam must measure every A-scan"
+        );
+        assert_eq!(bright.kpis()["dark_frac"], 0.0);
+        assert_eq!(bright.to_json()["kpis"]["dark_frac"], 0.0);
         // The rule is what makes the offset seam dark, and it is a *model*
         // choice: it is published, and it is 1 % of the full-scale return.
         assert_eq!(MIN_MEASURABLE_FRACTION, 0.01);

@@ -2501,6 +2501,7 @@ Measured KPIs on the shipped scenarios (`--controller p` unless stated), all
 | `verdict` | `pass` iff every A-scan was inside the window and no A-scan was above `T_crit`; else `scrap` |
 | `peak_temp_c` | highest probe temperature of the seam |
 | `mean_confidence` | mean **softmax confidence** of the classifier's predicted class over the windows it classified (`0.0` when it classified none, §19.10E) — the classifier's own `0..1` scale, no new unit and no claim about correctness |
+| `dark_frac` | fraction of A-scans with **no measured depth** (`measured_depth_um` absent, i.e. no return above the minimum detectable depth of §19.10B) over `samples`, in `0..1` — a **model availability** statistic, not a sensor statistic and not a weld result (§19.13) |
 | `sources` | DOIs of every ledger entry the run used — each one must resolve in `config/sources.json` (the gate enforces it) |
 | `disclaimer`, `model` | what the run is *not*: "not a weld recipe, not silicon, not real sensor data", "model, not silicon" |
 
@@ -2848,6 +2849,66 @@ The report carries `trials`, `pass`/`scrap`, the min/mean/max of
 detector floor. **The seed and the detector floor are model choices, not measured
 sensor statistics**, and no trial predicts weld penetration.
 
+### 19.13 `dark_frac`: the fraction of A-scans with no measured depth (a model availability KPI)
+
+`mean_confidence` (§19.10E) averages only over the windows the chain
+**classified**, and a dark A-scan is not classified at all — so a seam on which
+the chain measured nothing can still report a healthy confidence. The KPI that
+was missing is the one that says how much of the seam the chain could not
+measure:
+
+```text
+dark_frac = (A-scans whose measured_depth_um is None) / samples      in 0.0..=1.0
+```
+
+A **dark** A-scan is one whose strongest return sits below the loop's minimum
+detectable depth (`pipeline::MIN_MEASURABLE_FRACTION` = 1 % of the full-scale
+keyhole return, §19.10B): the chain's percentile peak search still reports the
+strongest noise bin as a "peak", and the loop refuses to call that a depth. The
+rule itself is unchanged — `dark_frac` only counts what it rejects, divided by
+`samples`, so it needs no new scale and no new unit. It is a fraction of the
+run's own A-scans.
+
+**Why it is useful.** It is the only KPI that separates *the loop had nothing to
+measure* from *the loop measured and was wrong*. `in_tolerance_frac`,
+`mean_abs_error_um` and the verdict are statements about the **true** depth,
+which the plant knows even where the chain is blind, so a blind seam can still
+read `pass` (the `beam-offset` seam does). On the seams of the published report:
+
+| scenario | `samples` | dark A-scans | `dark_frac` |
+|---|---|---|---|
+| `beam-offset` | 6 000 | 4 000 | 0.667 |
+| every other seam (`thickness-step`, `spatter`, `defocus`, `gap`, `power-drift`, `cu-to-al`, `open-warmup`) | 6 000 – 14 960 | 0 | 0.0 |
+
+`beam-offset` is the only dark seam, and its fraction is exactly two thirds
+rather than 1.0 because the offset fires at **8 ms of a 24 ms seam**: the first
+2 000 A-scans belong to an undisturbed seam the chain measures. The limiting
+case is asserted separately — the same seam with the disturbance moved to
+`t = 0` reads 1.0. `thickness-step` reads a clean 0.0, every A-scan measured,
+which is the other end of the same rule (§19.10B).
+
+**Its limits.** `dark_frac` says one thing: *the chain found no depth above the
+minimum detectable return on this A-scan*. It does **not** say:
+
+* that **the beam was off** the keyhole — a dark A-scan has several causes
+  inside the model (an offset spot, a seam that is not there, a return below the
+  floor) and the fraction cannot tell them apart;
+* that **the detector was silent** — the opposite is true and asserted: the
+  detector floor is *there*, the chain reports a noise peak (~60–100 against
+  ~30 500 for a keyhole) and it is the minimum-measurable rule that refuses to
+  call it a depth;
+* that **the weld was bad** — the plant's true depth is untouched by the
+  measurement chain, so `in_tolerance_frac`, `mean_abs_error_um` and the verdict
+  of a blind seam are still the plant's own numbers, and no weld result follows
+  from `dark_frac`.
+
+It is also a fraction of the run, not a rate: the same blind tail on a seam
+twice as long reads half the fraction. **Model availability, not a sensor
+statistic and not a weld result.** The report publishes it per controller (open
+loop beside closed loop, §20.2) next to the KPIs it complements, and the gate
+asserts the two ends of the rule — a clean 0.0 on the undisturbed seam, the
+blindable tail on the offset seam — rather than any particular value.
+
 ## 20. Browser playback and the published report (a recording, not a live weld)
 
 Two static pages now exist beside the demo. Both are **model-level, synthetic,
@@ -2878,7 +2939,10 @@ open-loop baseline, latency-0 variant) with each seam's natural-variability band
 (§20.2a), the Pareto of depth against `T_crit`, the timescale ladder and the FFT
 sweep table. Every figure comes from
 `data.json`; every number that came from a paper links its DOI, and the page
-links `docs/literature.md`. The report is regenerated on every Pages build
+links `docs/literature.md`. Each card's KPI table carries `dark_frac` (§19.13)
+for the open loop and the closed loop beside the KPIs it complements — the
+fraction of A-scans with **no measured depth**, labelled on the page as a model
+availability KPI and not a sensor statistic. The report is regenerated on every Pages build
 (`pages.yml` runs `python3 scripts/report/build_report.py` before the artifact
 upload), and `build_report.py --check` fails the gate when the committed JSON
 is stale.
@@ -2917,6 +2981,7 @@ python3 scripts/report/build_report.py          # (re)write web/report/data.json
 python3 scripts/report/build_report.py --check  # stale -> exit 1
 python3 scripts/gates/gate_t22_web.py           # GATE PASS: E2E-WEB
 python3 scripts/gates/gate_t26_report_variability.py  # GATE PASS: REPORT-VARIABILITY
+python3 scripts/gates/gate_t27_measurement_quality.py  # GATE PASS: MEASUREMENT-QUALITY
 ```
 
 The gate asserts the playback page's wording ("synthetic", "not real time",

@@ -193,6 +193,8 @@ function scenarios(doc) {
           <tr><td>verdict</td><td class="r">${esc(o.verdict)}</td>
             <td class="r">${esc(c.verdict)}</td></tr>
           ${row("A-scans inside the acceptance window", "in_tolerance_frac", 3, "")}
+          <tr><td>A-scans with <b>no measured depth</b> (<code>dark_frac</code>)</td>
+            <td class="r">${pct(o.dark_frac)}</td><td class="r">${pct(c.dark_frac)}</td></tr>
           ${row("mean |true depth − target|", "mean_abs_error_um", 1, " µm")}
           ${row("peak temperature at the probe", "peak_temp_c", 1, " °C")}
           ${row("windows in which the actuator clipped", "saturation_frac", 3, "")}
@@ -203,6 +205,15 @@ function scenarios(doc) {
             <td class="r">${esc(flag(c.blow_through))} / ${esc(flag(c.temp_exceeded))}</td></tr>
         </tbody>
       </table>
+      <p class="hint"><code>dark_frac</code> is the fraction of the seam's A-scans on
+        which the chain found <b>no measured depth</b>: no return above the loop's
+        minimum detectable depth, so the frame carries no depth at all — a dark
+        A-scan is <em>no measured depth</em>, never a depth of zero. It is a
+        <em>model availability</em> KPI of this simulated run, read from the same
+        <code>web/report/data.json</code> as every other figure on the page — not
+        a sensor statistic and not a weld result: it does not say the beam was
+        off, that the detector was silent, or that the weld was bad. A seam that
+        measures every A-scan reads 0 %.</p>
       ${naturalBlock(s.natural)}
       <p class="hint">Loop latency ${num(s.loop_latency_us, 2, " µs")} =
         ${num(s.latency_windows, 0, " whole windows")}; chain end to end
