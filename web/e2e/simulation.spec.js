@@ -103,3 +103,96 @@ test('simulation map: linked from the demo, the playback and the report, markers
   await page.click('nav a[href="simulation.html"]');
   await expect(page.locator('h1')).toHaveText('Whole-simulation map');
 });
+
+// The 2-D axisymmetric chain (MP-2D-SITE): a third diagram beside the model
+// chain and the 1-D column, with its own ordered list of stage cards. Every
+// phenomenological term the plan lists is named as rendered text, each stage
+// keeps its "models" / "does not" pair, and the section keeps the page's
+// disclaimers: model-level, phenomenological, not validated, no predicted
+// penetration — and every "does not" still says what the term is not.
+const TERMS_2D = [
+  '2-d', 'axisymmetric', 'temperature-dependent', 'plume attenuation',
+  'marangoni', 'melt pool width', 'keyhole radius', 'recoil pressure',
+  'spatter', 'pore', 'optical a-scan', 'control / actuator', 'report',
+  'multiphysics2d', 'phenomenological', 'not a validated cfd/fea simulation',
+  'no predicted weld penetration', 'pool_at_rim',
+];
+// one "does not" per stage, in the chain's order: the vocabulary that keeps
+// each term a labelled model choice rather than a solved or measured thing.
+const NOT_TERMS_2D = [
+  'not a cfd mesh', 'not property tables', 'not a second absorptivity',
+  'phenomenological, not solved', 'not a weld-bead width', 'not a drilled hole',
+  'not a load', 'not rates', 'it measures nothing', 'not evaluated',
+  'not comparable',
+];
+
+test('simulation map: the 2-D axisymmetric chain, term by term, and what each term is not', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const section = page.locator('section#axisymmetric');
+  await expect(section.locator('h2')).toContainText('2-D axisymmetric chain');
+  await expect(section.locator('h2')).toContainText('not validated');
+  await expect(section.locator('pre.axisymmetric')).toHaveCount(1);
+
+  // the terms, read as rendered text of the section itself
+  const text = (await section.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_2D) {
+    expect(text, `the 2-D section must say '${term}'`).toContain(term);
+  }
+  const cards = section.locator('ol.axisymmetric > li');
+  for (let i = 0; i < NOT_TERMS_2D.length; i++) {
+    const not = (await cards.nth(i).locator('dl.stage dd').nth(1).innerText())
+      .replace(/\s+/g, ' ').toLowerCase();
+    expect(not, `stage ${i + 1} must keep its "${NOT_TERMS_2D[i]}" disclaimer`)
+      .toContain(NOT_TERMS_2D[i]);
+  }
+
+  // the diagram lists eleven numbered stages, and the cards repeat them in order
+  const diagram = await section.locator('pre.axisymmetric').innerText();
+  const numbers = [...diagram.matchAll(/^ ?(\d{1,2}) /gm)].map((m) => Number(m[1]));
+  expect(numbers, 'the 2-D diagram numbers its stages 1..11').toEqual(
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  await expect(cards).toHaveCount(11);
+  const titles = [];
+  for (let i = 0; i < 11; i++) {
+    const card = cards.nth(i);
+    titles.push((await card.locator('h3').innerText()).toLowerCase());
+    await expect(card.locator('dl.stage dt.models')).toHaveCount(1);
+    await expect(card.locator('dl.stage dt.not')).toHaveText('does not');
+    await expect(card.locator('dl.stage dd').nth(0)).not.toHaveText('');
+    await expect(card.locator('dl.stage dd').nth(1)).not.toHaveText('');
+    // every stage says where it lives in the code
+    await expect(card.locator('p.where')).toContainText(/crates\/|field2d|stationmodel2d/i);
+  }
+  expect(titles[0]).toContain('axisymmetric field');
+  expect(titles[1]).toContain('temperature-dependent');
+  expect(titles[2]).toContain('plume');
+  expect(titles[3]).toContain('marangoni');
+  expect(titles[4]).toContain('melt pool width');
+  expect(titles[5]).toContain('keyhole radius');
+  expect(titles[6]).toContain('recoil pressure');
+  expect(titles[7]).toMatch(/spatter.*pore/);
+  expect(titles[8]).toContain('optical a-scan');
+  expect(titles[9]).toMatch(/control.*actuator/);
+  expect(titles[10]).toContain('report');
+
+  // the page's banner names the 2-D chain and keeps its non-validation claim
+  await expect(page.locator('.banner')).toContainText('2-D axisymmetric chain');
+  await expect(page.locator('.banner')).toContainText('four labelled');
+  await expect(page.locator('.banner')).toContainText('not a validated CFD/FEA simulation either');
+  await expect(page.locator('.banner')).toContainText('not to scale');
+
+  // the chains cross-reference each other, and the anchors resolve
+  await expect(page.locator('a[href="#axisymmetric"]')).toHaveCount(2);
+  await expect(page.locator('a[href="#p-thermal"]')).toHaveCount(1);
+  await expect(page.locator('#axisymmetric')).toHaveCount(1);
+  await expect(page.locator('#p-thermal')).toHaveCount(1);
+
+  // the 1-D chain and the model chain are untouched: still 8 and 7 stages
+  await expect(page.locator('ol.physical > li')).toHaveCount(8);
+  await expect(page.locator('ol.chain > li')).toHaveCount(7);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
