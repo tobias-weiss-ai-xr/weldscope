@@ -17,6 +17,14 @@ What goes in, and where it comes from:
   at the published loop latency, the same seam **open loop** (the baseline every
   closed loop is compared against), and the **latency-0 variant**
   (`--loop-latency-us 0`, the FPGA-only comparison that must change no KPI);
+* **the natural-variability band** of each scenario: one more run of the same
+  binary, `--natural-trials 3 --natural-seed 17`, which welds the same seam
+  three times with three different sensor realisations (seed and detector
+  floor) and reports min/mean/max of the KPIs instead of one number. That band
+  is a **model variability check, not a measurement**: the seed and the
+  detector floor are model choices, no measured sensor statistic is involved,
+  and the deterministic `trace` is untouched — it stays the recording the
+  browser plays back;
 * **the FFT sweep**: `cargo run -q -p fpgasim --bin fpgasim -- --sweep`;
 * **the timescale ladder**: assembled here from the run reports and from
   `config/sources.json`, so every rung carries the ledger's own `kind`
@@ -55,7 +63,35 @@ DISCLAIMER = (
 )
 MODEL = "model, not silicon"
 E2E_COMMAND = "cargo run -q -p pipeline --bin e2e -- --scenario <name> --controller p --report"
+NATURAL_COMMAND = ("cargo run -q -p pipeline --bin e2e -- --scenario <name> "
+                   "--controller p --natural-trials 3 --natural-seed 17 --report")
 SWEEP_COMMAND = "cargo run -q -p fpgasim --bin fpgasim -- --sweep"
+
+# Natural-variability trials per scenario, and the first sensor seed: the same
+# operating point the NATURAL-VARIABILITY gate runs, so the published band and
+# the acceptance gate quote one set of trials.
+NATURAL_TRIALS = 3
+NATURAL_SEED = 17
+
+# What the page shows of the summary `e2e --natural-trials` prints: copied
+# verbatim, never recomputed here. `pass`/`scrap`/`pass_frac` are the verdicts
+# across the realisations; the min/mean/max pairs are the band itself.
+NATURAL_KEYS = (
+    "trials",
+    "rows",
+    "mean_confidence",
+    "min_confidence",
+    "max_confidence",
+    "mean_in_tolerance_frac",
+    "min_in_tolerance_frac",
+    "max_in_tolerance_frac",
+    "pass",
+    "scrap",
+    "pass_frac",
+    "sources",
+    "disclaimer",
+    "model",
+)
 
 # Rungs of the timescale ladder: `ledger:<key>` reads config/sources.json,
 # `report:<figure>` reads the run reports in this document. `factor` scales a
@@ -113,6 +149,27 @@ def e2e(scenario: str, controller: str = "p", latency_us: float | None = None) -
     return run_json(args)
 
 
+def natural(scenario: str, controller: str = "p") -> dict:
+    """The natural-variability band of one seam, copied from the `e2e` JSON.
+
+    A second, separate invocation of the same binary: the seam, joint and
+    controller stay those of the deterministic run, only the sensor's seed and
+    detector floor vary across the trials. Nothing is derived here — the keys
+    below are read out of the summary the binary prints.
+    """
+    args = ["run", "-q", "-p", "pipeline", "--bin", "e2e", "--",
+            "--scenario", scenario, "--controller", controller,
+            "--natural-trials", str(NATURAL_TRIALS),
+            "--natural-seed", str(NATURAL_SEED), "--report"]
+    doc = run_json(args)
+    missing = [key for key in NATURAL_KEYS if key not in doc]
+    if missing:
+        sys.stderr.write("build_report: natural-variability summary of "
+                         f"{scenario} lacks {missing}\n")
+        raise SystemExit(1)
+    return {key: doc[key] for key in NATURAL_KEYS}
+
+
 def scenario_names() -> list[str]:
     return sorted(p.stem for p in SCENARIOS_DIR.glob("*.json"))
 
@@ -160,6 +217,7 @@ def one_scenario(name: str, rate_hz: float | None = None) -> dict:
     closed = e2e(name, "p")
     open_loop = e2e(name, "open")
     zero = e2e(name, "p", 0.0)
+    band = natural(name)
     file = load_scenario(name)
     return {
         "name": name,
@@ -180,6 +238,11 @@ def one_scenario(name: str, rate_hz: float | None = None) -> dict:
         "samples": closed["samples"],
         "windows": closed["windows"],
         "kpis": closed["kpis"],
+        # The same seam welded with three different sensor realisations: the
+        # min/mean/max band the page publishes next to the deterministic KPIs.
+        # A model variability check, not a measurement, and not the recording
+        # the browser replays — that is `trace` below, unchanged.
+        "natural": band,
         "open_loop": {"controller": open_loop["controller"], "kpis": open_loop["kpis"]},
         "latency_zero": {
             "loop_latency_us": zero["loop_latency_us"],
@@ -277,7 +340,8 @@ def build() -> dict:
         "model": MODEL,
         "units": "um (depth), W (power), mm/s (speed), s (time), degC (temperature), "
                  "us (latency)",
-        "commands": {"scenarios": E2E_COMMAND, "sweep": SWEEP_COMMAND},
+        "commands": {"scenarios": E2E_COMMAND, "natural": NATURAL_COMMAND,
+                     "sweep": SWEEP_COMMAND},
         "scenarios": reports,
         "timescales": ladder(reports),
         "sweep": sweep(),

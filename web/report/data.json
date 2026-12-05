@@ -5,6 +5,7 @@
   "units": "um (depth), W (power), mm/s (speed), s (time), degC (temperature), us (latency)",
   "commands": {
     "scenarios": "cargo run -q -p pipeline --bin e2e -- --scenario <name> --controller p --report",
+    "natural": "cargo run -q -p pipeline --bin e2e -- --scenario <name> --controller p --natural-trials 3 --natural-seed 17 --report",
     "sweep": "cargo run -q -p fpgasim --bin fpgasim -- --sweep"
   },
   "scenarios": [
@@ -42,6 +43,62 @@
         "temp_exceeded": false,
         "verdict": "pass",
         "windows": 75
+      },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.53506641450311,
+            "mean_confidence": 0.999809954961141,
+            "seed": 17,
+            "temp_exceeded": false,
+            "trial": 0,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.528812263457674,
+            "mean_confidence": 0.9997915689150493,
+            "seed": 18,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.528812263457674,
+            "mean_confidence": 0.9998091642061869,
+            "seed": 19,
+            "temp_exceeded": false,
+            "trial": 2,
+            "verdict": "pass"
+          }
+        ],
+        "mean_confidence": 0.9998035626941256,
+        "min_confidence": 0.9997915689150493,
+        "max_confidence": 0.999809954961141,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 3,
+        "scrap": 0,
+        "pass_frac": 1.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
       },
       "open_loop": {
         "controller": "open",
@@ -1366,6 +1423,63 @@
         "temp_exceeded": true,
         "verdict": "scrap",
         "windows": 150
+      },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 608.1514928005655,
+            "mean_confidence": 0.9994399472077687,
+            "seed": 17,
+            "temp_exceeded": true,
+            "trial": 0,
+            "verdict": "scrap"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 608.1524029351937,
+            "mean_confidence": 0.9994246661663055,
+            "seed": 18,
+            "temp_exceeded": true,
+            "trial": 1,
+            "verdict": "scrap"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 608.1524029351937,
+            "mean_confidence": 0.9994348911444346,
+            "seed": 19,
+            "temp_exceeded": true,
+            "trial": 2,
+            "verdict": "scrap"
+          }
+        ],
+        "mean_confidence": 0.9994331681728363,
+        "min_confidence": 0.9994246661663055,
+        "max_confidence": 0.9994399472077687,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 0,
+        "scrap": 3,
+        "pass_frac": 0.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396",
+          "10.2351/7.0000803"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
       },
       "open_loop": {
         "controller": "open",
@@ -3892,6 +4006,63 @@
         "verdict": "pass",
         "windows": 75
       },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.53506641450311,
+            "mean_confidence": 0.9994675183296203,
+            "seed": 17,
+            "temp_exceeded": false,
+            "trial": 0,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.528812263457674,
+            "mean_confidence": 0.9994497315088908,
+            "seed": 18,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.528812263457674,
+            "mean_confidence": 0.9994651214281718,
+            "seed": 19,
+            "temp_exceeded": false,
+            "trial": 2,
+            "verdict": "pass"
+          }
+        ],
+        "mean_confidence": 0.9994607904222277,
+        "min_confidence": 0.9994497315088908,
+        "max_confidence": 0.9994675183296203,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 3,
+        "scrap": 0,
+        "pass_frac": 1.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396",
+          "10.2351/7.0000803"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
+      },
       "open_loop": {
         "controller": "open",
         "kpis": {
@@ -5215,6 +5386,63 @@
         "temp_exceeded": true,
         "verdict": "scrap",
         "windows": 150
+      },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 637.9874088053489,
+            "mean_confidence": 0.9994427899519602,
+            "seed": 17,
+            "temp_exceeded": true,
+            "trial": 0,
+            "verdict": "scrap"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 637.9888767059039,
+            "mean_confidence": 0.9994362620512645,
+            "seed": 18,
+            "temp_exceeded": true,
+            "trial": 1,
+            "verdict": "scrap"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 637.9888767059039,
+            "mean_confidence": 0.999442122777303,
+            "seed": 19,
+            "temp_exceeded": true,
+            "trial": 2,
+            "verdict": "scrap"
+          }
+        ],
+        "mean_confidence": 0.9994403915935092,
+        "min_confidence": 0.9994362620512645,
+        "max_confidence": 0.9994427899519602,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 0,
+        "scrap": 3,
+        "pass_frac": 0.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396",
+          "10.2351/7.0000803"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
       },
       "open_loop": {
         "controller": "open",
@@ -7731,6 +7959,63 @@
         "temp_exceeded": false,
         "verdict": "pass",
         "windows": 187
+      },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 37.30721249898023,
+            "mean_confidence": 0.9994245343667301,
+            "seed": 17,
+            "temp_exceeded": false,
+            "trial": 0,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 37.3062972427974,
+            "mean_confidence": 0.999424908250411,
+            "seed": 18,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 37.30525451871438,
+            "mean_confidence": 0.9994261723788664,
+            "seed": 19,
+            "temp_exceeded": false,
+            "trial": 2,
+            "verdict": "pass"
+          }
+        ],
+        "mean_confidence": 0.9994252049986692,
+        "min_confidence": 0.9994245343667301,
+        "max_confidence": 0.9994261723788664,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 3,
+        "scrap": 0,
+        "pass_frac": 1.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396",
+          "10.3390/pr10071422"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
       },
       "open_loop": {
         "controller": "open",
@@ -10840,6 +11125,63 @@
         "verdict": "pass",
         "windows": 75
       },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 20.881267991784004,
+            "mean_confidence": 0.9994224127133687,
+            "seed": 17,
+            "temp_exceeded": false,
+            "trial": 0,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 20.874838368938313,
+            "mean_confidence": 0.9994238082567851,
+            "seed": 18,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 20.874838368938313,
+            "mean_confidence": 0.9994365501403809,
+            "seed": 19,
+            "temp_exceeded": false,
+            "trial": 2,
+            "verdict": "pass"
+          }
+        ],
+        "mean_confidence": 0.9994275903701783,
+        "min_confidence": 0.9994224127133687,
+        "max_confidence": 0.9994365501403809,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 3,
+        "scrap": 0,
+        "pass_frac": 1.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396",
+          "10.3390/pr10071422"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
+      },
       "open_loop": {
         "controller": "open",
         "kpis": {
@@ -12164,6 +12506,63 @@
         "temp_exceeded": false,
         "verdict": "pass",
         "windows": 75
+      },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 30.861582585749307,
+            "mean_confidence": 0.9978198941548665,
+            "seed": 17,
+            "temp_exceeded": false,
+            "trial": 0,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 30.861232284761353,
+            "mean_confidence": 0.9978269068400065,
+            "seed": 18,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 30.857756772616902,
+            "mean_confidence": 0.997655971844991,
+            "seed": 19,
+            "temp_exceeded": false,
+            "trial": 2,
+            "verdict": "pass"
+          }
+        ],
+        "mean_confidence": 0.9977675909466214,
+        "min_confidence": 0.997655971844991,
+        "max_confidence": 0.9978269068400065,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 3,
+        "scrap": 0,
+        "pass_frac": 1.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396",
+          "10.3390/mi13111937"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
       },
       "open_loop": {
         "controller": "open",
@@ -13490,6 +13889,62 @@
         "temp_exceeded": false,
         "verdict": "pass",
         "windows": 112
+      },
+      "natural": {
+        "trials": 3,
+        "rows": [
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 50.35497763086312,
+            "mean_confidence": 0.9994373960154397,
+            "seed": 17,
+            "temp_exceeded": false,
+            "trial": 0,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 1.5,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 50.34958075277757,
+            "mean_confidence": 0.9994295223483017,
+            "seed": 18,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 2.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 50.34958075277757,
+            "mean_confidence": 0.9994398717369352,
+            "seed": 19,
+            "temp_exceeded": false,
+            "trial": 2,
+            "verdict": "pass"
+          }
+        ],
+        "mean_confidence": 0.9994355967002256,
+        "min_confidence": 0.9994295223483017,
+        "max_confidence": 0.9994398717369352,
+        "mean_in_tolerance_frac": 1.0,
+        "min_in_tolerance_frac": 1.0,
+        "max_in_tolerance_frac": 1.0,
+        "pass": 3,
+        "scrap": 0,
+        "pass_frac": 1.0,
+        "sources": [
+          "10.1088/0022-3727/26/3/022",
+          "10.2351/1.5058872",
+          "10.2351/7.0000336",
+          "10.3390/ma16031069",
+          "10.1016/j.jajp.2026.100396"
+        ],
+        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "model": "model, not silicon"
       },
       "open_loop": {
         "controller": "open",

@@ -2856,12 +2856,12 @@ not silicon and not a weld recipe**, and neither claims real time.
 ### 20.1 What the browser actually does
 
 `scripts/report/build_report.py` runs the same `e2e` binary the acceptance gate
-runs, once per scenario, and freezes the result into `web/report/data.json`:
-the KPIs, one `trace` point per control window, the joint geometry and the
-DOIs. `web/e2e-weld.html` loads that recording and **replays it** window by
-window — four boxes for the joint, two depth ribbons (true depth from the
-plant, measured depth from the OCT chain), the terminal's top face as the
-"don't cross" plane, a scrubber and OrbitControls.
+runs, once per scenario and controller, and freezes the result into
+`web/report/data.json`: the KPIs, one `trace` point per control window, the
+joint geometry and the DOIs. `web/e2e-weld.html` loads that recording and
+**replays it** window by window — four boxes for the joint, two depth ribbons
+(true depth from the plant, measured depth from the OCT chain), the terminal's
+top face as the "don't cross" plane, a scrubber and OrbitControls.
 
 It does **not** recompute the seam in the browser. A WASM recomputation of the
 36 ms / 9 000 A-scan seam takes minutes (the native binary already takes ~8 s,
@@ -2874,13 +2874,41 @@ sensor and not a real-time loop.
 ### 20.2 The report page
 
 `web/report/index.html` is a static document: per-scenario KPIs (closed loop,
-open-loop baseline, latency-0 variant), the Pareto of depth against `T_crit`,
-the timescale ladder and the FFT sweep table. Every figure comes from
+open-loop baseline, latency-0 variant) with each seam's natural-variability band
+(§20.2a), the Pareto of depth against `T_crit`, the timescale ladder and the FFT
+sweep table. Every figure comes from
 `data.json`; every number that came from a paper links its DOI, and the page
 links `docs/literature.md`. The report is regenerated on every Pages build
 (`pages.yml` runs `python3 scripts/report/build_report.py` before the artifact
 upload), and `build_report.py --check` fails the gate when the committed JSON
 is stale.
+
+### 20.2a The natural-variability band on the report (a model check)
+
+The deterministic KPIs of §20.2 are one sensor realisation, so the report now
+publishes the natural-variability distribution of §19.12 next to them.
+`build_report.py` runs one extra `e2e` invocation per scenario —
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --scenario <name> --controller p --natural-trials 3 --natural-seed 17 --report
+```
+
+— and copies its summary verbatim under a `natural` key of that scenario
+(`trials`, `rows`, `pass`/`scrap`/`pass_frac`, and the min/mean/max of
+`in_tolerance_frac` and `mean_confidence`, plus the trial `sources`). Every
+scenario card renders it as **natural variability (model, not measurement)**:
+`in_tolerance` and `confidence` as mean [min, max], the trial count, the
+pass/scrap verdicts and one collapsible row per trial with its seed and detector
+floor.
+
+Two things this is not. It is **not a measurement**: the sensor seed and the
+detector floor are model choices, no measured sensor statistic stands behind the
+band's width, and nothing here is a weld result or a predicted penetration — the
+band is model variability, and it only says whether the KPIs move when the
+sensor's own noise realisation moves. And it **does not replace the recording**:
+the deterministic `trace` of each seam is unchanged and stays what
+`web/e2e-weld.html` replays; the band is published beside it, never in its
+place.
 
 ### 20.3 How to reproduce, and what the gate checks
 
@@ -2888,12 +2916,18 @@ is stale.
 python3 scripts/report/build_report.py          # (re)write web/report/data.json
 python3 scripts/report/build_report.py --check  # stale -> exit 1
 python3 scripts/gates/gate_t22_web.py           # GATE PASS: E2E-WEB
+python3 scripts/gates/gate_t26_report_variability.py  # GATE PASS: REPORT-VARIABILITY
 ```
 
 The gate asserts the playback page's wording ("synthetic", "not real time",
 "not a weld pool", "not a weld recipe"), that it draws from the recording, that
 every scenario in `data.json` carries KPIs and ledger DOIs, that the report
 page renders them, and that the Playwright spec loads one recording and replays
-it deterministically.
+it deterministically. The REPORT-VARIABILITY gate adds the band: that
+`build_report.py` calls `e2e --natural-trials`, that every committed scenario
+carries a `natural` summary with at least two trials whose `rows` match, an
+ordered confidence range inside 0..1, that `report.js` labels it as model
+variability, that the page and this document say what the band is not, and that
+the committed JSON is what a fresh build produces.
 
 ---
