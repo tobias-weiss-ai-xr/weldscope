@@ -40,6 +40,15 @@
           padding: .75rem 1rem; margin: 0 0 1rem; }
   .card h3 { margin: 0 0 .35rem; font-size: .95rem; color: var(--acc); }
   .card .notes { color: #9fb2cc; font-size: .82rem; margin: .5rem 0 0; }
+  .natural { margin: .75rem 0 0; padding: .6rem .75rem .5rem; border-radius: 8px;
+             background: #101623; border: 1px dashed #2b3a55; }
+  .natural h4 { margin: 0 0 .3rem; font-size: .82rem; color: #c8d3e6;
+                font-weight: 600; letter-spacing: .02em; }
+  .natural table { font-size: .82rem; }
+  .natural .range { color: #9fb2cc; }
+  .natural details { margin: .4rem 0 0; }
+  .natural summary { cursor: pointer; margin: 0; }
+  .natural-rows th, .natural-rows td { font-size: .78rem; }
   .chips { display: flex; flex-wrap: wrap; gap: .4rem .6rem; margin: .35rem 0 0; }
   .doi { font-size: .75rem; color: #9fb2cc; }
   .doi a { color: var(--acc); }
@@ -64,7 +73,9 @@
      <code>web/report/data.json</code>, which
      <code>scripts/report/build_report.py</code> regenerates from
      <code>cargo run -q -p pipeline --bin e2e -- --scenario &lt;name&gt;
-     --controller p --report</code>. Static page: no server, no live data,
+     --controller p --report</code>, plus the same binary's
+     <code>--natural-trials 3 --natural-seed 17</code> run for the natural
+     variability band. Static page: no server, no live data,
      nothing fetched but that one JSON file.</p>
   <nav><a href="../index.html">← demo</a> ·
        <a href="../e2e-weld.html">E2E weld playback</a> ·
@@ -77,6 +88,19 @@
      <span id="disclaimer"></span> Nothing on this page is a measurement, a
      weld schedule or a predicted weld penetration: every KPI is a <em>relative</em>
      statement between controllers on the same simulated seam.</p>
+
+  <p class="banner"><b>Natural variability is a model check, not a measurement.</b>
+     Each scenario card carries a natural variability band: the same seam welded
+     with three different sensor realisations (a different sensor seed and a
+     detector floor varied across the recipe's stated band), reported as
+     mean [min, max] of the KPIs. It answers one question only — do the KPIs
+     move when the sensor's own noise realisation moves? The seed and the
+     detector floor are model choices, no measured sensor statistic is behind
+     them, and the band is not a weld result and predicts no penetration. The
+     deterministic trace of each seam stays what the
+     <a href="../e2e-weld.html">playback page</a> replays; the band is published
+     next to it, never in its place. Not a weld recipe, not silicon, not real
+     sensor data — and not a measurement.</p>
 
   <section id="pareto">
     <h2>Pareto: depth error against peak temperature</h2>
@@ -107,6 +131,12 @@
 
   <section id="scenarios">
     <h2>Scenarios</h2>
+    <p class="hint">Each card shows the deterministic run (closed loop, open-loop
+      baseline, latency-0 variant) and, under it, the natural variability band of
+      that seam: <code>in_tolerance</code> and <code>confidence</code> as
+      mean [min, max] over three sensor realisations, with the trial count and the
+      pass/scrap verdicts. The band is model variability, not a measurement and
+      not a weld result; the recorded trace is unchanged by it.</p>
     <nav class="toc" id="toc">
       <a href="#s-beam-offset">beam-offset</a> ·
       <a href="#s-cu-to-al">cu-to-al</a> ·
