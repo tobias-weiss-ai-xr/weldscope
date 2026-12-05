@@ -3209,3 +3209,103 @@ twelve material/optical keys exist in `config/sources.json`, that each carries
 projects (LaserbeamFoam, beamWeldFoam, OptiPuls, Schmoeller), and that this
 document states the model is multiphysics and **not a validated** CFD/FEA
 simulation. It asserts wording and provenance, no physical result.
+
+### 21.5 The reduced-order core: `crates/multiphysics`
+
+`crates/multiphysics` is the model §21 describes, as a workspace member with no
+new third-party dependency (`sim` for the provenance ledger, `serde`/`serde_json`
+for the report snapshot). It is a *reduced-order* model: one column of the
+workpiece, resolved in depth, not a mesh and not a CFD solver.
+
+| Module | What it is |
+|---|---|
+| `material` | the Al/Cu constants and their provenance labels |
+| `thermal` | the 1-D field, its phase change, its melt front |
+| `keyhole` | the optical keyhole and its synthetic A-scan |
+| `station` | `StationModel`: all of it behind one plant API |
+
+**The physics, and where each term is a choice rather than a citation:**
+
+```text
+rho cp dT/dt = d/dz( k dT/dz ) + q(z) - rho cp (v/L_adv) (T - T_amb)
+                              ^^^^^   ^^^^^^^^^^^^^^^^^^^
+                 absorbed power,   the lateral refresh of the moving source:
+                 spread over the   a labelled model choice that stands in for
+                 depth the keyhole the sideways advection a 1-D column cannot
+                 has opened        resolve (it is why a faster scan heats a
+                                   thinner layer)
+```
+
+* **Backward Euler**, one tridiagonal solve per sub-step (a Thomas algorithm in
+  the crate, no dependency): implicit, so there is no CFL condition — a test
+  drives it at ten times the explicit limit and the field stays finite and
+  monotone in depth.
+* **Phase change by enthalpy projection**: each cell carries a liquid fraction,
+  and after the solve its enthalpy `cp (T - T_amb) + L f` is split back into a
+  temperature and a fraction over the solidification interval. The latent heat
+  is therefore paid for exactly where it is owed, whatever the step size, in
+  both directions (melting and freezing).
+* **The keyhole is the boiling isotherm.** No cell may sit above its own boiling
+  point; the energy that would have heated it further is counted as a
+  vaporisation loss and reported (`vapour_loss_w`), because recoil pressure and
+  evaporation are outside the model.
+* **Two depths, kept apart**: `depth_um()` is the optical keyhole (what the
+  A-scan shows), `melt_pool_depth_um()` the melting isotherm, and
+  `melt_film_depth_um()` the molten layer between them — the §21.1 consequence
+  of Schmoeller et al. 2020 that keyhole depth ≠ melt-pool depth.
+* **The joint clamps the depth.** The field ends at the back face, so when the
+  boiling isotherm reaches it the keyhole has left the joint: `depth_um()`
+  saturates at the thickness and `blow_through()` says the clamp bound.
+
+**Three numbers in the crate are not ledger entries, and are labelled as
+in-crate model choices rather than dressed up as sourced:** the two boiling
+points (the ledger's material set stops at the melting point), the
+solidification half-width the latent heat is spread over, and the effective
+deposition radius of the column. `Material::labels` returns every constant with
+its kind and its note, so a report can print the whole set; the material and
+optical entries come back as `assumption`, because the corpus is silent on
+material properties.
+
+**The API a pipeline uses** (mirroring `sim::KeyholeModel`, so the empirical map
+can be swapped for this model):
+
+```rust,ignore
+let mut station = StationModel::alcu_tab();
+let scan = station.advance_with_input(800.0, 175.0); // one control step -> A-scan
+let keyhole_um = station.depth_um();                  // the optical keyhole
+let melt_um    = station.melt_pool_depth_um();        // the melt front
+let film_um    = station.melt_film_depth_um();        // melt film below the keyhole
+let peak_c     = station.temperature_c();             // solved melt-pool peak
+let profile    = station.temperature_profile_c(32);   // depth-resolved temperature
+let blown      = station.blow_through();              // the joint's clamp bound
+```
+
+`scan()` is the depth-domain reflectivity of the modelled cavity — the keyhole
+bottom at `depth_um / depth_bin_um`, the workpiece surface at bin 0, a secondary
+(melt-film/second-surface) return at twice the depth, plus a detector floor and
+deterministic detector noise. It is non-negative and finite by construction, and
+it is synthetic: it measures nothing.
+
+### 21.6 What the core's gate checks, and what the tests assert
+
+`python scripts/gates/gate_t33_multiphysics_core.py` asserts that
+`crates/multiphysics` exists as a workspace member with `Cargo.lock` updated,
+that its source speaks the five terms of the task (`thermal`, `melt`, `phase`,
+`keyhole`, `latent`) and exposes `advance_with_input` and `depth_um`, and that
+`cargo test -p multiphysics` is green.
+
+The tests assert the *shape* of one reduced-order energy balance, and nothing
+else: more power deepens the modelled keyhole, more speed shallows it, a thin
+joint clamps the depth and reports a blow-through where a thick one keeps
+headroom, the melt pool is never shallower than the keyhole and the melt film
+never negative, the fields stay finite and inside `[ambient, boiling]` across a
+240-step sweep of the envelope, the A-scan is finite and non-negative with a
+surface return, and the latent heat measurably costs both melt depth and
+sensible heat. One test records the model's own plateau — at slow speeds the
+cavity drills through the 450 µm aluminium foil and stalls where the copper
+begins, because copper boils 92 K higher — so nobody reads it as a dead model.
+
+**None of this validates a weld.** The depths those tests compare are the
+model's own output at two operating points, never a measured cross-section; the
+effective deposition radius is a labelled choice, not a fit to the anchor's
+0.68 mm; and no number in the crate is a predicted weld penetration.

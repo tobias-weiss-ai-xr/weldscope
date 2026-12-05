@@ -1,0 +1,12 @@
+[package]
+name = "multiphysics"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# The provenance ledger: `config/sources.json` is the only place a number enters
+# the model, and `sim::Sources` is its one reader. A path dependency, no new
+# third-party crate.
+sim = { path = "../sim" }
+serde.workspace = true
+serde_json.workspace = true
