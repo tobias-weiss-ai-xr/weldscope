@@ -3497,3 +3497,110 @@ The tests assert what the mode owes and nothing more:
 model's own output on one seam; the KPI it reports is a relative statement about
 a controller on that model; and no number in either mode is a predicted weld
 penetration.
+
+---
+
+## 23. The 2-D axisymmetric step: provenance first, and what it still is not
+
+The model of sections 21 and 22 is **one column** of the workpiece resolved in
+depth. `docs/plan-multiphysics2d.md` takes the next step: a **2-D axisymmetric**
+field (depth `z` x radius `r`) with four phenomenological terms added to the
+energy balance — temperature-dependent conductivity and specific heat, recoil
+pressure at the keyhole, a radial Marangoni-like melt spread, and a Beer-Lambert
+attenuation of the beam by the vapour plume — plus a melt-pool radius and a
+keyhole radius beside the two depths.
+
+This section is written **before the code exists**, on purpose. In this
+repository a number may enter the model only through `config/sources.json`, and
+a term may enter only with its label attached, so the provenance of the 2-D
+terms is fixed first (`MP-2D-SOURCES`, the ledger entries below), and the
+implementation follows it: `field2d` and `StationModel2D` in
+`crates/multiphysics`, the `--physical2d` comparison mode in the pipeline, and
+the site text. Until those land, this section describes a plan and its
+constants, not a running model.
+
+### 23.1 The terms, and the one number behind each
+
+| Term | Model form | Ledger key | Value | Kind |
+|---|---|---|---|---|
+| temperature-dependent conductivity | `k(T) = k_w_mk * (1 + k_temp_coeff * (T - 20 degC))`, clamped at a positive floor | `material.al.k_temp_coeff` | -5e-4 1/K | assumption |
+| | | `material.cu.k_temp_coeff` | -1e-4 1/K | assumption |
+| temperature-dependent specific heat | `cp(T) = cp_j_kgk * (1 + cp_temp_coeff * (T - 20 degC))` | `material.al.cp_temp_coeff` | 2e-4 1/K | assumption |
+| | | `material.cu.cp_temp_coeff` | 2e-4 1/K | assumption |
+| recoil pressure | `p_eff = recoil.pressure_ratio * p_recoil(T_boil)`, an effective deepening drive at the boiling isotherm | `recoil.pressure_ratio` | 0.55 | assumption |
+| Marangoni / radial spread | a radial melt-spread term driven by the gradient magnitude; widens the pool, never drives the depth | `marangoni.gradient` | 1e-4 N/(m K) | assumption |
+| plume attenuation | `exp(-coeff * L_plume)` on the beam path above the keyhole | `plume.absorption_coeff_m_inv` | 100 1/m | assumption |
+| grid, depth | depth cells of the axisymmetric field (~12 um per cell over the 750 um joint) | `field2d.cells` | 64 | assumption |
+| grid, radius | radial cells of the axisymmetric field | `field2d.radius_cells` | 32 | assumption |
+| time step | backward Euler again, so no CFL condition: a resolution choice, not a stability one | `field2d.step_s` | 1e-3 s | assumption |
+
+**Every one of them is a model choice, not a measured value.** The embedded
+60-paper corpus carries no recoil-pressure, no Marangoni and no plume paper — no
+abstract in `docs/oct-research/papers.json` mentions recoil, vapour pressure,
+surface tension or attenuation — and no paper prescribes a grid or a time step
+for this joint. So all ten entries are `assumption` with a written why, exactly
+like the material constants of section 21.2: the ledger says what each number
+stands in for, and no entry dresses a handbook figure as a measurement.
+
+Three consequences are worth writing down, because they are where a 2-D model
+quietly becomes dishonest:
+
+* **A linear `k(T)` must be clamped.** Carried to the aluminium boiling point,
+  -5e-4 /K would give `1 - 5e-4 * 2450 = -0.225`: a negative conductivity. The
+  model clamps the factor at a positive floor and the ledger entry says so; the
+  coefficient is a small-signal slope, not a property table.
+* **The plume must not be counted twice.** `laser.absorptivity_al` and
+  `laser.absorptivity_cu` already fold plume losses into an effective
+  absorptivity. The 2-D model therefore uses `plume.absorption_coeff_m_inv` for
+  the plume's path-length taper only, and never on top of an absorptivity that
+  already includes it.
+* **The grid is not a convergence statement.** 64 x 32 cells is what keeps the
+  field cheap inside a control loop; no mesh study backs it, and none is
+  claimed.
+
+### 23.2 What is adopted from the precedent, and what is not
+
+Adopted: the **structure**. LaserbeamFoam and beamWeldFoam (OpenFOAM) and
+OptiPuls (FEniCS) establish that recoil, Marangoni flow, plume attenuation and
+temperature-dependent properties *belong* in a weld-pool model, and
+Schmoeller et al. 2020 (doi:10.2351/7.0000072) establishes that the keyhole and
+the melt pool are two different things — which in 2-D gives **two radii** (the
+keyhole radius the A-scan looks down, the melt-pool radius at the melting
+isotherm) beside the **two depths** of section 21.1. The 2-D model is required to
+keep all four apart and never to report one as the other.
+
+Not adopted: the machinery that solves those terms. No VOF free surface, no
+Navier-Stokes melt-pool flow, no ray tracing through a resolved plume, no
+property database, no OpenFOAM/FEniCS/MOOSE dependency, and no calibration
+claim. Each term enters as **one labelled coefficient** with a stated meaning,
+which is the difference between *phenomenological* and *solved*, and the whole
+point of the step: a 2-D axisymmetric field with four labelled terms can run
+inside a control loop at zero runtime dependency; a CFD solver cannot.
+
+### 23.3 What the 2-D model may and may not say
+
+* It may say: with these labelled constants, more power deepens and widens the
+  modelled pool and keyhole, more speed shallows and narrows them, the
+  keyhole radius stays inside the melt-pool radius, the fields stay finite and
+  inside `[ambient, boiling]`, and a thick joint still clamps the depth.
+* It may **not** say: that the model is validated, or that more physics brings
+  it closer to validation; that any of the ten coefficients is a measured
+  property; that the mesh is converged; that the model predicts a weld
+  penetration; or that a real plume/recoil/Marangoni configuration was
+  reproduced. **It is not a validated CFD/FEA simulation, and the 2-D model is
+  not validated against anything either** - adding dimensions adds labelled
+  assumptions, not evidence.
+* The empirical map of section 19 **stays the default**, for the reason section
+  22.4 gives: the 2-D model is anchored on no measured penetration either, so
+  `--physical2d` is a comparison beside `--physical`, never a replacement.
+
+### 23.4 How to reproduce, and what the gate checks
+
+`python scripts/gates/gate_t36_multiphysics2d_sources.py` asserts that the ten
+keys above exist in `config/sources.json`, that each carries `value`, `unit` and
+a `kind` of `sourced`/`derived`/`assumption`, that an `assumption` states its
+why (and a `sourced` entry its DOI), that `docs/literature.md` discusses the
+2-D axisymmetric model and the recoil, Marangoni and plume terms, and that this
+document names the 2-D model and keeps the non-validation claim. It asserts
+wording and provenance, **no physical result** — the model itself is built and
+tested by `MP-2D-CORE` and its gate.
