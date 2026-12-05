@@ -57,12 +57,24 @@ def load(p):
         fail(f"{p} is not valid JSON: {ex}")
 
 
+def cargo_target_dir():
+    """Keep Windows and Linux build artifacts apart.
+
+    A shared `target/` mixes rlibs built by different rustc versions (Chocolatey
+    vs rustup, Windows vs WSL); cargo then refuses the doctest/library run with
+    E0514. Per-platform target dirs make every gate and report build reproducible
+    on the toolchain that actually runs it.
+    """
+    return REPO / "target" / ("win" if os.name == "nt" else "linux")
+
+
 def run(cmd, cwd=None, env=None, timeout=2400):
     print("+ " + " ".join(cmd), flush=True)
     e = dict(os.environ)
     # rustup's toolchain carries the wasm32 target; Chocolatey's older rustc does not.
     if CARGO_BIN.is_dir():
         e["PATH"] = str(CARGO_BIN) + os.pathsep + e.get("PATH", "")
+    e.setdefault("CARGO_TARGET_DIR", str(cargo_target_dir()))
     if env:
         e.update(env)
     try:

@@ -118,24 +118,35 @@ LADDER = (
 
 
 def cargo_bin() -> str:
-    """`cargo`, whatever the caller put on PATH; rustup's only as a fallback.
+    """Use rustup's `cargo` first, the same toolchain the gates use.
 
-    The acceptance gates already prepend `~/.cargo/bin` (the toolchain that
-    carries the wasm32 target), so overriding PATH here would fight them.
+    Chocolatey's older `cargo` and rustup's newer one write incompatible rlibs
+    into one `target/`; preferring rustup and a per-platform target dir fixes the
+    E0514 doctest/library mismatch instead of masking it.
     """
+    rustup = Path.home() / ".cargo" / "bin"
+    for name in ("cargo.exe", "cargo"):
+        exe = rustup / name
+        if exe.is_file():
+            return str(exe)
     if shutil.which("cargo") is None:
-        rustup = Path.home() / ".cargo" / "bin"
         if rustup.is_dir():
             os.environ["PATH"] = str(rustup) + os.pathsep + os.environ.get("PATH", "")
     return "cargo"
+
+def cargo_target_dir() -> Path:
+    """Windows and Linux builds must not share rlibs from different rustc versions."""
+    return ROOT / "target" / ("win" if os.name == "nt" else "linux")
 
 
 def run_json(args: list[str], timeout: int = 3600) -> dict:
     """Run a command and parse the one JSON object it prints on its last line."""
     cmd = [cargo_bin(), *args]
+    env = dict(os.environ)
+    env.setdefault("CARGO_TARGET_DIR", str(cargo_target_dir()))
     proc = subprocess.run(cmd, cwd=str(ROOT), stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout)
+                          errors="replace", timeout=timeout, env=env)
     lines = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith("{")]
     if proc.returncode != 0 or not lines:
         sys.stderr.write(f"build_report: {' '.join(cmd)} gave no JSON "
