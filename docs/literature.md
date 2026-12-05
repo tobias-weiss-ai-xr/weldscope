@@ -161,6 +161,84 @@ so no corpus-verification claim is made for them. Each entry states the one numb
   18 us loop response is the model's assumption, not the paper's number.
   **Anchors `ici.loop_response_s`.**
 
+## Material and thermal constants
+
+The reduced-order thermal/melt model behind the physical mode
+(`docs/design-fpga-ai.md` §21) needs material data, and **the embedded 60-paper
+snapshot is silent on material properties**: no abstract in
+`docs/oct-research/papers.json` states a density, a thermal conductivity, a
+specific heat, a melting point, a latent heat or an absorptivity, and the
+papers that do report the joint geometry (Sokolov 2020,
+doi:10.2351/7.0000336; Brežan 2023, doi:10.2351/7.0000803) print no property
+values for the Al 1050 and Ni-plated Cu foils they weld.
+
+So every material and optical constant in `config/sources.json` is an
+`assumption` with a written `why`: a nominal pure-metal figure, labelled as
+such. **None of them is measured, calibrated or claimed for any real foil**,
+and none of them implies a predicted weld penetration.
+
+| ledger key | value | status |
+|---|---|---|
+| `material.al.rho_kg_m3` | 2700 kg/m^3 | nominal density of pure Al — assumption |
+| `material.al.k_w_mk` | 235 W/(m K) | nominal conductivity of pure Al, used as a constant — assumption |
+| `material.al.cp_j_kgk` | 900 J/(kg K) | nominal specific heat of pure Al — assumption |
+| `material.al.melting_c` | 660 degC | pure-Al melting point; alloys melt over a range — assumption |
+| `material.al.latent_j_kg` | 3.97e5 J/kg | latent heat of fusion of pure Al — assumption |
+| `material.cu.rho_kg_m3` | 8960 kg/m^3 | nominal density of pure Cu — assumption |
+| `material.cu.k_w_mk` | 385 W/(m K) | nominal conductivity of pure Cu, used as a constant — assumption |
+| `material.cu.cp_j_kgk` | 385 J/(kg K) | nominal specific heat of pure Cu — assumption |
+| `material.cu.melting_c` | 1085 degC | pure-Cu melting point — assumption |
+| `material.cu.latent_j_kg` | 2.05e5 J/kg | latent heat of fusion of pure Cu — assumption |
+| `laser.absorptivity_al` | 0.10 | effective (folded-in) absorptivity of the Al partner — assumption |
+| `laser.absorptivity_cu` | 0.05 | effective absorptivity of the Cu partner — assumption |
+
+Two things the corpus *does* support, and only qualitatively: absorption is
+material- and wavelength-specific (Schmoeller 2019, doi:10.2351/1.5096104),
+and copper couples better at 515 nm than in the near infrared (Beck 2021,
+doi:10.3390/app11062655) — which is why the copper absorptivity entry is half
+the aluminium one. The numbers themselves are model choices, and the ledger
+says so in each entry rather than dressing a handbook figure as a measurement.
+
+### Similar simulation projects
+
+Open-source weld/melt-pool solvers and the numerical weld-pool literature are
+the design precedent for the structure of the reduced-order model. They are
+cited for **what they teach**, not for constants, and no code is taken from
+them (their GPL/LGPL licences attach to their own repositories, not to
+WeldScope).
+
+| Project | What it is | What WeldScope adopts | What WeldScope does not adopt |
+|---|---|---|---|
+| **LaserbeamFoam** (OpenFOAM, GPL-3.0) — <https://github.com/laserbeamfoam/LaserbeamFoam> | OpenFOAM laser ray-tracing plus melt-pool fluid-flow framework for additive manufacturing. | The **physics checklist** such solvers carry, and WeldScope names term by term: absorbed power, phase change with a latent-heat sink, keyhole/recoil, melt pool, spatter and pore mechanisms. | The OpenFOAM dependency and the 3-D VOF solver: not real-time at a 250 kHz A-scan rate, and a CFD stack contradicts the zero-runtime-dependency invariant. |
+| **beamWeldFoam** (OpenFOAM, GPL-3.0) — <https://github.com/tomflint22/beamWeldFoam> | OpenFOAM thermal-fluid dynamics solver for advanced manufacturing: beam heat source, melt-pool flow, phase change. | Recoil and melt-pool instability as model *terms*, plus the habit such solvers follow: compare with experiment before trusting a field. | The full VOF/mesh machinery and the calibration claim: WeldScope has no cross-sections to calibrate against. |
+| **OptiPuls** (FEniCS, GPL-3.0) — <https://github.com/optipulsproject/python-optipuls> | Numerical model for single-spot pulsed laser beam welding, used to optimise pulse parameters. | The **PDE/energy-balance structure** (conduction + phase change, explicit time stepping) and the parameter-optimisation mindset. | The FEniCS dependency and the pulse-only scope; WeldScope models a continuous seam behind a control loop. |
+| **MALAMUTE** (MOOSE, LGPL-2.1, Idaho National Laboratory) — <https://github.com/idaholab/malamute> | MOOSE application for advanced-manufacturing modelling and simulation: a represented melt surface/phase front plus thermo-mechanics. | The **phase-front/level-set idea** for the melt and keyhole boundary, which is why the model carries a melt front as an explicit state instead of a depth multiplier. | The MOOSE dependency, full thermo-mechanics and 3-D resolution. |
+| **Schmoeller et al. 2020**, *J. Laser Appl.* 32, 022036, doi:10.2351/7.0000072 | Numerical weld-pool simulation used to improve the accuracy of inline OCT weld-depth measurement; shows that the OCT keyhole depth and the melt-pool depth differ by a melt film below the keyhole. | **Keyhole depth != melt-pool depth**: the model keeps two depths (melt-pool depth from the thermal field, optical keyhole depth from the vapour cavity) and the OCT A-scan observes the second one. | Any claim that WeldScope's agreement with the published anchors is a metallographic calibration like theirs. |
+| **Will et al. 2022**, *Micromachines* 13, 2243, doi:10.3390/mi13122243 (in the corpus) | Depth-measurement algorithms for scanning OCT on copper: intensity accumulation in a region of interest, segmentation, rejection of unstable/dark scans. | The **signal-processing structure** (segment, integrate in the ROI, reject unstable scans) the depth extractor follows, and the melt-pool-fluctuation reading (13, 1937, doi:10.3390/mi13111937) already behind the `spatter` scenario. | A reimplementation of their exact algorithms, and any of their measured accuracy figures as WeldScope accuracy. |
+| **Webster 2012** (ICI, CLEO 2012), doi:10.1364/cleo_at.2012.atu3l.5 | Inline coherent imaging: measuring and controlling depth in industrial laser processes. | The **optical-depth-plus-feedback framing**: one depth number per capture, a closed loop on it. | Any hardware or laser calibration. The peer-reviewed journal companion (Webster, Wright & Fraser, *Optics Letters* 39 (2014) 6217, doi:10.1364/ol.39.006217, in the corpus) is the entry the ledger actually cites, as `ici.line_rate_hz`. |
+| **WeldCraft** (open-source weld scripts, MIT) | Script collection for heat flow and hydrogen cracking in thick-section steel welding; named as design precedent in `docs/plan-multiphysics.md`. | The **provenance-first workflow**: open scripts, stated assumptions, no black-box constants. | A laser-keyhole model — different process, different physics. No repository URL is pinned here because the name is used by several unrelated repositories and none could be verified as the referenced project. |
+
+What WeldScope takes from them, one line each:
+
+* **Physics checklist** — absorbed power, conduction, phase change with latent
+  heat, melt pool, keyhole: every term appears as a named term with a ledger
+  entry behind it, or is listed as absent.
+* **Keyhole depth vs melt-pool depth** — two depths, one observed (Schmoeller
+  et al. 2020).
+* **Phase change / latent heat** — a melt front with a latent-heat sink, as in
+  the OpenFOAM/FEniCS/MOOSE solvers, at 1-D resolution.
+* **Validation posture** — those solvers are built to be compared with
+  experiment (their own cases, cross-sections, metallography). WeldScope has no
+  hardware, no cross-sections and no measured material data, so it claims
+  **no validation at all**: it is a reduced-order, source-labelled physical
+  model, **not a validated CFD/FEA simulation**.
+
+What WeldScope does **not** take: OpenFOAM/FEniCS/MOOSE dependencies (no new
+dependency, ever), full 3-D CFD (VOF, Marangoni flow, recoil pressure and plume
+attenuation are out of scope), and measured calibration (there is nothing to
+calibrate against). Citing these projects does not make WeldScope validated,
+and WeldScope validates none of them.
+
 ## Product reference: a coaxial-OCT weld-depth sensor class
 
 The simulator has no sensor of its own, so the `coaxial-oct-250khz` preset
@@ -227,7 +305,7 @@ Each entry carries a `value`, a `unit`, a `kind` and its provenance:
 |---|---|---|
 | `sourced` | a number printed by a paper **inside** `docs/oct-research/` (DOI + evidence quoted) | Al 1050 450 um / Ni-plated Cu 300 um, 175 mm/s, 650 W minimum core, 800 W → 0.68 ± 0.03 mm, 650 W + 900 W ring → 0.78 ± 0.02 mm, OCT error 0.22 → 0.11 mm, OCT window 20 um (all Sokolov 2020, doi:10.2351/7.0000336); 40 kHz acquisition (Brežan 2023, doi:10.2351/7.0000803); OCT spot ≈50 um vs 55 um single-mode process spot (Schmoeller 2019, doi:10.2351/1.5096104); ICI 312 kHz line rate (Webster 2014, doi:10.1364/ol.39.006217); >80 % of ICI depth samples within ±14 um of X-ray (Fleming 2023, doi:10.1016/j.addma.2023.103798); <5 % mean depth error (Boley 2019, doi:10.1016/j.optlaseng.2019.03.014) |
 | `derived` | computed here, arithmetic shown | `keyhole.collapse_time_s` = sqrt(r0^3 rho / gamma) = 5.5e-5 s (Kroos 1993); `laser.power_step_limit_w` = 800 W − 650 W = 150 W (Sokolov 2020); `plant.depth_exponent_v` = −1 from d ~ v* · D_spot / v_feed with v* ~ P^(1/4) (Semak 1994) |
-| `assumption` | not verifiable against the snapshot: the paper is outside it, or the sources are silent | `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so |
+| `assumption` | not verifiable against the snapshot: the paper is outside it, or the sources are silent | `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so; `material.al.*` / `material.cu.*` densities, conductivities, specific heats, melting points, latent heats and `laser.absorptivity_al` 0.10 / `_cu` 0.05 — **nominal pure-metal figures, the corpus is silent on material properties** (see "Material and thermal constants") |
 
 The rule is enforced, not narrative: a `sourced` entry whose DOI is not in
 `docs/oct-research/papers.json` fails `python scripts/gates/gate_t20_kg.py`,

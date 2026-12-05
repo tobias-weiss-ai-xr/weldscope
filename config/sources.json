@@ -10,9 +10,80 @@
       "": "An empty `doi` means: no paper at all, pure model choice."
     },
     "rule": "A `sourced` entry must cite a DOI that resolves inside docs/oct-research/papers.json - the OCT-KG gate enforces it. Papers that are real but outside that snapshot (Kroos 1993, Semak 1994, Schmoeller 2022, Kaufmann 2023, Dib 2026, Harati & Kah 2022, Kumar 2024, Zwicker 2020, Grajczak 2024) are therefore carried as `assumption` (or `derived` where arithmetic is shown) with their DOI in this file, so the ledger never claims a corpus verification it does not have.",
+    "related_work": "Design precedent only, cited in docs/literature.md ('Similar simulation projects') and docs/design-fpga-ai.md: Schmoeller, Neureiter, Stadter & Zaeh, 'Numerical weld pool simulation for the accuracy improvement of inline weld depth measurement based on optical coherence tomography', J. Laser Appl. 32 (2020) 022036, doi:10.2351/7.0000072; Webster et al., 'Inline coherent imaging: measuring and controlling depth in industrial laser processes' (CLEO 2012), doi:10.1364/cleo_at.2012.atu3l.5; and the open-source solvers LaserbeamFoam, beamWeldFoam, OptiPuls and MALAMUTE (URLs in the literature doc). Both DOIs are outside the embedded corpus snapshot and contribute no number to the model: they justify structure (keyhole depth vs melt-pool depth, latent heat, phase change), not constants, so no entry claims them as `sourced`.",
     "not_in_here": "No weld recipe, no parameter set that prescribes a weld, no predicted penetration depth. See docs/kg/concepts.md for what the corpus does not contain."
   },
   "entries": {
+    "material.al.rho_kg_m3": {
+      "value": 2700.0,
+      "unit": "kg/m^3",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "2700 kg/m^3 is the nominal room-temperature density of pure aluminium, taken as the model's aluminium density. The embedded 60-paper corpus is silent on material properties: no abstract in docs/oct-research/papers.json states a density, a thermal conductivity, a specific heat, a melting point or a latent heat, and the snapshot reports none for the Al 1050 / Ni-plated Cu foils of the Sokolov 2020 joint (doi:10.2351/7.0000336). It is therefore a labelled model assumption, not a measured figure and not the density of any welded foil: wrought alloys and foils differ, and the model uses one constant for the whole thermal field."
+    },
+    "material.al.k_w_mk": {
+      "value": 235.0,
+      "unit": "W/(m K)",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "235 W/(m K) is the nominal thermal conductivity of pure aluminium at room temperature, carried as a labelled model assumption. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. The real conductivity is temperature- and alloy-dependent, both of which the reduced-order model deliberately ignores (one constant k is what keeps the 1D thermal field explicit and CFL-safe). Not measured, not calibrated against a cross-section."
+    },
+    "material.al.cp_j_kgk": {
+      "value": 900.0,
+      "unit": "J/(kg K)",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "900 J/(kg K) is the nominal specific heat capacity of pure aluminium at room temperature, carried as a labelled model assumption. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. Used as a constant (no temperature dependence), so it is an engineering value for the model's energy balance, not a measured property of the joint."
+    },
+    "material.al.melting_c": {
+      "value": 660.0,
+      "unit": "degC",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "660 degC is the melting point of pure aluminium, carried as a labelled model assumption for the solid/liquid phase change. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. Alloys melt over a range and depend on composition; the model uses the single pure-metal figure and does not claim it for Al 1050 or EN AW-6082."
+    },
+    "material.al.latent_j_kg": {
+      "value": 397000.0,
+      "unit": "J/kg",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "3.97e5 J/kg is the latent heat of fusion of pure aluminium, carried as a labelled model assumption. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. The latent-heat sink itself is the term the reduced-order model takes from the open-source weld solvers (LaserbeamFoam, beamWeldFoam, OptiPuls, MALAMUTE); the number that scales it is an assumption, so the melt front it produces is model-level and not a predicted weld penetration."
+    },
+    "material.cu.rho_kg_m3": {
+      "value": 8960.0,
+      "unit": "kg/m^3",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "8960 kg/m^3 is the nominal room-temperature density of pure copper, taken as the model's copper density. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. A labelled model assumption, not a measured figure: the Ni-plated Cu foil of the joint is not pure copper and no density is reported for it in the snapshot."
+    },
+    "material.cu.k_w_mk": {
+      "value": 385.0,
+      "unit": "W/(m K)",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "385 W/(m K) is the nominal thermal conductivity of pure copper at room temperature, carried as a labelled model assumption. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. Used as a constant, although the conductivity of copper falls with temperature and with alloying; the model keeps one number and says so."
+    },
+    "material.cu.cp_j_kgk": {
+      "value": 385.0,
+      "unit": "J/(kg K)",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "385 J/(kg K) is the nominal specific heat capacity of pure copper at room temperature, carried as a labelled model assumption. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. Its numerical equality with material.cu.k_w_mk is a coincidence of the two nominal figures, not a shared derivation."
+    },
+    "material.cu.melting_c": {
+      "value": 1085.0,
+      "unit": "degC",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "1085 degC is the melting point of pure copper, carried as a labelled model assumption for the phase change. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. The corpus papers on copper welding (e.g. doi:10.3390/app11062655) report process behaviour, not material data; the figure is not claimed for the plated foil."
+    },
+    "material.cu.latent_j_kg": {
+      "value": 205000.0,
+      "unit": "J/kg",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "2.05e5 J/kg is the latent heat of fusion of pure copper, carried as a labelled model assumption. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. Same status as material.al.latent_j_kg: the term is physics precedent from the open-source weld solvers, the number is an assumption."
+    },
     "keyhole.collapse_time_s": {
       "value": 5.5e-05,
       "unit": "s",
@@ -56,6 +127,20 @@
       "doi": "10.2351/7.0000336",
       "evidence": "Sokolov et al., 'Applying optical coherence tomography for weld depth monitoring in remote laser welding of automotive battery tab connectors', J. Laser Appl. 32 (2020) 1 - in the embedded corpus.",
       "derivation": "800 W - 650 W = 150 W. Sokolov 2020 wields two core-only powers on the Al-Cu lap joint: 650 W is the minimum that penetrates and 800 W gives 0.68 +- 0.03 mm. Their difference is the largest single power change the published window supports, so the model never steps further than that."
+    },
+    "laser.absorptivity_al": {
+      "value": 0.1,
+      "unit": "1",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "0.10 effective absorptivity of the aluminium partner: the fraction of the incident laser power the model actually deposits in the workpiece, standing in for Fresnel absorption, multiple reflections inside the keyhole and plume attenuation, none of which the reduced-order model resolves. Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. The snapshot says only qualitatively that absorption is material- and wavelength-specific (Schmoeller 2019, doi:10.2351/1.5096104) and that copper couples better at 515 nm than in the near infrared (Beck 2021, doi:10.3390/app11062655); it prints no absorptivity, so 0.10 is a labelled model assumption, not a measured optical constant."
+    },
+    "laser.absorptivity_cu": {
+      "value": 0.05,
+      "unit": "1",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "0.05 effective absorptivity of the copper partner (same meaning as laser.absorptivity_al). Same corpus silence as material.al.rho_kg_m3: no material property is printed anywhere in the embedded snapshot. Copper's poor coupling in the near infrared is exactly why green lasers are used for copper (Beck 2021, doi:10.3390/app11062655), which is the qualitative fact the model encodes by halving the aluminium value; the number itself is a labelled model assumption, not a measured absorptivity, and no WeldScope measurement backs it."
     },
     "control.oct_cadence_s": {
       "value": 0.006,
