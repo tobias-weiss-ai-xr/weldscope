@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>WeldScope — whole-simulation map (model-level, synthetic)</title>
+<title>WeldScope — whole-simulation map (model-level, synthetic, with the reduced-order physical chain)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -14,29 +14,30 @@
             background: #2a1d06; border: 1px solid #5b430c; color: #fbbf24;
             font-size: .9rem; }
   .banner b { letter-spacing: .04em; }
-  pre.chain { margin: 0; padding: .75rem 1rem; background: #151a24;
+  pre.chain, pre.physical { margin: 0; padding: .75rem 1rem; background: #151a24;
               border: 1px solid #22283a; border-radius: 8px; overflow-x: auto;
               font-size: .78rem; line-height: 1.35; color: #c8d3e6; }
-  pre.chain b { color: var(--acc); font-weight: 600; }
+  pre.chain b, pre.physical b { color: var(--acc); font-weight: 600; }
+  pre.physical { border-color: #1f3a2e; }
   .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem;
             font-size: .82rem; color: #9fb2cc; margin: .5rem 0 0; }
-  ol.chain { list-style: none; counter-reset: stage; margin: 0; padding: 0;
+  ol.chain, ol.physical { list-style: none; counter-reset: stage; margin: 0; padding: 0;
              display: grid; gap: .75rem; }
-  ol.chain > li { counter-increment: stage; position: relative;
+  ol.chain > li, ol.physical > li { counter-increment: stage; position: relative;
                   background: #151a24; border: 1px solid #22283a;
                   border-radius: 8px; padding: .75rem 1rem .6rem 3.75rem; }
-  ol.chain > li::before { content: counter(stage); position: absolute;
+  ol.chain > li::before, ol.physical > li::before { content: counter(stage); position: absolute;
                           left: 1rem; top: .8rem; width: 1.9rem; height: 1.9rem;
                           border-radius: 50%; background: var(--acc);
                           color: #0e1116; font-weight: 700; text-align: center;
                           line-height: 1.9rem; }
   /* the connector between two stage cards sits on the numbered rail */
-  ol.chain > li + li::after { content: "↓"; position: absolute;
+  ol.chain > li + li::after, ol.physical > li + li::after { content: "↓"; position: absolute;
                               left: 1rem; top: -.75rem; width: 1.9rem;
                               text-align: center; line-height: .75rem;
                               color: var(--acc); font-size: .85rem; }
-  ol.chain h3 { margin: 0 0 .2rem; font-size: 1rem; color: var(--acc); }
-  ol.chain .where { margin: 0 0 .5rem; font-size: .8rem; color: #9fb2cc; }
+  ol.chain h3, ol.physical h3 { margin: 0 0 .2rem; font-size: 1rem; color: var(--acc); }
+  ol.chain .where, ol.physical .where { margin: 0 0 .5rem; font-size: .8rem; color: #9fb2cc; }
   dl.stage { display: grid; grid-template-columns: max-content 1fr;
              gap: .3rem .9rem; margin: 0; font-size: .88rem; }
   dl.stage dt { font-size: .72rem; text-transform: uppercase;
@@ -63,13 +64,19 @@
   <h1>Whole-simulation map</h1>
   <p class="synthetic">Synthetic data: simulated OCT, no real sensor. Model-level
      simulation, not real time.</p>
-  <p>The whole model chain on one page: from the recipe and its preset, through
-     the reactive plant and its synthetic A-scans, through the FFT depth profile,
-     the mesh/API/features/classifier/control stages and the actuator, to the
-     recorded report the site replays. Each stage says what it <em>models</em>
-     and what it <em>does not</em>. This is a map of models — model-level,
-     synthetic, not a physical station simulation — and it is not a weld
-     recipe.</p>
+  <p>The whole simulation on one page, as two chains that share everything
+     but their plant. The first is the model chain the site's demo and report
+     replay: from the recipe and its preset, through the reactive plant and its
+     synthetic A-scans, through the FFT depth profile, the
+     mesh/API/features/classifier/control stages and the actuator, to the
+     recorded report. The second is the <em>physical multiphysics chain</em>
+     that replaces exactly that plant: a reduced-order thermal field, a phase
+     change with its latent heat, a melt front, a keyhole cavity, the melt film
+     between them, the optical A-scan of that cavity, the same control and
+     actuator, and its own report. Each stage of each chain says what it
+     <em>models</em> and what it <em>does not</em>. This is a map of models —
+     model-level, synthetic, not a physical station simulation — and it is
+     not a weld recipe.</p>
   <nav><a href="index.html">← demo</a> ·
        <a href="simulation.html" aria-current="page">whole-simulation map</a> ·
        <a href="e2e-weld.html">E2E weld playback</a> ·
@@ -81,9 +88,14 @@
   <p class="banner"><b>Model-level, synthetic — read this first.</b> Every
      stage below is a simulation of synthetic data. There is no real sensor and
      no real weld behind any of it; nothing on this site is real time, live
-     data or a streamed loop; the chain is not a weld recipe and not a
-     multiphysics weld model; and nothing it produces is a predicted weld
-     penetration. The station drawing on the playback page is schematic and
+     data or a streamed loop; the chain is not a weld recipe; and nothing it
+     produces is a predicted weld penetration. The physical multiphysics chain
+     further down is a <strong>reduced-order physical model</strong> — one
+     depth-resolved column with an energy balance, a latent-heat sink and two
+     isotherms — and it is <strong>not a validated CFD/FEA simulation</strong>:
+     no mesh beyond that column, no melt-pool flow, no recoil pressure, no
+     measured material data, and no cross-section to calibrate against. The
+     station drawing on the playback page is schematic and
      <strong>not to scale</strong>.</p>
 
   <section id="diagram">
@@ -124,7 +136,268 @@
        caused. The report (7) is not a stage the signal passes through — it is
        where every other stage writes down what it did, once, at build time.
        The diagram is a chain of models: it has no geometry and draws no
-       station.</p>
+       station. Stage 2 is the <em>empirical map</em> — the plant the demo
+       and the published report replay. The physical multiphysics chain below
+       replaces that one stage and nothing else: same recipe, same A-scan
+       recipe, same FFT, same mesh, same controller, same actuator, same report
+       shape.</p>
+  </section>
+
+  <section id="physical">
+    <h2>The physical multiphysics chain (reduced-order, not validated)</h2>
+    <p>Where the chain above asks an empirical map for a depth, this chain asks
+       an energy balance: <code>crates/multiphysics</code> resolves one column
+       of the joint in depth, melts it, boils a cavity into it, and hands the
+       OCT chain the A-scan of that cavity. It runs natively behind the
+       pipeline's <code>--physical</code> flag, as a comparison beside the map
+       and never as the site's KPI source; every number it produces is
+       model-level, synthetic and labelled.</p>
+<pre class="physical" role="img" aria-label="the eight stages of the reduced-order physical multiphysics chain: the thermal field, the phase change with its latent heat, the melt front, the keyhole cavity, the melt film between them, the optical A-scan of that cavity, the control and the actuator, and the physical report; the actuator's delivered power feeds back into the thermal field">
+ 1 thermal field               crates/multiphysics::thermal — one depth-resolved column of the joint
+                               rho cp dT/dt = d/dz( k dT/dz ) + q(z) - rho cp (v/L_adv)(T - T_amb)
+                               backward Euler, one tridiagonal solve per sub-step (implicit, no CFL)
+        │
+        ▼
+ 2 phase change / latent heat  each cell carries a liquid fraction f; after the solve its enthalpy
+                               cp (T - T_amb) + L f is projected back over the solidification
+                               interval — the latent heat is paid where it is owed, both ways
+        │
+        ▼
+ 3 melt front                  the melting-point isotherm kept as explicit state:
+                               melt_pool_depth_um()
+        │
+        ▼
+ 4 keyhole cavity              the boiling-point isotherm: depth_um(), what the A-scan shows; what
+                               would have boiled further is counted as vapour_loss_w, and the
+                               joint's back face clamps the depth (blow_through)
+        │
+        ▼
+ 5 melt film                   melt_pool_depth_um() - depth_um(): the molten layer between the
+                               cavity bottom and the melt front (keyhole depth != melt-pool depth)
+        │
+        ▼
+ 6 optical A-scan              crates/multiphysics::keyhole — the reflectivity of the modelled
+                               cavity (bottom, surface, a secondary return) + detector floor and
+                               noise → the recipe's interferogram → stage 4 of the chain above
+        │
+        ▼
+ 7 control / actuator          fpgasim::control: §15's law → one ControlAction per window ·
+                               sim::Actuator: ±20 % band, step limit, offset, 24 ms lag
+        │
+        └── back into 1: the delivered power and the seam's speed are the next
+            advance_with_input(power, speed) — the closed loop, in the model
+        │
+        ▼   one JSON object, printed by the native binary
+ 8 report                      e2e --physical --report: model "multiphysics", plant "multiphysics",
+                               physical true, a station snapshot, NO PREDICTED WELD PENETRATION
+</pre>
+    <p class="hint">Read it as one energy balance with two isotherms cut into
+       it: the melting isotherm is the melt front (3), the boiling isotherm is
+       the keyhole (4), and the melt film (5) is the molten layer between them.
+       Only stage 6 hands anything to the chain above — the depth the OCT
+       chain then measures is the depth this balance produced, and nothing else
+       changes. The report (8) is not a stage the signal passes through: it is
+       where the run writes down what every stage did.</p>
+
+    <ol class="physical">
+      <li id="p-thermal">
+        <h3>Thermal field</h3>
+        <p class="where"><code>crates/multiphysics::thermal</code> — the 1-D
+          depth-resolved column and its conduction term</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>one column of the joint, resolved in depth (128 cells — a
+            labelled model choice, not a station dimension), carrying a
+            temperature per cell: conduction in depth, the absorbed laser power
+            deposited over the depth the keyhole has opened, and a lateral
+            refresh term <code>rho cp (v / L_adv) (T − T_amb)</code> that
+            stands in for the sideways advection a 1-D column cannot resolve
+            (it is why a faster scan heats a thinner layer). The update is
+            implicit — backward Euler, one tridiagonal solve per sub-step
+            — so there is no CFL condition, and the field stays finite and
+            monotone in depth at any step size.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>no mesh beyond that column, and no CFD</strong>: no
+            melt-pool convection, no Marangoni flow, no recoil pressure, no
+            plume attenuation, no temperature-dependent properties. It is
+            <strong>not a validated FEA</strong> thermal solution, and no
+            temperature it produces was measured anywhere.</dd>
+        </dl>
+        <p class="see">The empirical plant it can stand in for:
+          <a href="#s-plant">stage 2 of the model chain above</a>.</p>
+      </li>
+
+      <li id="p-phase">
+        <h3>Phase change / latent heat</h3>
+        <p class="where"><code>crates/multiphysics::thermal</code> — the
+          enthalpy projection that pays for melting and for freezing</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>each cell carries a liquid fraction. After the solve its enthalpy
+            <code>cp (T − T_amb) + L f</code> is split back into a
+            temperature and a fraction over the solidification interval, so the
+            latent heat is paid for exactly where it is owed — in both
+            directions, melting and freezing — whatever the step size. The
+            melt front (3) is where that sink sits.</dd>
+          <dt class="not">does not</dt>
+          <dd>the latent heat, the specific heat, the conductivity, the density
+            and the melting point are nominal pure-metal figures, and
+            <strong>every one of them is an <code>assumption</code></strong>
+            entry of <code>config/sources.json</code>, because the embedded
+            corpus prints no material properties at all; the solidification
+            half-width the latent heat is spread over is a labelled in-crate
+            choice. Nothing here is a measured property of any foil, and no
+            alloy is modelled.</dd>
+        </dl>
+        <p class="see">Every constant and its label:
+          <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a>.</p>
+      </li>
+
+      <li id="p-melt-front">
+        <h3>Melt front</h3>
+        <p class="where"><code>crates/multiphysics::thermal</code> — the
+          melting-point isotherm kept as explicit state:
+          <code>melt_pool_depth_um()</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the depth at which the field crosses the melting point, reported
+            once per control step and kept as state rather than inferred
+            afterwards. More power pushes it deeper, more speed shallows it, and
+            the joint's back face clamps it.</dd>
+          <dt class="not">does not</dt>
+          <dd>it is <strong>a depth along one column, not a melt-pool
+            shape</strong>: no width, no length, no pool surface, no flow, and
+            no cross-section to compare it with. It is not a weld-bead
+            geometry and not a predicted weld penetration.</dd>
+        </dl>
+      </li>
+
+      <li id="p-keyhole">
+        <h3>Keyhole cavity</h3>
+        <p class="where"><code>crates/multiphysics::keyhole</code> — the
+          boiling-point isotherm and its clamp: <code>depth_um()</code>,
+          <code>blow_through()</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the optical cavity: no cell may sit above its own boiling point,
+            so the depth where the field reaches it is the keyhole — the
+            number the A-scan shows. The energy that would have heated a cell
+            further is counted as a vaporisation loss and reported
+            (<code>vapour_loss_w</code>), because recoil pressure and
+            evaporation are outside the model. The field ends at the joint's
+            back face, so when the boiling isotherm reaches it the keyhole has
+            left the joint: the depth saturates at the thickness and
+            <code>blow_through()</code> says the clamp bound.</dd>
+          <dt class="not">does not</dt>
+          <dd>the cavity is <strong>a depth, not a drilled hole</strong>: no
+            recoil pressure, no multiple reflections, no vapour plume, no
+            keyhole instability. Its depth is whatever this energy balance
+            produces with a labelled deposition radius — not a predicted
+            weld penetration, and not a measured depth.</dd>
+        </dl>
+      </li>
+
+      <li id="p-melt-film">
+        <h3>Melt film</h3>
+        <p class="where"><code>melt_pool_depth_um() − depth_um()</code> —
+          the molten layer between the cavity bottom and the melt front</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the melt film is its own quantity and is never folded into the
+            keyhole: melt-pool depth minus keyhole depth, the molten layer left
+            below the cavity. Keeping the two apart is the point — keyhole
+            depth is not melt-pool depth (Schmoeller et al. 2020,
+            doi:10.2351/7.0000072) — and the model never reports one as the
+            other.</dd>
+          <dt class="not">does not</dt>
+          <dd>the film is <strong>a thickness along one column, not a
+            fluid</strong>: no film flow, no hydrodynamics, no surface tension.
+            The A-scan's secondary return is a modelled reflector at twice the
+            cavity depth, not a measurement of the film.</dd>
+        </dl>
+      </li>
+
+      <li id="p-ascan">
+        <h3>Optical A-scan</h3>
+        <p class="where"><code>crates/multiphysics::keyhole</code> — the
+          synthetic A-scan of the modelled cavity</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the depth-domain reflectivity of that cavity — the keyhole
+            bottom at <code>depth_um / depth_bin_um</code>, the workpiece
+            surface at bin 0, a secondary (melt-film / second-surface) return at
+            twice the depth — plus the detector floor and deterministic
+            detector noise, inverse-transformed into the recipe's signed
+            interferogram. From there it is <em>the same A-scan</em> as the
+            chain above: the same radiometry, the same FFT depth profile, the
+            same mesh, the same window logic.</dd>
+          <dt class="not">does not</dt>
+          <dd>there is <strong>no real sensor behind it and it measures
+            nothing</strong>: the reflector amplitudes and the noise amplitude
+            are recipe choices, and the return is finite and non-negative by
+            construction, not by detection. The spot that leaves the keyhole
+            keeps the detector floor and returns no depth.</dd>
+        </dl>
+        <p class="see">What happens to it next:
+          <a href="docs-fft.html">how the FFT pipeline works</a>.</p>
+      </li>
+
+      <li id="p-control">
+        <h3>Control / actuator</h3>
+        <p class="where"><code>crates/fpgasim::control</code>,
+          <code>crates/sim::Actuator</code> — unchanged by the plant
+          swap</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the measured depth goes through §15's law to one
+            <code>ControlAction</code> (laser power, travel speed) per window,
+            and the actuator answers with the ±20 % band, the power-step
+            limit, the power offset and the 24 ms first-order lag. The
+            delivered power and the seam's speed are the next call's
+            <code>advance_with_input(power, speed)</code>, which closes the
+            loop in the model exactly as it does on the map.</dd>
+          <dt class="not">does not</dt>
+          <dd>the control gains are chosen and uncalibrated, and no hardware is
+            driven. The cell-temperature criterion is <strong>not
+            evaluated</strong> in the physical mode: this model has no probe
+            and no distance from the weld, so its solved peak (the melt pool's)
+            is never compared with a cell limit — the run reports
+            <code>NOT evaluated</code> instead of a pass it cannot see.</dd>
+        </dl>
+        <p class="see">The law and the loop:
+          <a href="docs-pipeline.html">pipeline &amp; architecture</a>.</p>
+      </li>
+
+      <li id="p-report">
+        <h3>Report</h3>
+        <p class="where">the <code>e2e</code> binary with
+          <code>--physical --report</code> (<code>crates/pipeline</code>) —
+          one JSON object</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the same report shape as the default's, plus the model's own
+            identity and state: <code>model</code> and <code>plant</code> both
+            <code>multiphysics</code>, <code>physical: true</code>, a
+            <code>station</code> snapshot (keyhole depth, melt-pool depth, melt
+            film, solved peak temperature, blow-through) and a disclaimer that
+            keeps "not a weld recipe", keeps every seam KPI a relative
+            statement between controllers on the same simulated seam, and adds
+            <strong>NO PREDICTED WELD PENETRATION</strong>.</dd>
+          <dt class="not">does not</dt>
+          <dd>the physical mode is <strong>opt-in and native only</strong>: the
+            report this site publishes (<code>web/report/data.json</code>) and
+            the playback page replay the default empirical map, and the two
+            modes' KPIs are <strong>not comparable</strong> — the physical
+            keyhole is anchored on no measured penetration, so it is published
+            as a comparison and never as the site's KPI source. Nothing in that
+            object is a weld result.</dd>
+        </dl>
+        <p class="see">What the site does publish:
+          <a href="e2e-weld.html">E2E weld playback</a> and
+          <a href="report/index.html">the E2E report</a>. The mode, its table
+          and its disclaimers: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">docs/design-fpga-ai.md §21–22</a>.</p>
+      </li>
+    </ol>
   </section>
 
   <section id="stages">
@@ -307,9 +580,12 @@
       That drawing is schematic and <strong>not to scale</strong>: block sizes,
       distances and the station span are drawing choices, not station
       dimensions, and no number on that page is read off the drawing. This map
-      page draws no station at all — the diagram above is a chain of models
-      with no geometry, and the model-level chain it shows is not a physical
-      station simulation.</p>
+      page draws no station at all — both diagrams above are chains of
+      models with no geometry, and neither the model-level chain nor the
+      reduced-order physical chain is a physical station simulation. One column
+      of a joint with an energy balance in it is still not a station: it has no
+      head, no fibre, no clamp and no distance in it, and its thermal field is
+      a line in depth, not a drawing.</p>
   </section>
 
   <section id="not">
@@ -330,9 +606,18 @@
         prediction of a real weld's penetration. Every KPI is a relative
         statement between controllers on the same simulated seam; the plant's
         map has three anchors and a shape, not a validation.</li>
-      <li><b>Not a multiphysics weld model.</b> No molten metal is simulated:
-        the plant is a first-order ODE on a steady-depth map, the laser is a
-        first-order lag, the cell is one thermal time constant.</li>
+      <li><b>Not a validated CFD/FEA simulation.</b> The default chain has no
+        molten metal in it at all: the plant is a first-order ODE on a
+        steady-depth map, the laser is a first-order lag, the cell is one
+        thermal time constant. The physical chain above does model molten
+        metal — as a liquid fraction and a melt film along one
+        depth-resolved column — and that is all it is: no mesh beyond that
+        column, no melt-pool flow, no Marangoni flow, no recoil pressure, no
+        plume, no measured material data, no cross-section to calibrate
+        against. It shares with a CFD solver the shape of the energy balance
+        and the phase change, nothing more. It is not validated and it
+        validates nothing — not a weld, not a controller, not a hardware
+        design.</li>
       <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
         control stages are models and counts — not synthesis, not
         place-and-route, not timing closure, and no hardware is driven.</li>
@@ -350,6 +635,8 @@
       <a href="docs-detect.html">pre-weld geometry check</a>
       <a href="docs-defects.html">weld defects</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order physical model</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the multiphysics plan</a>
     </div>
     <p class="hint">Where a figure on this site came from a paper, the DOI
       resolves through <code>docs/literature.md</code>; where the sources are
