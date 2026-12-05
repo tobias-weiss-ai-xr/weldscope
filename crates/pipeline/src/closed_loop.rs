@@ -46,11 +46,26 @@
 //! Nothing here is a weld recipe, a sensor or a measurement. The mesh is a
 //! discrete-event model, the plant is a two-time-constant ODE on a three-anchor
 //! map, and the seam KPIs are only as honest as `d_ss(P, v)`.
+//!
+//! # Two plants, one loop
+//!
+//! `LoopConfig::plant` picks what the loop closes through
+//! ([`PlantKind`](crate::PlantKind)): the empirical map above, which is the
+//! **default**, or the reduced-order physical model of
+//! `crates/multiphysics` behind `e2e --physical`
+//! ([`PhysicalPlant`](crate::PhysicalPlant)). The loop body below is written
+//! once: the chain, the controller, the actuator, the window logic, the
+//! acceptance window and the KPI definitions are the same code in both modes,
+//! and only the source of the depth changes. The report names its plant
+//! (`model`, `plant`, `physical`), carries a mode-specific disclaimer, and never
+//! lets the two modes' KPIs be read as comparable: the physical model is
+//! anchored on no measured cross-section. See `docs/design-fpga-ai.md` §22.
 
 use fpgasim::control::{self, ControlAction, GAIN_PER_BIN, MAX_ADJUST};
 use fpgasim::DepthProfile;
 use serde_json::json;
 
+use crate::plant::{Plant, PlantKind};
 use crate::scenario::Scenario;
 use crate::{run_pipeline, PipelineReport};
 
@@ -820,6 +835,10 @@ pub struct LoopConfig {
     pub api_latency_us: f64,
     /// Frames the realtime queue can hold behind the one being served.
     pub queue_cap: usize,
+    /// Which plant the loop closes through: the empirical map (the default, so
+    /// no existing gate or KPI changes) or the reduced-order physical model of
+    /// `crates/multiphysics` (`e2e --physical`).
+    pub plant: PlantKind,
 }
 
 impl LoopConfig {
@@ -849,7 +868,21 @@ impl LoopConfig {
             },
             api_latency_us: LOOP_API_LATENCY_US,
             queue_cap: LOOP_QUEUE_CAP,
+            plant: PlantKind::Map,
         }
+    }
+
+    /// The same loop, closing through the reduced-order physical model
+    /// (`crates/multiphysics`) instead of the empirical map.
+    ///
+    /// A comparison, not a replacement: the KPIs it reports are the model's own
+    /// and are not comparable with the map's, because the physical model's
+    /// keyhole depth is anchored on no measured cross-section
+    /// (`docs/design-fpga-ai.md` §22).
+    pub fn physical(recipe: sim::SimConfig) -> Self {
+        let mut config = Self::new(recipe);
+        config.plant = PlantKind::Physical;
+        config
     }
 
     /// A-scan rate of the seam, in Hz.
@@ -1030,9 +1063,34 @@ pub struct ClosedLoopReport {
     pub pipeline: PipelineReport,
     /// DOIs of every ledger entry the run used.
     pub sources: Vec<String>,
+    /// Which plant the loop closed through: the empirical map (the default) or
+    /// the reduced-order physical model.
+    pub plant: PlantKind,
+    /// The physical model's own state at the end of the seam — the two depths,
+    /// the melt film between them, the solved peak temperature and whether the
+    /// joint's clamp bound. `None` on the empirical map, which has no second
+    /// depth and no field to report.
+    pub station: Option<multiphysics::StationStatus>,
 }
 
 impl ClosedLoopReport {
+    /// Whether this run closed through the reduced-order physical model.
+    pub fn is_physical(&self) -> bool {
+        self.plant.is_physical()
+    }
+
+    /// The `model` field of the report: `"model, not silicon"` on the empirical
+    /// map, `"multiphysics"` on the physical model — so a physical report can
+    /// never be read as the map's, or the other way round.
+    pub fn model_name(&self) -> &'static str {
+        self.plant.model_name()
+    }
+
+    /// The disclaimer this run's report carries.
+    pub fn disclaimer(&self) -> &'static str {
+        self.plant.disclaimer()
+    }
+
     /// The KPIs on their own, as the JSON report and the gate read them.
     pub fn kpis(&self) -> serde_json::Value {
         json!({
@@ -1083,8 +1141,12 @@ impl ClosedLoopReport {
             },
             "trace": trace,
             "units": LOOP_UNITS,
-            "model": LOOP_MODEL,
-            "disclaimer": DISCLAIMER,
+            "model": self.model_name(),
+            "plant": self.plant.as_str(),
+            "physical": self.is_physical(),
+            "temp_criterion": self.plant.temp_criterion(),
+            "station": self.station,
+            "disclaimer": self.disclaimer(),
         })
     }
 }
@@ -1180,7 +1242,6 @@ fn run_loop(
         * f64::from(config.recipe.peak_amp)
         * config.mesh.n as f64;
 
-    let mut plant = sim::KeyholeModel::reactive(config.recipe.clone(), sources, config.mesh.n);
     let mut actuator = sim::Actuator::new(joint.nominal_power_w, sources);
     let base_speed_mm_s = scenario.speed_mm_s;
 
@@ -1190,15 +1251,30 @@ fn run_loop(
         bottom_penetration_pct: joint.bottom_penetration_pct,
         bottom_material: joint.bottom_material.clone(),
     };
-    plant.set_joint(seam.top_um, seam.bottom_um);
     // The scenario's temperature limit is the ledger's, or the run is refused:
-    // a scenario cannot invent its own T_crit.
+    // a scenario cannot invent its own T_crit. Read from the ledger rather than
+    // from a plant, because only one of the two plants has a cell-probe line.
+    let tcrit_c = sources.value("cell.tcrit_c");
     assert!(
-        (scenario.tcrit_c - plant.plant().tcrit_c).abs() < 1e-9,
+        (scenario.tcrit_c - tcrit_c).abs() < 1e-9,
         "{}: tcrit_c {} is not the ledger's cell.tcrit_c {}",
         scenario.name,
         scenario.tcrit_c,
-        plant.plant().tcrit_c
+        tcrit_c
+    );
+    // Whether the seam's T_crit verdict is evaluated at all: the empirical map
+    // has a labelled cell-probe line to compare it against, the reduced-order
+    // model has no probe and its peak temperature is the melt pool's.
+    let temp_criterion_evaluated = !config.plant.is_physical();
+    // The plant the loop closes through, pre-heated at the power the laser is
+    // delivering when the seam starts (the physical model's analogue of the
+    // map's "begin mid-seam": a seam is a piece of a longer weld).
+    let mut plant = Plant::new(
+        config,
+        (seam.top_um, seam.bottom_um),
+        actuator.delivered_w(),
+        base_speed_mm_s,
+        sources,
     );
 
     let mut frames: Vec<FrameRecord> = Vec::with_capacity(windows * window_frames);
@@ -1256,6 +1332,8 @@ fn run_loop(
                 .then(|| step.peak_bin as f64 * depth_bin_um);
             let blow = plant.blow_through();
             let temp = plant.peak_temp_c();
+            // `temp_ok` is only a verdict where the criterion can be evaluated.
+            let temp_ok = !temp_criterion_evaluated || temp <= tcrit_c;
             if step.class != chain::WARMUP {
                 classified += 1;
                 confidence_sum += f64::from(step.confidence);
@@ -1268,7 +1346,7 @@ fn run_loop(
                 target_depth_um: target_um,
                 in_window: true_depth >= t1 && !blow,
                 blow_through: blow,
-                temp_ok: temp <= scenario.tcrit_c,
+                temp_ok,
                 saturated: window_saturated,
                 power_command_w: actuator.command_w(),
                 power_delivered_w: actuator.delivered_w(),
@@ -1368,7 +1446,7 @@ fn run_loop(
     } else {
         confidence_sum / classified as f64
     };
-    let mut sources_out = plant.plant().dois(sources);
+    let mut sources_out = plant.dois(sources);
     for doi in joint.dois().iter().chain(scenario.dois().iter()) {
         if !sources_out.iter().any(|d| d == doi) {
             sources_out.push(doi.clone());
@@ -1400,6 +1478,8 @@ fn run_loop(
         frames,
         pipeline: pipeline.expect("at least one window"),
         sources: sources_out,
+        plant: config.plant,
+        station: plant.status(),
     }
 }
 
@@ -1625,7 +1705,7 @@ fn pi_step(
 fn apply_disturbance(
     d: &crate::scenario::Disturbance,
     seam: &mut SeamState,
-    plant: &mut sim::KeyholeModel,
+    plant: &mut Plant,
     actuator: &mut sim::Actuator,
     // Kept in the signature so every disturbance resolves against the ledger
     // the run was built on; the beam offset now reads the plant's own spot.
@@ -1682,7 +1762,7 @@ fn apply_disturbance(
         }
         other => panic!("unknown disturbance kind '{other}' (scenario {})", d.kind),
     }
-    plant.set_joint(seam.top_um, seam.bottom_um);
+    plant.set_joint((seam.top_um, seam.bottom_um));
 }
 
 fn amount_str(d: &crate::scenario::Disturbance, field: &str) -> String {
@@ -1725,6 +1805,10 @@ mod tests {
         Joint::load("alcu-foil", root())
     }
 
+    fn json_disclaimer(run: &ClosedLoopReport) -> String {
+        run.to_json()["disclaimer"].as_str().unwrap_or_default().to_string()
+    }
+
     fn run(name: &str, controller: Controller, latency_us: f64) -> ClosedLoopReport {
         run_closed_loop(
             &config(),
@@ -1762,6 +1846,70 @@ mod tests {
         assert!(err <= 2.0 * config().depth_bin_um(), "measurement error {err} um");
         assert!(closed.samples > 0 && closed.windows > 0);
         assert_eq!(closed.samples, closed.windows * closed.window_frames);
+    }
+
+    #[test]
+    fn the_physical_plant_is_opt_in_and_the_loop_is_live_on_it() {
+        // The invariant the task hangs on: nothing that does not ask for the
+        // physical model gets it, and the default run is unchanged by its
+        // existence (every other test in this module runs the map and still
+        // passes).
+        let map = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        assert!(!map.is_physical());
+        assert_eq!(map.model_name(), LOOP_MODEL);
+        assert!(map.station.is_none(), "the map has no second depth to report");
+        assert_eq!(map.to_json()["physical"], false);
+        assert_eq!(map.to_json()["model"], LOOP_MODEL);
+        assert_eq!(map.disclaimer(), DISCLAIMER);
+
+        // The physical mode on the same seam, with the same controller, actuator
+        // and window logic: identifiable as itself, finite, and the same KPI
+        // shape as the map's.
+        let mut config = config();
+        config.plant = PlantKind::Physical;
+        let scenario = Scenario::load("thickness-step", root());
+        let joint = joint();
+        let physical = run_closed_loop(&config, &joint, &scenario, Controller::P, FPGA_LOOP_LATENCY_US);
+        assert!(physical.is_physical());
+        assert_eq!(physical.model_name(), multiphysics::MODEL_NAME);
+        let json = physical.to_json();
+        assert_eq!(json["model"], multiphysics::MODEL_NAME);
+        assert_eq!(json["plant"], multiphysics::MODEL_NAME);
+        assert_eq!(json["physical"], true);
+        assert_ne!(json["disclaimer"], json_disclaimer(&map));
+        assert!(physical.station.is_some());
+        let (map_kpis, physical_kpis) = (map.kpis(), physical.kpis());
+        assert_eq!(
+            map_kpis.as_object().map(|o| o.len()),
+            physical_kpis.as_object().map(|o| o.len()),
+            "the physical mode must report the same KPI shape: {physical_kpis}"
+        );
+        for (field, value) in physical_kpis.as_object().expect("an object") {
+            if let Some(v) = value.as_f64() {
+                assert!(v.is_finite(), "{field} is not finite: {v}");
+            }
+        }
+        assert_eq!(physical.samples, physical.windows * physical.window_frames);
+        assert!((0.0..=1.0).contains(&physical.in_tolerance_frac));
+        // The scenario's T_crit criterion is not evaluated on a model that has no
+        // cell probe, and the report says so instead of inventing a verdict.
+        assert!(!physical.temp_exceeded);
+        assert!(json["temp_criterion"].as_str().unwrap().contains("NOT evaluated"));
+
+        // The loop is really closing through the physical model: the controller
+        // moves the plant, so the closed loop's KPIs are not the open loop's.
+        let open = run_closed_loop(&config, &joint, &scenario, Controller::Open, FPGA_LOOP_LATENCY_US);
+        assert!(
+            physical.mean_abs_error_um != open.mean_abs_error_um
+                || physical.in_tolerance_frac != open.in_tolerance_frac,
+            "the controller did nothing on the physical plant: {}",
+            physical_kpis
+        );
+        assert_ne!(physical.saturation_frac, open.saturation_frac);
+        // Two depths, kept apart: the OCT observes the keyhole, not the melt pool.
+        let station = physical.station.expect("a physical run reports its station");
+        assert!(station.melt_pool_depth_um >= station.keyhole_depth_um);
+        assert!(station.melt_film_depth_um >= 0.0);
     }
 
     #[test]

@@ -13,18 +13,31 @@
 //! the last line** — the acceptance gate parses it. Without `--report` the same
 //! run prints a human-readable summary.
 //!
+//! `--physical` swaps the plant: the loop closes through the **reduced-order
+//! physical model** of `crates/multiphysics` (`StationModel`: a 1-D thermal
+//! field, a melt front with its latent-heat sink, and the optical keyhole at the
+//! boiling isotherm) instead of the empirical depth map. The chain, the
+//! controller, the actuator, the window logic and the KPI definitions are the
+//! same code, and only the source of the depth changes. The report names its
+//! plant (`model: "multiphysics"`, `plant`, `physical: true`) and carries the
+//! physical model's own disclaimer. It is a **comparison, not a replacement**:
+//! the default stays the empirical map, because the physical model's keyhole
+//! depth is anchored on no measured cross-section and its KPIs are therefore not
+//! comparable with the map's (`docs/design-fpga-ai.md` §22).
+//!
 //! **Model-level only. Not a weld recipe, not silicon, not real sensor data.**
-//! The plant is a three-anchor map with a quarter-power shape, the gains are
-//! chosen and uncalibrated, the laser lag is a labelled assumption, and every
-//! KPI is a *relative* statement between controllers — never a predicted weld
-//! penetration. The report says so in `disclaimer`, `model` and `units`.
+//! The default plant is a three-anchor map with a quarter-power shape, the gains
+//! are chosen and uncalibrated, the laser lag is a labelled assumption, and
+//! every KPI is a *relative* statement between controllers — never a predicted
+//! weld penetration. The physical model is reduced-order and predicts no
+//! penetration either. The report says so in `disclaimer`, `model` and `units`.
 
 use std::path::Path;
 use std::process::exit;
 
 use pipeline::{
     reference_recipe, run_closed_loop, run_http_trials, run_natural_trials, run_spatter_trials,
-    Controller, HttpApiModel, LoopConfig, Scenario, FPGA_LOOP_LATENCY_US,
+    Controller, HttpApiModel, LoopConfig, PlantKind, Scenario, FPGA_LOOP_LATENCY_US,
     NATURAL_DETECTOR_FACTOR_BAND, NATURAL_SECONDARY_BAND, NATURAL_SURFACE_BAND,
     SPATTER_FACTOR_BAND,
 };
@@ -39,7 +52,7 @@ const USAGE: &str = "e2e — one seam, closed loop, honest KPIs (a model, not si
 
 USAGE:
     e2e [--scenario <name>] [--controller open|p|pi]
-        [--loop-latency-us <us>] [--report]
+        [--loop-latency-us <us>] [--physical] [--report]
     e2e --scenario <name> --http-min-ms <ms> --http-max-ms <ms>
         [--http-drop <p>] [--http-noise-um <um>] [--http-power-offset-w <w>]
         [--trials <n>] [--seed <n>] --report
@@ -50,6 +63,16 @@ USAGE:
 FLAGS:
     --scenario <name>        seam to run (config/scenarios/<name>.json);
                              default: thickness-step
+    --physical               close the loop through the reduced-order physical
+                             model (crates/multiphysics) instead of the empirical
+                             depth map; the same chain, controller, actuator and
+                             window logic. A comparison, not a replacement: the
+                             model's keyhole depth is anchored on no measured
+                             cross-section, so its KPIs are its own and are not
+                             comparable with the default's. It predicts no
+                             penetration and validates no hardware. The natural-,
+                             spatter- and HTTP-trial operating points do not take
+                             it: they are written against the map.
     --controller <c>         open | p | pi  (default: p)
     --loop-latency-us <us>   extra loop delay per control window
                              (default: 6.86 us, the published local-endpoint figure;
@@ -81,6 +104,7 @@ FLAGS:
 
 Model-level only: not a weld recipe, not silicon, not real sensor data.
 Every KPI is a relative statement between controllers, not a predicted penetration.
+--physical is a reduced-order physical model, not a validated CFD/FEA simulation.
 ";
 
 fn main() {
@@ -95,6 +119,7 @@ fn main() {
     let mut http_power_offset_w = 10.0;
     let mut trials = 5usize;
     let mut seed = 7u64;
+    let mut physical = false;
     let mut natural_trials: Option<usize> = None;
     let mut natural_seed = 17u64;
     let mut spatter_trials: Option<usize> = None;
@@ -198,6 +223,7 @@ fn main() {
                     exit(2);
                 });
             }
+            "--physical" => physical = true,
             "--report" => report = true,
             "--list" => {
                 println!("scenarios in {}:", Scenario::dir(repo_root()).display());
@@ -222,7 +248,15 @@ fn main() {
     let name = scenario_name.unwrap_or_else(|| "thickness-step".to_string());
     let scenario = Scenario::load(&name, repo_root());
     let joint = sim::Joint::load(&scenario.joint, repo_root());
-    let config = LoopConfig::new(reference_recipe());
+    let mut config = LoopConfig::new(reference_recipe());
+    // The plant is the one thing --physical changes: everything downstream of it
+    // (the chain, the controller, the actuator, the window logic, the KPIs) is
+    // the same code, and the report names the plant it ran on.
+    config.plant = if physical {
+        PlantKind::Physical
+    } else {
+        PlantKind::Map
+    };
 
     // Three separate operating points, one per run: they answer different
     // questions and their reports are not comparable row for row.
@@ -235,6 +269,18 @@ fn main() {
     if active.len() > 1 {
         eprintln!(
             "e2e: {} are separate operating points; run one at a time",
+            active.join(" and ")
+        );
+        exit(2);
+    }
+    // The trial audits are written against the empirical map: their "what varied
+    // and what was held fixed" lines, and their summaries, name the map's plant.
+    // Refused rather than run, so a physical trial can never report itself as a
+    // map one (or the other way round).
+    if physical && !active.is_empty() {
+        eprintln!(
+            "e2e: --physical runs the single-seam operating point and does not take {}; \
+             run the trial audits without it",
             active.join(" and ")
         );
         exit(2);
@@ -378,12 +424,38 @@ fn main() {
         run.pipeline.end_to_end_us(),
         run.pipeline.drops
     );
-    println!(
-        "  plant     : d_ss(P, v) = k P^{} (v/v_a)^{} clamped to the joint; tau_up = d_ss/v*, tau_down = {:.0} us",
-        run_kpis_p(),
-        run_kpis_v(),
-        5.5e-5 * 1e6
-    );
+    match run.station.as_ref() {
+        // The physical model reports its own two depths, and keeps them apart:
+        // the OCT observes the keyhole, not the melt pool.
+        Some(station) => {
+            println!(
+                "  plant     : multiphysics — 1-D thermal field, melt front with its latent-heat \
+                 sink, keyhole = the boiling isotherm ({} cells, joint {:.0}+{:.0} um)",
+                multiphysics_cells(),
+                station.joint_um.0,
+                station.joint_um.1
+            );
+            println!(
+                "  depths    : keyhole {:.0} um, melt pool {:.0} um, melt film {:.0} um, \
+                 solved peak T {:.0} degC, blow-through {}",
+                station.keyhole_depth_um,
+                station.melt_pool_depth_um,
+                station.melt_film_depth_um,
+                station.peak_temperature_c,
+                station.blow_through
+            );
+            println!(
+                "  note      : these depths are this model's own, anchored on no measured \
+                 cross-section; they predict no weld penetration"
+            );
+        }
+        None => println!(
+            "  plant     : d_ss(P, v) = k P^{} (v/v_a)^{} clamped to the joint; tau_up = d_ss/v*, tau_down = {:.0} us",
+            run_kpis_p(),
+            run_kpis_v(),
+            5.5e-5 * 1e6
+        ),
+    }
     println!(
         "  KPIs      : in_tolerance {:.3}, mean |error| {:.1} um, saturation {:.3}, peak T {:.1} degC, verdict {}",
         run.in_tolerance_frac,
@@ -394,7 +466,12 @@ fn main() {
     );
     println!("  samples   : {}", run.samples);
     println!("  sources   : {}", run.sources.join(", "));
-    println!("  ({})", pipeline::DISCLAIMER);
+    println!("  ({})", run.disclaimer());
+}
+
+/// Depth cells of the physical model's field, for the human-readable summary.
+fn multiphysics_cells() -> usize {
+    multiphysics::StationModel::alcu_tab().field().cells()
 }
 
 fn need<'a>(args: &'a [String], i: &mut usize, flag: &str) -> String {
