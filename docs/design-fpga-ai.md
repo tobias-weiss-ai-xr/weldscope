@@ -3043,7 +3043,11 @@ fraction of A-scans with **no measured depth**, labelled on the page as a model
 availability KPI and not a sensor statistic. The report is regenerated on every Pages build
 (`pages.yml` runs `python3 scripts/report/build_report.py` before the artifact
 upload), and `build_report.py --check` fails the gate when the committed JSON
-is stale.
+is stale. The same workflow serves that `web/` directory to Playwright with
+Python's standard-library `http.server` (`bunx serve` is not the static-server
+package, it resolves to Ray Serve), so the deployed site is the artifact and
+nothing else: **no server-side simulation is deployed**. Every simulation runs
+at build time in the workflow; the pages replay frozen JSON.
 
 ### 20.2a The natural-variability band on the report (a model check)
 
