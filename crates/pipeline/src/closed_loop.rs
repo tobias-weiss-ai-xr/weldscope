@@ -166,8 +166,16 @@ pub const NATURAL_DETECTOR_FACTOR_BAND: (f64, f64) = (0.5, 1.5);
 /// reference recipe's own operating point (`surface 0.25`, `secondary 0.15`,
 /// detector floor `1.0x`).
 pub fn natural_band_position(trial: usize, trials: usize) -> f64 {
-    assert!(trials > 0, "natural trials must be positive, got {trials}");
-    assert!(trial < trials, "trial {trial} outside {trials} trials");
+    band_position(trial, trials, "natural")
+}
+
+/// The deterministic per-trial interpolation the audits share — the natural
+/// bands of [`natural_band_position`] and the spatter band of
+/// [`spatter_band_position`]: trial 0 at `0.0`, the last trial at `1.0`, evenly
+/// spaced in between, and a single trial in the middle. No RNG anywhere.
+fn band_position(trial: usize, trials: usize, audit: &str) -> f64 {
+    assert!(trials > 0, "{audit} trials must be positive, got {trials}");
+    assert!(trial < trials, "trial {trial} outside {trials} {audit} trials");
     if trials == 1 {
         0.5
     } else {
@@ -372,6 +380,325 @@ impl NaturalTrialSummary {
             "units": "um (depth/noise), W (power), fraction (KPIs)",
             "model": "model, not silicon",
             "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        })
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The spatter amplitude / frequency band audit
+// ---------------------------------------------------------------------------
+
+/// The band the spatter audit sweeps, as **factors** of the scenario's own
+/// figures: every `spatter` / `instability` disturbance's `amp_um` **and**
+/// `freq_hz` run at `0.5x ..= 1.5x` of the value the scenario file carries.
+///
+/// **A model band, not a measurement.** `config/scenarios/spatter.json` labels
+/// its ±60 µm at 1.2 kHz as model choices — Will et al. 2022
+/// (doi:10.3390/mi13111937) couple spatter to melt-pool *fluctuation* and state
+/// neither an amplitude nor a frequency for a keyhole-depth excursion — so there
+/// is no measured tolerance to sweep. The audit sweeps a factor of the choice
+/// instead, published here so a reader can see it and change it in one place.
+/// The plant map, the control law, the actuator and the sensor's seed are
+/// **not** in the band: they stay fixed, so a KPI that moves does so because the
+/// excursion did, and not because something else was redrawn.
+pub const SPATTER_FACTOR_BAND: (f64, f64) = (0.5, 1.5);
+
+/// Where trial `trial` of `trials` sits in [`SPATTER_FACTOR_BAND`], in
+/// `0.0 ..= 1.0`: the same deterministic interpolation the natural-variability
+/// audit uses ([`natural_band_position`]) — trial 0 at the bottom, the last trial
+/// at the top, evenly spaced in between, a single trial in the middle, and **no
+/// new RNG**, so a run's values are a function of `trials` alone.
+pub fn spatter_band_position(trial: usize, trials: usize) -> f64 {
+    band_position(trial, trials, "spatter")
+}
+
+/// The `(amp_um, freq_hz)` **factors** a spatter trial runs at, each inside
+/// [`SPATTER_FACTOR_BAND`].
+///
+/// The amplitude follows the trial's position and the frequency runs the other
+/// way round (`1.0 - position`), so three trials read `(0.5x, 1.5x)`,
+/// `(1.0x, 1.0x)` and `(1.5x, 0.5x)`: both ends of *both* knobs, with the middle
+/// trial at the scenario file's own figures — the deterministic default run.
+/// Scaling both the same way would walk only the diagonal of the square, and "a
+/// large slow excursion" and "a small fast one" are the two corners an audit of
+/// an unmeasured band should not skip.
+pub fn spatter_band_factors(trial: usize, trials: usize) -> (f64, f64) {
+    let position = spatter_band_position(trial, trials);
+    let (lo, hi) = SPATTER_FACTOR_BAND;
+    (
+        band_value(lo, hi, position),
+        band_value(lo, hi, 1.0 - position),
+    )
+}
+
+/// The disturbances the audit scales: the indices of every `spatter` or
+/// `instability` entry of `scenario`.
+///
+/// Panics when there is none, naming the scenario and what it does carry: the
+/// audit has nothing to sweep, and an undisturbed seam run as if it were a
+/// spatter band would report a sensitivity the model never tested.
+pub fn spatter_disturbances(scenario: &Scenario) -> Vec<usize> {
+    let found: Vec<usize> = scenario
+        .disturbances
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| d.kind == "spatter" || d.kind == "instability")
+        .map(|(i, _)| i)
+        .collect();
+    assert!(
+        !found.is_empty(),
+        "{}: the spatter-sensitivity audit needs a 'spatter' or 'instability' disturbance to \
+         scale, and this scenario has none (it carries: {})",
+        scenario.name,
+        if scenario.disturbances.is_empty() {
+            "no disturbances at all".to_string()
+        } else {
+            scenario
+                .disturbances
+                .iter()
+                .map(|d| d.kind.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        }
+    );
+    found
+}
+
+/// `scenario` with every `spatter` / `instability` disturbance's `amp_um`
+/// scaled by `amp_factor` and its `freq_hz` by `freq_factor`.
+///
+/// Nothing else moves — not the joint, the travel, the timing (`at_s`), the
+/// other disturbances, `tcrit_c`, the sources or the notes — and the scenario
+/// file on disk is never touched: the audit clones what it scales. A factor
+/// that would drive either figure to zero or out of range is refused rather than
+/// run: `sim::KeyholeModel::set_spatter` *clears* the excursion at `amp_um = 0`,
+/// so an unchecked factor could quietly turn a spatter trial into an undisturbed
+/// seam and report a sensitivity that was never tested.
+pub fn spatter_scaled_scenario(
+    scenario: &Scenario,
+    amp_factor: f64,
+    freq_factor: f64,
+) -> Scenario {
+    for factor in [amp_factor, freq_factor] {
+        assert!(
+            factor.is_finite() && factor > 0.0,
+            "the spatter band factors must be finite and positive, got {factor}"
+        );
+    }
+    let mut scaled = scenario.clone();
+    for i in spatter_disturbances(scenario) {
+        let d = &mut scaled.disturbances[i];
+        let amp_um = Scenario::amount_f64(d, "amp_um") * amp_factor;
+        let freq_hz = Scenario::amount_f64(d, "freq_hz") * freq_factor;
+        assert!(
+            amp_um.is_finite() && amp_um > 0.0,
+            "{}: amp_um x {amp_factor} is not a usable amplitude: {amp_um}",
+            scenario.name
+        );
+        assert!(
+            freq_hz.is_finite() && freq_hz > 0.0,
+            "{}: freq_hz x {freq_factor} is not a usable frequency: {freq_hz}",
+            scenario.name
+        );
+        match &mut d.amount {
+            serde_json::Value::Object(map) => {
+                map.insert("amp_um".to_string(), serde_json::json!(amp_um));
+                map.insert("freq_hz".to_string(), serde_json::json!(freq_hz));
+            }
+            other => panic!(
+                "{}: a spatter disturbance needs an object amount with amp_um and freq_hz, got \
+                 {other}",
+                d.kind
+            ),
+        }
+    }
+    scaled
+}
+
+/// The `(amp_um, freq_hz)` a trial reports, in µm and Hz: the figures of the
+/// scenario's **first** spatter disturbance (every spatter disturbance of a
+/// scenario is scaled by the same factors, so one pair labels the trial).
+fn spatter_amounts(scenario: &Scenario) -> (f64, f64) {
+    let first = spatter_disturbances(scenario)[0];
+    let d = &scenario.disturbances[first];
+    (
+        Scenario::amount_f64(d, "amp_um"),
+        Scenario::amount_f64(d, "freq_hz"),
+    )
+}
+
+/// Summary of a spatter-sensitivity run: the same seam and controller, with the
+/// amplitude and the frequency of the scheduled excursion interpolated across
+/// their stated model band ([`SPATTER_FACTOR_BAND`]), so the KPIs are a band
+/// rather than one excursion's numbers.
+#[derive(Clone, Debug)]
+pub struct SpatterTrialSummary {
+    pub trials: usize,
+    pub pass: usize,
+    pub scrap: usize,
+    pub blow_through: usize,
+    pub temp_exceeded: usize,
+    pub mean_in_tolerance_frac: f64,
+    pub min_in_tolerance_frac: f64,
+    pub max_in_tolerance_frac: f64,
+    pub mean_confidence: f64,
+    pub min_confidence: f64,
+    pub max_confidence: f64,
+    pub mean_abs_error_um: f64,
+    pub rows: Vec<serde_json::Value>,
+    pub sources: Vec<String>,
+}
+
+/// Spatter-sensitivity trials: the same seam, joint, controller, actuator and
+/// **sensor seed**, with the **amplitude** and the **frequency** of every
+/// scheduled `spatter` / `instability` excursion scaled across
+/// [`SPATTER_FACTOR_BAND`] by a deterministic per-trial interpolation
+/// ([`spatter_band_factors`]) — no new RNG.
+///
+/// The scenario must carry at least one `spatter` or `instability` disturbance;
+/// [`spatter_disturbances`] panics naming it when it does not, because there is
+/// nothing to audit. Each trial clones the scenario
+/// ([`spatter_scaled_scenario`]) and runs the closed loop at
+/// [`FPGA_LOOP_LATENCY_US`], so the plant map, the control law, the actuator and
+/// the laser's delivery are bit-identical from trial to trial and the only thing
+/// that moves is the excursion the scenario file labels as a model choice. The
+/// `seed` is the sensor's own, held fixed across trials for the same reason: this
+/// mode audits *one* assumption, not the sensor's noise realisation (that is
+/// [`run_natural_trials`]).
+///
+/// **Model-level only: the amplitude and the frequency of a keyhole-depth
+/// excursion are model choices, not measured spatter statistics, and no trial
+/// predicts weld penetration.**
+pub fn run_spatter_trials(
+    config: &LoopConfig,
+    joint: &sim::Joint,
+    scenario: &Scenario,
+    controller: Controller,
+    trials: usize,
+    seed: u64,
+) -> SpatterTrialSummary {
+    assert!(trials > 0, "spatter trials must be positive, got {trials}");
+    // Refused before anything runs: a seam with no scheduled excursion has no
+    // band to sweep, and would report a sensitivity the model never tested.
+    spatter_disturbances(scenario);
+    let mut rows = Vec::with_capacity(trials);
+    let mut pass = 0usize;
+    let mut scrap = 0usize;
+    let mut blow_through = 0usize;
+    let mut temp_exceeded = 0usize;
+    let mut sum_in_tol = 0.0f64;
+    let mut min_in_tol = f64::MAX;
+    let mut max_in_tol = f64::MIN;
+    let mut sum_conf = 0.0f64;
+    let mut min_conf = f64::MAX;
+    let mut max_conf = f64::MIN;
+    let mut sum_error = 0.0f64;
+    let mut sources = Vec::new();
+
+    for trial in 0..trials {
+        // One knob per trial, and only that knob: the excursion's amplitude and
+        // frequency come from a deterministic interpolation of the band, while
+        // the seam, joint, controller, actuator and sensor seed stay put.
+        let (amp_factor, freq_factor) = spatter_band_factors(trial, trials);
+        let scaled = spatter_scaled_scenario(scenario, amp_factor, freq_factor);
+        let (amp_um, freq_hz) = spatter_amounts(&scaled);
+        assert!(
+            (SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1).contains(&amp_factor)
+                && (SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1).contains(&freq_factor),
+            "trial {trial} left the spatter band: {amp_factor}x, {freq_factor}x"
+        );
+        assert!(
+            amp_um > 0.0 && freq_hz > 0.0,
+            "trial {trial} must still schedule an excursion: {amp_um} um, {freq_hz} Hz"
+        );
+        let mut cfg = config.clone();
+        cfg.recipe.seed = seed;
+        let r = run_closed_loop(&cfg, joint, &scaled, controller, FPGA_LOOP_LATENCY_US);
+        if trial == 0 {
+            sources = r.sources.clone();
+        }
+        match r.verdict {
+            Verdict::Pass => pass += 1,
+            Verdict::Scrap => scrap += 1,
+        }
+        if r.blow_through {
+            blow_through += 1;
+        }
+        if r.temp_exceeded {
+            temp_exceeded += 1;
+        }
+        sum_in_tol += r.in_tolerance_frac;
+        min_in_tol = min_in_tol.min(r.in_tolerance_frac);
+        max_in_tol = max_in_tol.max(r.in_tolerance_frac);
+        sum_conf += r.mean_confidence;
+        min_conf = min_conf.min(r.mean_confidence);
+        max_conf = max_conf.max(r.mean_confidence);
+        sum_error += r.mean_abs_error_um;
+        rows.push(serde_json::json!({
+            "trial": trial,
+            "seed": seed,
+            "amp_um": amp_um,
+            "freq_hz": freq_hz,
+            "amp_factor": amp_factor,
+            "freq_factor": freq_factor,
+            "in_tolerance_frac": r.in_tolerance_frac,
+            "mean_confidence": r.mean_confidence,
+            "mean_abs_error_um": r.mean_abs_error_um,
+            "verdict": r.verdict.as_str(),
+            "blow_through": r.blow_through,
+            "temp_exceeded": r.temp_exceeded,
+        }));
+    }
+
+    SpatterTrialSummary {
+        trials,
+        pass,
+        scrap,
+        blow_through,
+        temp_exceeded,
+        mean_in_tolerance_frac: sum_in_tol / trials as f64,
+        min_in_tolerance_frac: min_in_tol,
+        max_in_tolerance_frac: max_in_tol,
+        mean_confidence: sum_conf / trials as f64,
+        min_confidence: min_conf,
+        max_confidence: max_conf,
+        mean_abs_error_um: sum_error / trials as f64,
+        rows,
+        sources,
+    }
+}
+
+impl SpatterTrialSummary {
+    /// The JSON object `--report` prints: every field, one row per trial with
+    /// the amplitude and frequency it ran at, and the disclaimer that keeps the
+    /// band from being read as a measured spatter distribution.
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "trials": self.trials,
+            "pass": self.pass,
+            "scrap": self.scrap,
+            "pass_frac": self.pass as f64 / self.trials as f64,
+            "scrap_frac": self.scrap as f64 / self.trials as f64,
+            "blow_through": self.blow_through,
+            "blow_through_frac": self.blow_through as f64 / self.trials as f64,
+            "temp_exceeded": self.temp_exceeded,
+            "mean_in_tolerance_frac": self.mean_in_tolerance_frac,
+            "min_in_tolerance_frac": self.min_in_tolerance_frac,
+            "max_in_tolerance_frac": self.max_in_tolerance_frac,
+            "mean_confidence": self.mean_confidence,
+            "min_confidence": self.min_confidence,
+            "max_confidence": self.max_confidence,
+            "mean_abs_error_um": self.mean_abs_error_um,
+            "rows": self.rows,
+            "sources": self.sources,
+            "units": "um (depth/amplitude), Hz (excursion frequency), W (power), fraction (KPIs)",
+            "model": "model, not silicon",
+            "disclaimer": "Model-level spatter-sensitivity trials only: the amplitude and the \
+                           frequency of the keyhole-depth excursion are MODEL CHOICES, not \
+                           measured spatter statistics, and are swept here as factors of the \
+                           scenario file's own labelled figures (0.5x..1.5x); the plant map, \
+                           controller, actuator and sensor seed stay fixed. Not a weld recipe, \
+                           not silicon, not real sensor data, and no predicted weld penetration.",
         })
     }
 }
@@ -2136,5 +2463,238 @@ mod tests {
             run_closed_loop(&config(), &joint(), &hot, Controller::P, 0.0)
         })
         .is_err());
+    }
+
+    // ---- the spatter amplitude / frequency band audit (SPATTER-SENSITIVITY) --
+
+    fn spatter_scenario() -> Scenario {
+        Scenario::load("spatter", root())
+    }
+
+    #[test]
+    fn spatter_trials_sweep_amplitude_and_frequency_across_their_band() {
+        let s = run_spatter_trials(
+            &config(), &joint(), &spatter_scenario(), Controller::P, 3, 17,
+        );
+        assert_eq!(s.trials, 3);
+        assert_eq!(s.rows.len(), 3, "one row per trial");
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        let f64_of = |r: &serde_json::Value, key: &str| r[key].as_f64().unwrap();
+        let amps: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "amp_um")).collect();
+        let freqs: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "freq_hz")).collect();
+
+        // The scenario's own figures: 60 um at 1.2 kHz, both labelled model
+        // choices. The band is 0.5x..1.5x of *them*, and the interpolation is
+        // deterministic — these are the values, not a sample of them.
+        assert!(close(amps[0], 30.0) && close(amps[1], 60.0) && close(amps[2], 90.0),
+                "amp_um 0.5x..1.5x of 60 um: {amps:?}");
+        assert!(close(freqs[0], 1_800.0) && close(freqs[1], 1_200.0) && close(freqs[2], 600.0),
+                "freq_hz 1.5x..0.5x of 1200 Hz: {freqs:?}");
+        // Both knobs really move, and neither leaves the band.
+        assert_ne!(amps[0], amps[2]);
+        assert_ne!(freqs[0], freqs[2]);
+        for r in &s.rows {
+            let (a, f) = (f64_of(r, "amp_um"), f64_of(r, "freq_hz"));
+            assert!((30.0..=90.0).contains(&a), "amp_um left the band: {r}");
+            assert!((600.0..=1_800.0).contains(&f), "freq_hz left the band: {r}");
+            assert!((SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1)
+                    .contains(&f64_of(r, "amp_factor")));
+            assert!((SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1)
+                    .contains(&f64_of(r, "freq_factor")));
+            assert_eq!(r["seed"], 17, "the sensor seed stays fixed across the band");
+        }
+
+        // Every trial has a verdict, and the KPIs are an ordered distribution.
+        assert_eq!(s.pass + s.scrap, s.trials, "every spatter trial has a verdict");
+        for r in &s.rows {
+            let v = r["verdict"].as_str().unwrap();
+            assert!(v == "pass" || v == "scrap", "a verdict per trial, got {v}");
+        }
+        assert!(s.min_in_tolerance_frac <= s.mean_in_tolerance_frac
+                && s.mean_in_tolerance_frac <= s.max_in_tolerance_frac);
+        assert!(s.min_confidence <= s.mean_confidence
+                && s.mean_confidence <= s.max_confidence);
+
+        // The middle trial is the scenario file's own operating point: with the
+        // reference recipe's seed it is the deterministic default run, KPI for
+        // KPI — which is the proof that 1.0x means "unchanged" and that the
+        // amplitude and frequency really reach the plant.
+        let default = run_closed_loop(
+            &config(), &joint(), &spatter_scenario(), Controller::P, FPGA_LOOP_LATENCY_US,
+        );
+        let centre = run_spatter_trials(
+            &config(), &joint(), &spatter_scenario(), Controller::P, 3, 7,
+        );
+        let mid = &centre.rows[1];
+        assert!(close(f64_of(mid, "amp_um"), 60.0) && close(f64_of(mid, "freq_hz"), 1_200.0));
+        assert!(close(f64_of(mid, "in_tolerance_frac"), default.in_tolerance_frac),
+                "the 1.0x trial must be the default run: {} vs {}",
+                f64_of(mid, "in_tolerance_frac"), default.in_tolerance_frac);
+        assert!(close(f64_of(mid, "mean_confidence"), default.mean_confidence));
+        assert!(close(f64_of(mid, "mean_abs_error_um"), default.mean_abs_error_um));
+        assert_eq!(mid["verdict"], default.verdict.as_str());
+
+        // The report carries the band and says what it is not.
+        let j = s.to_json();
+        assert_eq!(j["trials"], 3);
+        assert_eq!(j["rows"].as_array().unwrap().len(), 3);
+        for key in ["trials", "pass", "scrap", "blow_through", "temp_exceeded",
+                    "mean_in_tolerance_frac", "min_in_tolerance_frac",
+                    "max_in_tolerance_frac", "mean_confidence", "min_confidence",
+                    "max_confidence", "rows", "sources", "units", "model", "disclaimer"] {
+            assert!(j.get(key).is_some(), "the spatter report must carry `{key}`");
+        }
+        let disclaimer = j["disclaimer"].as_str().unwrap().to_lowercase();
+        assert!(disclaimer.contains("model choices"), "{disclaimer}");
+        assert!(disclaimer.contains("not measured"), "{disclaimer}");
+        assert!(disclaimer.contains("no predicted weld penetration"), "{disclaimer}");
+        assert_eq!(j["units"], "um (depth/amplitude), Hz (excursion frequency), W (power), fraction (KPIs)");
+        assert!(!s.sources.is_empty(), "the trial must still cite its DOIs");
+    }
+
+    #[test]
+    fn spatter_trials_stay_below_certain_confidence() {
+        // The point of the audit: whatever the amplitude and the frequency do
+        // inside the band, the classifier must not become certain, and the
+        // confidence stays a probability in 0..1, ordered.
+        let s = run_spatter_trials(
+            &config(), &joint(), &spatter_scenario(), Controller::P, 5, 17,
+        );
+        assert_eq!(s.rows.len(), 5);
+        assert!(s.max_confidence < 1.0,
+                "no spatter trial may become certain: {}", s.max_confidence);
+        assert!((0.0..=1.0).contains(&s.min_confidence), "{}", s.min_confidence);
+        assert!((0.0..=1.0).contains(&s.max_confidence), "{}", s.max_confidence);
+        assert!(s.min_confidence <= s.mean_confidence
+                && s.mean_confidence <= s.max_confidence,
+                "the confidence range must be ordered: {} {} {}",
+                s.min_confidence, s.mean_confidence, s.max_confidence);
+        for r in &s.rows {
+            let c = r["mean_confidence"].as_f64().unwrap();
+            assert!((0.0..=1.0).contains(&c) && c < 1.0, "per-trial confidence: {r}");
+        }
+        // The verdicts are stable across the band on this seam: one pass per
+        // trial, so the excursion moves the *error* and the *confidence*, not
+        // the verdict. (A relative statement between trials of one model seam.)
+        assert_eq!(s.pass + s.scrap, s.trials);
+        assert_eq!(s.pass, s.trials, "verdicts must stay stable: {:?}", s.rows);
+        assert!(s.max_in_tolerance_frac - s.min_in_tolerance_frac < 1e-9,
+                "the window KPI must stay stable across the band: {} {}",
+                s.min_in_tolerance_frac, s.max_in_tolerance_frac);
+        // The excursion is not decorative: it moves the depth, so the mean
+        // absolute error is not the same at both ends of the band.
+        let err: Vec<f64> = s.rows.iter().map(|r| r["mean_abs_error_um"].as_f64().unwrap()).collect();
+        assert!(err.iter().any(|e| (e - err[0]).abs() > 1e-6),
+                "the amplitude must reach the plant: {err:?}");
+    }
+
+    #[test]
+    fn a_scenario_without_a_spatter_disturbance_is_refused() {
+        // The audit has nothing to sweep on an undisturbed seam, so it must
+        // refuse rather than report a sensitivity it never tested.
+        for name in ["thickness-step", "beam-offset", "defocus"] {
+            let scenario = Scenario::load(name, root());
+            let err = std::panic::catch_unwind(|| {
+                run_spatter_trials(&config(), &joint(), &scenario, Controller::P, 3, 17)
+            });
+            assert!(err.is_err(), "{name} has no spatter disturbance and must be refused");
+            let err = std::panic::catch_unwind(|| spatter_disturbances(&scenario));
+            assert!(err.is_err(), "{name}: spatter_disturbances must refuse it too");
+        }
+        // A seam with no disturbances at all is refused the same way.
+        let quiet = Scenario {
+            name: "quiet".to_string(),
+            joint: "alcu-foil".to_string(),
+            seam_mm: 175.0 * 0.008,
+            speed_mm_s: 175.0,
+            duration_s: 0.008,
+            disturbances: vec![],
+            tcrit_c: 65.0,
+            open_loop_warmup_s: 0.0,
+            sources: vec![],
+            notes: String::new(),
+        };
+        assert!(std::panic::catch_unwind(|| {
+            run_spatter_trials(&config(), &joint(), &quiet, Controller::P, 1, 17)
+        })
+        .is_err());
+        // A non-positive trial count is refused too.
+        assert!(std::panic::catch_unwind(|| {
+            run_spatter_trials(&config(), &joint(), &spatter_scenario(), Controller::P, 0, 17)
+        })
+        .is_err());
+    }
+
+    #[test]
+    fn spatter_scaling_moves_only_the_excursion() {
+        // The scenario file is never edited: the audit clones it and scales the
+        // two figures it audits, leaving the rest of the seam alone.
+        let scenario = spatter_scenario();
+        let scaled = spatter_scaled_scenario(&scenario, 1.5, 0.5);
+        assert_eq!(scenario.disturbances[0].amount["amp_um"], 60.0, "the input is untouched");
+        assert_eq!(scaled.disturbances[0].amount["amp_um"], 90.0);
+        assert_eq!(scaled.disturbances[0].amount["freq_hz"], 600.0);
+        assert_eq!(scaled.disturbances[0].at_s, scenario.disturbances[0].at_s);
+        assert_eq!(scaled.joint, scenario.joint);
+        assert_eq!(scaled.seam_mm, scenario.seam_mm);
+        assert_eq!(scaled.tcrit_c, scenario.tcrit_c);
+        assert_eq!(scaled.notes, scenario.notes);
+        assert_eq!(scaled.sources, scenario.sources);
+        // A factor that would switch the excursion off is refused: at amp_um = 0
+        // the plant clears the disturbance and the trial would be a quiet seam.
+        assert!(std::panic::catch_unwind(|| {
+            spatter_scaled_scenario(&scenario, 0.0, 1.0)
+        })
+        .is_err());
+        assert!(std::panic::catch_unwind(|| {
+            spatter_scaled_scenario(&scenario, 1.0, f64::NAN)
+        })
+        .is_err());
+        // A second spatter disturbance is scaled by the same factors, and an
+        // unrelated disturbance beside it is left alone.
+        let mut two = scenario.clone();
+        two.disturbances.push(crate::scenario::Disturbance {
+            at_s: 0.004,
+            kind: "power_drift".to_string(),
+            amount: serde_json::json!({"offset_w": -10.0}),
+        });
+        two.disturbances.push(crate::scenario::Disturbance {
+            at_s: 0.016,
+            kind: "instability".to_string(),
+            amount: serde_json::json!({"amp_um": 20.0, "freq_hz": 500.0}),
+        });
+        assert_eq!(spatter_disturbances(&two), vec![0, 2]);
+        let scaled = spatter_scaled_scenario(&two, 0.5, 1.5);
+        assert_eq!(scaled.disturbances[0].amount["amp_um"], 30.0);
+        assert_eq!(scaled.disturbances[2].amount["amp_um"], 10.0);
+        assert_eq!(scaled.disturbances[2].amount["freq_hz"], 750.0);
+        assert_eq!(scaled.disturbances[1].amount, serde_json::json!({"offset_w": -10.0}));
+    }
+
+    #[test]
+    fn the_spatter_band_is_stated_and_reproducible() {
+        assert_eq!(SPATTER_FACTOR_BAND, (0.5, 1.5));
+        // Deterministic, and a function of `trials` alone — no RNG involved.
+        assert_eq!(spatter_band_position(0, 3), 0.0);
+        assert_eq!(spatter_band_position(1, 3), 0.5);
+        assert_eq!(spatter_band_position(2, 3), 1.0);
+        assert_eq!(spatter_band_position(0, 1), 0.5);
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        let (a, f) = spatter_band_factors(1, 3);
+        assert!(close(a, 1.0) && close(f, 1.0), "one trial in the middle is 1.0x: {a} {f}");
+        for trials in [1usize, 2, 3, 5, 9] {
+            for trial in 0..trials {
+                let (amp, freq) = spatter_band_factors(trial, trials);
+                assert!((0.5..=1.5).contains(&amp), "amp factor left the band: {amp}");
+                assert!((0.5..=1.5).contains(&freq), "freq factor left the band: {freq}");
+                assert_eq!(spatter_band_factors(trial, trials), (amp, freq));
+            }
+        }
+        // The extremes of the band are both reached by the first and last trial
+        // of a three-trial run, in µm and Hz.
+        let (amp_lo, freq_hi) = spatter_band_factors(0, 3);
+        let (amp_hi, freq_lo) = spatter_band_factors(2, 3);
+        assert!(close(amp_lo, 0.5) && close(freq_hi, 1.5));
+        assert!(close(amp_hi, 1.5) && close(freq_lo, 0.5));
     }
 }
