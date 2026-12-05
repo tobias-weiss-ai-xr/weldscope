@@ -47,19 +47,21 @@
 //! discrete-event model, the plant is a two-time-constant ODE on a three-anchor
 //! map, and the seam KPIs are only as honest as `d_ss(P, v)`.
 //!
-//! # Two plants, one loop
+//! # Three plants, one loop
 //!
 //! `LoopConfig::plant` picks what the loop closes through
 //! ([`PlantKind`](crate::PlantKind)): the empirical map above, which is the
-//! **default**, or the reduced-order physical model of
-//! `crates/multiphysics` behind `e2e --physical`
+//! **default**, the reduced-order 1-D physical model of `crates/multiphysics`
+//! behind `e2e --physical`, or the reduced-order 2-D axisymmetric model behind
+//! `e2e --physical2d`
 //! ([`PhysicalPlant`](crate::PhysicalPlant)). The loop body below is written
 //! once: the chain, the controller, the actuator, the window logic, the
-//! acceptance window and the KPI definitions are the same code in both modes,
+//! acceptance window and the KPI definitions are the same code in every mode,
 //! and only the source of the depth changes. The report names its plant
 //! (`model`, `plant`, `physical`), carries a mode-specific disclaimer, and never
-//! lets the two modes' KPIs be read as comparable: the physical model is
-//! anchored on no measured cross-section. See `docs/design-fpga-ai.md` §22.
+//! lets the modes' KPIs be read as comparable: neither physical model is
+//! anchored on any measured cross-section. See `docs/design-fpga-ai.md` §22 and
+//! §24.
 
 use fpgasim::control::{self, ControlAction, GAIN_PER_BIN, MAX_ADJUST};
 use fpgasim::DepthProfile;
@@ -885,6 +887,20 @@ impl LoopConfig {
         config
     }
 
+    /// The same loop, closing through the reduced-order **2-D axisymmetric**
+    /// model (`multiphysics::StationModel2D`) instead of the empirical map.
+    ///
+    /// A **second comparison**, beside [`Self::physical`] and not an upgrade of
+    /// it: same chain, controller, actuator and window logic, a depth x radius
+    /// field behind them. Its KPIs are the model's own, comparable neither with
+    /// the map's nor with the 1-D mode's, and it is no more validated for having
+    /// a second dimension (`docs/design-fpga-ai.md` §24).
+    pub fn physical2d(recipe: sim::SimConfig) -> Self {
+        let mut config = Self::new(recipe);
+        config.plant = PlantKind::Physical2D;
+        config
+    }
+
     /// A-scan rate of the seam, in Hz.
     pub fn rate_hz(&self) -> f64 {
         let rate = f64::from(
@@ -1063,25 +1079,34 @@ pub struct ClosedLoopReport {
     pub pipeline: PipelineReport,
     /// DOIs of every ledger entry the run used.
     pub sources: Vec<String>,
-    /// Which plant the loop closed through: the empirical map (the default) or
-    /// the reduced-order physical model.
+    /// Which plant the loop closed through: the empirical map (the default), the
+    /// reduced-order 1-D physical model, or the reduced-order 2-D one.
     pub plant: PlantKind,
-    /// The physical model's own state at the end of the seam — the two depths,
-    /// the melt film between them, the solved peak temperature and whether the
-    /// joint's clamp bound. `None` on the empirical map, which has no second
-    /// depth and no field to report.
+    /// The 1-D physical model's own state at the end of the seam — the two
+    /// depths, the melt film between them, the solved peak temperature and
+    /// whether the joint's clamp bound. `None` on the empirical map, which has
+    /// no second depth and no field to report, and on the 2-D mode, which
+    /// reports [`Self::station_2d`] instead.
     pub station: Option<multiphysics::StationStatus>,
+    /// The 2-D physical model's own state at the end of the seam: the same
+    /// depths, plus the two quantities the 1-D column cannot produce — the
+    /// melt-pool **width** and the keyhole **radius** — and the recoil pressure
+    /// and spatter proxy the 2-D terms produce. `None` on the map and on the 1-D
+    /// mode. Reported beside the KPIs, never as a measured depth.
+    pub station_2d: Option<multiphysics::StationStatus2D>,
 }
 
 impl ClosedLoopReport {
-    /// Whether this run closed through the reduced-order physical model.
+    /// Whether this run closed through one of the two reduced-order physical
+    /// models. [`Self::model_name`] says which one.
     pub fn is_physical(&self) -> bool {
         self.plant.is_physical()
     }
 
     /// The `model` field of the report: `"model, not silicon"` on the empirical
-    /// map, `"multiphysics"` on the physical model — so a physical report can
-    /// never be read as the map's, or the other way round.
+    /// map, `"multiphysics"` on the 1-D physical model, `"multiphysics2d"` on the
+    /// 2-D one — so a physical report can never be read as the map's, or the
+    /// other way round, nor one physical model as the other.
     pub fn model_name(&self) -> &'static str {
         self.plant.model_name()
     }
@@ -1145,7 +1170,15 @@ impl ClosedLoopReport {
             "plant": self.plant.as_str(),
             "physical": self.is_physical(),
             "temp_criterion": self.plant.temp_criterion(),
-            "station": self.station,
+            // Whichever physical model ran, its own snapshot — and `null` on the
+            // empirical map, which has no field to report. The snapshot carries
+            // its own `model` name, so the two physical modes stay apart here
+            // too; they are never merged into one "station" number.
+            "station": match (&self.station, &self.station_2d) {
+                (Some(one_d), _) => json!(one_d),
+                (None, Some(two_d)) => json!(two_d),
+                (None, None) => serde_json::Value::Null,
+            },
             "disclaimer": self.disclaimer(),
         })
     }
@@ -1480,6 +1513,7 @@ fn run_loop(
         sources: sources_out,
         plant: config.plant,
         station: plant.status(),
+        station_2d: plant.status_2d(),
     }
 }
 
@@ -1910,6 +1944,90 @@ mod tests {
         let station = physical.station.expect("a physical run reports its station");
         assert!(station.melt_pool_depth_um >= station.keyhole_depth_um);
         assert!(station.melt_film_depth_um >= 0.0);
+    }
+
+    /// The 2-D mode is a second comparison: opt-in, identifiable, finite, and
+    /// live — and it does not change the default or the 1-D mode's report.
+    ///
+    /// Nothing here validates the model. The KPIs it checks are the 2-D model's
+    /// own, on one seam, and are comparable neither with the map's nor with the
+    /// 1-D mode's (`docs/design-fpga-ai.md` §24).
+    #[test]
+    fn the_physical2d_plant_is_opt_in_and_the_loop_is_live_on_it() {
+        // Opt-in: `LoopConfig::new` still yields the map, so no existing run or
+        // gate changes because the 2-D model exists.
+        assert_eq!(config().plant, PlantKind::Map);
+        let mut config = config();
+        config.plant = PlantKind::Physical2D;
+        assert_eq!(LoopConfig::physical2d(crate::reference_recipe()).plant, PlantKind::Physical2D);
+
+        let scenario = Scenario::load("thickness-step", root());
+        let joint = joint();
+        let two_d = run_closed_loop(&config, &joint, &scenario, Controller::P, FPGA_LOOP_LATENCY_US);
+        // Identifiable as itself and as nothing else: the 2-D name in `model`,
+        // `plant` and inside the station snapshot, and the map's fields absent.
+        assert!(two_d.is_physical());
+        assert_eq!(two_d.model_name(), multiphysics::MODEL_NAME_2D);
+        assert_ne!(two_d.model_name(), multiphysics::MODEL_NAME);
+        assert_ne!(two_d.model_name(), LOOP_MODEL);
+        let json = two_d.to_json();
+        assert_eq!(json["model"], multiphysics::MODEL_NAME_2D);
+        assert_eq!(json["plant"], multiphysics::MODEL_NAME_2D);
+        assert_eq!(json["physical"], true);
+        assert_eq!(json["station"]["model"], multiphysics::MODEL_NAME_2D);
+        assert!(two_d.station.is_none(), "the 1-D snapshot stays out of a 2-D report");
+        assert!(two_d.disclaimer().contains("NO PREDICTED WELD PENETRATION"));
+        assert!(two_d.disclaimer().contains("RELATIVE"));
+        // The same KPI shape as the map's, every number finite.
+        let map = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
+        let (map_kpis, two_d_kpis) = (map.kpis(), two_d.kpis());
+        assert_eq!(
+            map_kpis.as_object().map(|o| o.len()),
+            two_d_kpis.as_object().map(|o| o.len()),
+            "the 2-D mode must report the same KPI shape: {two_d_kpis}"
+        );
+        for (field, value) in two_d_kpis.as_object().expect("an object") {
+            if let Some(v) = value.as_f64() {
+                assert!(v.is_finite(), "{field} is not finite: {v}");
+            }
+        }
+        assert_eq!(two_d.samples, two_d.windows * two_d.window_frames);
+        assert!((0.0..=1.0).contains(&two_d.in_tolerance_frac));
+        assert!((0.0..=1.0).contains(&two_d.saturation_frac));
+        // The criterion the model cannot evaluate is not evaluated.
+        assert!(!two_d.temp_exceeded);
+        assert!(json["temp_criterion"].as_str().unwrap().contains("NOT evaluated"));
+        // The four quantities the 2-D model keeps apart, in the report: the two
+        // depths the 1-D column also gives, and the width and radius only a
+        // second dimension can.
+        let station = two_d
+            .station_2d
+            .as_ref()
+            .expect("a 2-D run reports its station");
+        assert!(station.melt_pool_depth_um >= station.keyhole_depth_um);
+        assert!(station.melt_pool_width_um >= 2.0 * station.keyhole_radius_um);
+        assert!(station.melt_pool_width_um.is_finite() && station.melt_pool_width_um > 0.0);
+        assert!(station.recoil_pressure_pa.is_finite() && station.recoil_pressure_pa >= 0.0);
+        // The loop is really closing through the 2-D model: the controller moves
+        // the plant, so the closed loop's KPIs are not the open loop's.
+        let open = run_closed_loop(&config, &joint, &scenario, Controller::Open, FPGA_LOOP_LATENCY_US);
+        assert!(
+            two_d.mean_abs_error_um != open.mean_abs_error_um
+                || two_d.in_tolerance_frac != open.in_tolerance_frac,
+            "the controller did nothing on the 2-D plant: {two_d_kpis}"
+        );
+        // And its KPIs are its own: they are not the 1-D mode's either, which is
+        // the whole reason neither physical model replaces the map.
+        let one_d = run_closed_loop(
+            &LoopConfig::physical(crate::reference_recipe()),
+            &joint,
+            &scenario,
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
+        );
+        assert_eq!(one_d.model_name(), multiphysics::MODEL_NAME);
+        assert_ne!(two_d.kpis(), one_d.kpis());
+        assert_ne!(json_disclaimer(&two_d), json_disclaimer(&one_d));
     }
 
     #[test]

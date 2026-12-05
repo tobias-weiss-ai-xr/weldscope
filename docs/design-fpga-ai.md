@@ -3627,3 +3627,226 @@ why (and a `sourced` entry its DOI), that `docs/literature.md` discusses the
 document names the 2-D model and keeps the non-validation claim. It asserts
 wording and provenance, **no physical result** — the model itself is built and
 tested by `MP-2D-CORE` and its gate.
+
+---
+
+## 24. The 2-D mode in the pipeline: `--physical2d`, and why it is a comparison
+
+§23 built the axisymmetric model. This section is its wire: `crates/pipeline`
+closes the loop through it behind a **second** flag, beside `--physical`, with
+the empirical map untouched as the default and the 1-D mode untouched next to
+it.
+
+```sh
+# the default: unchanged, and every gate that reads it still reads the same KPIs
+cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p --report
+# the first comparison: the 1-D reduced-order column (§22)
+cargo run -q -p pipeline --bin e2e -- --physical --scenario thickness-step --controller p --report
+# the second comparison: the 2-D axisymmetric field (§23)
+cargo run -q -p pipeline --bin e2e -- --physical2d --scenario thickness-step --controller p --report
+```
+
+### 24.1 What changes, and what does not
+
+**Exactly what `--physical` changes, and nothing more: where the depth comes
+from.** `LoopConfig::plant` (`PlantKind::Map` | `Physical` | `Physical2D`) picks
+the plant, and the loop body in `closed_loop::run_loop` is still written once. In
+all three modes:
+
+* the chain is the same `fpgasim` mesh, the same `chain::run_chain`, the same
+  256-point / 4-tile shape, the same 8 µm depth bins;
+* the controller is the same `fpgasim::control::step` (and the same PI), the
+  actuator the same `sim::Actuator` with its 24 ms lag, its -30 W offset and its
+  ±20 % band;
+* the window logic, the acceptance window `top .. top + bottom`, the
+  disturbances and the KPI definitions are the same code, field for field;
+* **even the A-scan is the same recipe** (§22.1): the depth-domain reflectivity
+  is `sim::Reflectors` at the recipe's own amplitudes, reflector width and
+  noise, inverse-transformed exactly as `sim::KeyholeModel::emit_reactive` does
+  it. The station is asked for one number per A-scan — the keyhole depth its
+  energy balance produced — and nothing else.
+
+**One plant body, two stations.** `plant::ReducedOrderStation` is the plant API
+both reduced-order stations already offer (`cold`, `set_step_s`,
+`advance_for_s`, `advance_with_input`, `depth_um`, `blow_through`,
+`temperature_c`, `set_joint_um`, `provenance_labels`, `status`), and
+`PhysicalPlant<S>` is written once over it: `--physical` runs
+`PhysicalPlant<StationModel>`, `--physical2d` runs
+`PhysicalPlant<StationModel2D>`. The trait delegates and adds nothing — there is
+no second implementation of a physical result in the pipeline. So the 2-D mode is
+not a second loop, not a second chain and not a second set of KPIs: it is the
+same loop with a different model behind it, which is the only reason the three
+reports can be put on one page at all.
+
+Three details are shared with §22.1, and are the same choices in both physical
+modes:
+
+* **The station is pre-heated** — 25 ms at the delivered power and the seam's
+  speed on a coarse step, then the control step is set to the seam's A-scan
+  period — so the KPIs measure the controller and not the warm-up.
+* **A joint that changes thickness keeps its melt pool.** `thickness_step` and
+  `gap` rebuild the field and carry the temperature and the liquid fraction
+  across by absolute depth, and in 2-D by absolute **radius** too
+  (`Field2D::carry_state_from`), so the pool the laser has paid for survives the
+  step. The *geometry* moves and nothing else: both modes keep the ledger's Al/Cu
+  pair, because the corpus carries thermal constants for no other partner.
+* **The cell-temperature criterion is not evaluated**, for the reason §22.1
+  gives: `tcrit_c` is a **cell probe** figure 20 mm from the weld, and the 2-D
+  model solves a disc a few hundred µm across. Its peak temperature is the melt
+  pool's (2470 °C, the aluminium boiling point), so the mode reports
+  `temp_criterion: "NOT evaluated …"`, sets `temp_exceeded: false` and lets the
+  verdict rest on the depth window alone.
+
+### 24.2 What the 2-D mode reports
+
+Same shape as the default's report, plus the model's identity and its own state:
+
+| Field | Default (map) | `--physical` | `--physical2d` |
+|---|---|---|---|
+| `model` | `model, not silicon` | `multiphysics` | `multiphysics2d` |
+| `plant` | `empirical map` | `multiphysics` | `multiphysics2d` |
+| `physical` | `false` | `true` | `true` |
+| `station` | `null` | the 1-D snapshot: keyhole depth, melt-pool depth, melt film, peak T, blow-through | the 2-D snapshot: the same four, **plus** the melt-pool width, the keyhole radius, the recoil pressure, the spatter proxy, the pore flag and `pool_at_rim` |
+| `disclaimer` | the map's | the reduced-order 1-D model's | the reduced-order 2-D model's: keeps "not a weld recipe", "every seam KPI is a RELATIVE statement" and "NO PREDICTED WELD PENETRATION", and adds "its mesh is not converged" and "comparable neither with the map's nor with the 1-D mode's" |
+| `temp_criterion` | evaluated on the cell-probe line | NOT evaluated | NOT evaluated (the 2-D model has no probe either) |
+| `kpis` | identical field set in all three modes, finite in all three | | |
+
+`physical: true` is deliberate: both reduced-order models lack a cell probe and
+both predict no penetration, so both are flagged as physical. What keeps them
+apart is `model`/`plant` and the `model` field inside the station snapshot, all
+three of which say `multiphysics2d` — a 2-D report can be read as neither the
+map's nor the 1-D mode's. The two flags are refused together (`--physical
+--physical2d` exits 2), and both are refused next to the natural-, spatter- and
+HTTP-trial operating points, whose "what varied and what was held fixed" lines
+are written against the map.
+
+The 2-D snapshot keeps the **four quantities** of §23.2 apart, and the loop reads
+one of them: `true_depth_um` and the trace are the **optical keyhole** depth,
+which is what the OCT beam looks down; the melt-pool depth is the melting
+isotherm; the width is twice the widest melting isotherm; the keyhole radius is
+the widest boiling isotherm. The model never reports one as another, and the last
+two are the numbers the 1-D column cannot produce at all — which is what the
+second dimension bought, and the only thing it bought.
+
+### 24.3 Why it is a comparison, and why it is not validated
+
+Because of §23.3, and because its own output shows it. The ten 2-D constants are
+all `assumption` entries; the mesh is not converged (no mesh study is claimed);
+`k(T)` is a clamped linear slope and not a property table; the recoil pressure is
+a ratio of one atmosphere and not a vapour-pressure law; the Marangoni term is an
+inertial stress balance because the ledger carries no viscosity; and no
+cross-section was ever measured to calibrate any of it. **Adding a dimension
+added labelled assumptions, not evidence.**
+
+The evidence that nothing was validated is that the two reduced-order models
+disagree with each other, by an order of magnitude, on the same seam at the same
+operating point. On `open-warmup` (no disturbance, open loop, i.e. the 620 W the
+laser delivers at the nominal command, offset included):
+
+| at 620 W delivered, 175 mm/s | `--physical` (1-D column) | `--physical2d` (axisymmetric) |
+|---|---|---|
+| keyhole depth (what the OCT sees) | 243 µm | 18 µm |
+| melt-pool depth | 750 µm (clamped: the pool reaches the back face) | 209 µm |
+| melt-pool width | not a quantity the column has | 539 µm |
+| keyhole radius | not a quantity the column has | 9 µm |
+
+Both are far from the published anchor the empirical map is pinned to (0.68 mm
+core-only at 650 W, doi:10.2351/7.0000336), and they are far from *each other*:
+the column puts every absorbed watt into one dimension, the disc spreads the same
+watts over a Gaussian footprint in radius, and neither deposition geometry is
+fitted to a cross-section. A model that had been validated would agree with the
+other one and with the measurement; these agree with neither.
+
+The seam KPIs follow, and are honest about it:
+
+| `thickness-step`, controller `p` | default (map) | `--physical` | `--physical2d` |
+|---|---|---|---|
+| `in_tolerance_frac` | 1.000 | 0.000 | 0.000 |
+| `mean_abs_error_um` | 50 | 289 | 547 |
+| `saturation_frac` | 0.93 | 0.99 | 0.99 |
+| `verdict` | pass | scrap | scrap |
+
+Neither physical keyhole gets past the top sheet, so no controller can trim it
+into a window that starts at the top sheet's lower edge: both P loops spend 99 %
+of their windows saturated at the top of the actuator's band and still land
+outside. Both loops are *live* — the closed loop's mean error differs from the
+open loop's on both models, at a keyhole the controller demonstrably moved — but
+the KPI they are judged on cannot be reached from where either model starts, and
+the two models' KPIs are not comparable with each other either (547 µm against
+289 µm of mean error is a statement about two different models, not about two
+controllers).
+
+So the three rules of §22.4 hold unchanged, with a fourth added:
+
+* **the map stays the default**, and every existing gate and KPI reads exactly
+  what it read before (`gate_t21_e2e.py`'s G1/G2/G3 are untouched);
+* **`--physical` and `--physical2d` are comparisons**, opt-in per run, each named
+  in its own report, each with its own disclaimer;
+* **no two modes' KPIs are comparable**, and every physical report says so in
+  `disclaimer`. What *is* comparable is the loop: same chain, same controller,
+  same actuator, same window logic, and a plant that answers the laser in all
+  three;
+* **the 2-D mode is not an upgrade of the 1-D one.** It has more physics in it
+  and no more evidence behind it; the numbers above are the demonstration, not a
+  failure of the step. A third dimension would add more labelled assumptions too.
+
+### 24.4 What the 2-D mode may and may not say
+
+* It may say: the loop closes through the 2-D axisymmetric model and stays
+  finite; the four quantities stay apart and the pool stays inside its keyhole;
+  more power deepens and widens the modelled pool and keyhole; the seam KPIs come
+  out *as this model computes them*; and — when `pool_at_rim` is `true` — that the
+  reported width is a mesh artefact rather than a result.
+* It may **not** say: that the 2-D mode is validated, or that a second dimension
+  brought it closer to validation; that its depths or its width are measured or
+  calibrated against a cross-section; that its mesh is converged; that its KPIs
+  are comparable with the empirical map's or with the 1-D mode's; that it predicts
+  a weld penetration; or that anything here validates hardware. **It is not a
+  validated CFD/FEA simulation, and adding a dimension did not change that.**
+
+### 24.5 How to reproduce, and what the gate checks
+
+`python scripts/gates/gate_t38_multiphysics2d_pipeline.py` asserts that
+`crates/pipeline/src/bin/e2e.rs` exposes `--physical2d` and names
+`multiphysics::StationModel2D`, that
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --physical2d --scenario thickness-step --controller p --report
+```
+
+exits 0 and prints one JSON object that names the 2-D model (`multiphysics2d`)
+and carries an `in_tolerance_frac`, and that `cargo test -p pipeline` is green.
+
+The tests assert what the mode owes and nothing more:
+
+* `tests/physical2d_e2e.rs::physical2d_runs_thickness_step_and_reports_finite_kpis`
+  — **the acceptance test of the mode, through the CLI**: `--physical2d` runs
+  `thickness-step` under the P controller, prints one JSON object whose `model`,
+  `plant` and station `model` are `multiphysics2d` (and neither the map's nor the
+  1-D mode's), reports the same KPI fields as the map's with every number finite
+  and every fraction inside `0..1`, carries the disclaimers it owes, does not
+  evaluate the temperature criterion it cannot see, and cites only DOIs that are
+  in `config/sources.json`;
+* `tests/physical2d_e2e.rs::physical2d_is_refused_where_its_kpis_would_be_misread`
+  — the refusals that keep the mode honest (`--physical --physical2d`, and
+  `--physical2d` next to each trial operating point), and the default run
+  untouched by the flag's existence;
+* `plant::the_physical2d_plant_is_identifiable_and_never_the_default` — the map is
+  still the default, the 2-D name is neither the map's nor the 1-D mode's, and
+  the mode owes the physical disclaimers plus the 2-D ones;
+* `plant::the_physical2d_ascan_is_the_recipe_shape_and_lands_on_the_modelled_depth`
+  — the chain's own peak search measures the depth the 2-D model produced, within
+  two depth bins; the four quantities are in the snapshot and finite; the plant
+  answers the loop's disturbances (beam offset, thickness step); and its DOIs are
+  the ledger's own;
+* `plant::more_power_deepens_and_widens_the_physical2d_keyhole` — the shape of the
+  2-D energy balance inside the loop's own plant API;
+* `closed_loop::the_physical2d_plant_is_opt_in_and_the_loop_is_live_on_it` — one
+  `thickness-step` seam closed loop on the 2-D model: every KPI finite, the same
+  KPI shape as the map's, the plant opt-in, the controller observably moving it,
+  and its KPIs and disclaimer distinct from the 1-D mode's.
+
+**None of this validates a weld.** The 2-D mode's numbers are one reduced-order
+model's own output on one seam; the KPI it reports is a relative statement about a
+controller on that model; and no number in any of the three modes is a predicted
+weld penetration.
