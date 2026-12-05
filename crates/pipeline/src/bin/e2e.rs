@@ -22,8 +22,8 @@ use std::path::Path;
 use std::process::exit;
 
 use pipeline::{
-    reference_recipe, run_closed_loop, run_http_trials, Controller, HttpApiModel, LoopConfig,
-    Scenario, FPGA_LOOP_LATENCY_US,
+    reference_recipe, run_closed_loop, run_http_trials, run_natural_trials, Controller,
+    HttpApiModel, LoopConfig, Scenario, FPGA_LOOP_LATENCY_US,
 };
 
 /// Repository root, resolved from this crate's manifest directory so the binary
@@ -40,6 +40,7 @@ USAGE:
     e2e --scenario <name> --http-min-ms <ms> --http-max-ms <ms>
         [--http-drop <p>] [--http-noise-um <um>] [--http-power-offset-w <w>]
         [--trials <n>] [--seed <n>] --report
+    e2e --scenario <name> --natural-trials <n> [--natural-seed <n>] --report
     e2e --list
 
 FLAGS:
@@ -56,6 +57,9 @@ FLAGS:
     --http-power-offset-w <w> command-error amplitude (default 10 W)
     --trials <n>             Monte Carlo trials (default 5)
     --seed <n>               random seed (default 7)
+    --natural-trials <n>     natural-variability trials: different sensor seed
+                             and detector floor on the same seam
+    --natural-seed <n>       first seed for natural trials (default 17)
     --report                 print one JSON object on the last line
     --list                   print the scenarios the model knows
     -h, --help               this text
@@ -76,6 +80,8 @@ fn main() {
     let mut http_power_offset_w = 10.0;
     let mut trials = 5usize;
     let mut seed = 7u64;
+    let mut natural_trials: Option<usize> = None;
+    let mut natural_seed = 17u64;
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -145,6 +151,20 @@ fn main() {
                     exit(2);
                 });
             }
+            "--natural-trials" => {
+                let raw = need(&args, &mut i, "--natural-trials");
+                natural_trials = Some(raw.parse::<usize>().unwrap_or_else(|_| {
+                    eprintln!("e2e: --natural-trials must be an integer, got '{raw}'");
+                    exit(2);
+                }));
+            }
+            "--natural-seed" => {
+                let raw = need(&args, &mut i, "--natural-seed");
+                natural_seed = raw.parse::<u64>().unwrap_or_else(|_| {
+                    eprintln!("e2e: --natural-seed must be an integer, got '{raw}'");
+                    exit(2);
+                });
+            }
             "--report" => report = true,
             "--list" => {
                 println!("scenarios in {}:", Scenario::dir(repo_root()).display());
@@ -170,6 +190,34 @@ fn main() {
     let scenario = Scenario::load(&name, repo_root());
     let joint = sim::Joint::load(&scenario.joint, repo_root());
     let config = LoopConfig::new(reference_recipe());
+
+    if natural_trials.is_some() && http_min_ms.is_some() {
+        eprintln!("e2e: --natural-trials and --http-min-ms are separate operating points; run one at a time");
+        exit(2);
+    }
+
+    if let Some(n) = natural_trials {
+        let summary = run_natural_trials(&config, &joint, &scenario, controller, n, natural_seed);
+        if report {
+            println!("{}", summary.to_json());
+            return;
+        }
+        println!(
+            "WeldScope natural-variability e2e: seam '{}' on the {} joint, controller {} (a model — not silicon)",
+            scenario.name, joint.name, controller.as_str()
+        );
+        println!(
+            "  trials    : {} — pass {} / scrap {}, blow-through {}, temp exceeded {}",
+            summary.trials, summary.pass, summary.scrap, summary.blow_through, summary.temp_exceeded
+        );
+        println!(
+            "  KPIs      : in_tolerance {:.3} (min {:.3}, max {:.3}), confidence {:.4} (min {:.4}, max {:.4}), mean |error| {:.1} um",
+            summary.mean_in_tolerance_frac, summary.min_in_tolerance_frac,
+            summary.max_in_tolerance_frac, summary.mean_confidence,
+            summary.min_confidence, summary.max_confidence, summary.mean_abs_error_um
+        );
+        return;
+    }
 
     if let Some(min_ms) = http_min_ms {
         let api = HttpApiModel {

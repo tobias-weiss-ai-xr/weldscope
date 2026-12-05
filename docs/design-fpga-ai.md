@@ -2830,6 +2830,24 @@ What is still not modelled, and why the risk remains:
 
 **Model-level only: not a weld recipe, not silicon, not real sensor data.**
 
+### 19.12 Natural-variability trials (a distribution, not one number)
+
+The deterministic seam is one sensor realisation. `e2e` now has a
+**natural-variability** mode: the same seam and controller, but each trial uses a
+different sensor seed and a detector floor that varies across the stated model
+band (0.5x to 1.5x the recipe's `detector_noise_amp`). The plant map, control law
+and actuator lag stay fixed, so this is **not** a Monte Carlo of the weld — it is
+a check of whether the KPIs move when the sensor's own noise realisation moves.
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p   --natural-trials 5 --natural-seed 17 --report
+```
+
+The report carries `trials`, `pass`/`scrap`, the min/mean/max of
+`in_tolerance_frac` and `mean_confidence`, and one row per trial with seed and
+detector floor. **The seed and the detector floor are model choices, not measured
+sensor statistics**, and no trial predicts weld penetration.
+
 ## 20. Browser playback and the published report (a recording, not a live weld)
 
 Two static pages now exist beside the demo. Both are **model-level, synthetic,

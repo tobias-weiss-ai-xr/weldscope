@@ -132,6 +132,160 @@ pub struct HttpApiModel {
     pub seed: u64,
 }
 
+/// Summary of a natural-variability run: same seam, varying sensor seed and
+/// detector floor, so the KPIs are a distribution rather than one number.
+#[derive(Clone, Debug)]
+pub struct NaturalTrialSummary {
+    pub trials: usize,
+    pub pass: usize,
+    pub scrap: usize,
+    pub blow_through: usize,
+    pub temp_exceeded: usize,
+    pub mean_in_tolerance_frac: f64,
+    pub min_in_tolerance_frac: f64,
+    pub max_in_tolerance_frac: f64,
+    pub mean_confidence: f64,
+    pub min_confidence: f64,
+    pub max_confidence: f64,
+    pub mean_abs_error_um: f64,
+    pub mean_peak_temp_c: f64,
+    pub rows: Vec<serde_json::Value>,
+    pub sources: Vec<String>,
+}
+
+/// Natural-variability trials: the same seam and controller, with a different
+/// sensor seed and a detector floor that varies across the stated band. This is
+/// **not** a Monte Carlo of the weld: the plant map, the control law and the
+/// actuator lag remain the same model. It answers whether the KPIs move when
+/// the sensor's own noise realisation moves.
+///
+/// **Model-level only: seed and detector floor are model choices, not measured
+/// sensor statistics, and no trial predicts weld penetration.**
+pub fn run_natural_trials(
+    config: &LoopConfig,
+    joint: &sim::Joint,
+    scenario: &Scenario,
+    controller: Controller,
+    trials: usize,
+    seed: u64,
+) -> NaturalTrialSummary {
+    assert!(trials > 0, "natural trials must be positive, got {trials}");
+    assert!(
+        config.recipe.detector_noise_amp >= 0.0,
+        "detector_noise_amp must be non-negative, got {}",
+        config.recipe.detector_noise_amp
+    );
+    let mut rows = Vec::with_capacity(trials);
+    let mut pass = 0usize;
+    let mut scrap = 0usize;
+    let mut blow_through = 0usize;
+    let mut temp_exceeded = 0usize;
+    let mut sum_in_tol = 0.0f64;
+    let mut min_in_tol = f64::MAX;
+    let mut max_in_tol = f64::MIN;
+    let mut sum_conf = 0.0f64;
+    let mut min_conf = f64::MAX;
+    let mut max_conf = f64::MIN;
+    let mut sum_error = 0.0f64;
+    let mut sum_temp = 0.0f64;
+    let mut sources = Vec::new();
+
+    for trial in 0..trials {
+        // A natural trial changes the sensor's random realisation and its
+        // detector floor; the seam, joint, controller and actuator stay fixed.
+        let mut recipe = config.recipe.clone();
+        recipe.seed = seed.wrapping_add(trial as u64);
+        let factor = if trials == 1 {
+            1.0
+        } else {
+            0.5 + 0.5 * trial as f64 / (trials - 1) as f64
+        };
+        recipe.detector_noise_amp = (f64::from(config.recipe.detector_noise_amp) * factor) as f32;
+        let trial_seed = recipe.seed;
+        let trial_noise = recipe.detector_noise_amp;
+        let cfg = LoopConfig::new(recipe);
+        let r = run_closed_loop(&cfg, joint, scenario, controller, FPGA_LOOP_LATENCY_US);
+        if trial == 0 {
+            sources = r.sources.clone();
+        }
+        match r.verdict {
+            Verdict::Pass => pass += 1,
+            Verdict::Scrap => scrap += 1,
+        }
+        if r.blow_through {
+            blow_through += 1;
+        }
+        if r.temp_exceeded {
+            temp_exceeded += 1;
+        }
+        sum_in_tol += r.in_tolerance_frac;
+        min_in_tol = min_in_tol.min(r.in_tolerance_frac);
+        max_in_tol = max_in_tol.max(r.in_tolerance_frac);
+        sum_conf += r.mean_confidence;
+        min_conf = min_conf.min(r.mean_confidence);
+        max_conf = max_conf.max(r.mean_confidence);
+        sum_error += r.mean_abs_error_um;
+        sum_temp += r.peak_temp_c;
+        rows.push(serde_json::json!({
+            "trial": trial,
+            "seed": trial_seed,
+            "detector_noise_amp": trial_noise,
+            "in_tolerance_frac": r.in_tolerance_frac,
+            "mean_confidence": r.mean_confidence,
+            "mean_abs_error_um": r.mean_abs_error_um,
+            "verdict": r.verdict.as_str(),
+            "blow_through": r.blow_through,
+            "temp_exceeded": r.temp_exceeded,
+        }));
+    }
+
+    NaturalTrialSummary {
+        trials,
+        pass,
+        scrap,
+        blow_through,
+        temp_exceeded,
+        mean_in_tolerance_frac: sum_in_tol / trials as f64,
+        min_in_tolerance_frac: min_in_tol,
+        max_in_tolerance_frac: max_in_tol,
+        mean_confidence: sum_conf / trials as f64,
+        min_confidence: min_conf,
+        max_confidence: max_conf,
+        mean_abs_error_um: sum_error / trials as f64,
+        mean_peak_temp_c: sum_temp / trials as f64,
+        rows,
+        sources,
+    }
+}
+
+impl NaturalTrialSummary {
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "trials": self.trials,
+            "pass": self.pass,
+            "scrap": self.scrap,
+            "pass_frac": self.pass as f64 / self.trials as f64,
+            "scrap_frac": self.scrap as f64 / self.trials as f64,
+            "blow_through": self.blow_through,
+            "blow_through_frac": self.blow_through as f64 / self.trials as f64,
+            "temp_exceeded": self.temp_exceeded,
+            "mean_in_tolerance_frac": self.mean_in_tolerance_frac,
+            "min_in_tolerance_frac": self.min_in_tolerance_frac,
+            "max_in_tolerance_frac": self.max_in_tolerance_frac,
+            "mean_confidence": self.mean_confidence,
+            "min_confidence": self.min_confidence,
+            "max_confidence": self.max_confidence,
+            "mean_abs_error_um": self.mean_abs_error_um,
+            "mean_peak_temp_c": self.mean_peak_temp_c,
+            "rows": self.rows,
+            "sources": self.sources,
+            "units": "um (depth/noise), W (power), fraction (KPIs)",
+            "model": "model, not silicon",
+            "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        })
+    }
+}
+
 /// Summary of a Monte Carlo run over the HTTP operating point.
 #[derive(Clone, Debug)]
 pub struct HttpTrialSummary {
@@ -1561,6 +1715,40 @@ mod tests {
         let sc = Scenario::load("defocus", root());
         let offset = Scenario::amount_f64(&sc.disturbances[0], "defocus_um");
         assert!((offset - 20.0).abs() < 1e-9, "defocus offset {offset}");
+    }
+
+    #[test]
+    fn natural_trials_report_a_distribution_not_one_number() {
+        let s = run_natural_trials(
+            &config(), &joint(), &Scenario::load("thickness-step", root()),
+            Controller::P, 3, 17,
+        );
+        assert_eq!(s.trials, 3);
+        assert_eq!(s.pass + s.scrap, 3, "every trial has a verdict");
+        assert_eq!(s.rows.len(), 3);
+        assert!(s.min_in_tolerance_frac <= s.mean_in_tolerance_frac);
+        assert!(s.mean_in_tolerance_frac <= s.max_in_tolerance_frac);
+        assert!((0.0..=1.0).contains(&s.min_confidence));
+        assert!((0.0..=1.0).contains(&s.max_confidence));
+        assert!(s.min_confidence <= s.mean_confidence && s.mean_confidence <= s.max_confidence);
+        // The trials are not clones: seed and detector floor move.
+        let seeds: Vec<u64> = s.rows.iter().map(|r| r["seed"].as_u64().unwrap()).collect();
+        assert_eq!(seeds, vec![17, 18, 19]);
+        let json = s.to_json();
+        assert_eq!(json["trials"], 3);
+        assert_eq!(json["rows"].as_array().unwrap().len(), 3);
+        assert!(json["disclaimer"].as_str().unwrap().contains("not a weld recipe"));
+    }
+
+    #[test]
+    fn natural_spatter_trials_are_not_all_certain() {
+        let s = run_natural_trials(
+            &config(), &joint(), &Scenario::load("spatter", root()),
+            Controller::P, 3, 17,
+        );
+        assert!(s.max_confidence < 1.0, "spatter must not become certain: {}", s.max_confidence);
+        assert!(s.min_confidence <= s.mean_confidence && s.mean_confidence <= s.max_confidence);
+        assert!(s.rows.iter().all(|r| r["verdict"].as_str().unwrap() == "pass"));
     }
 
     #[test]
