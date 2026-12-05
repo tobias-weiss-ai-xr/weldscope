@@ -5,10 +5,14 @@ src = read("crates/pipeline/src/bin/e2e.rs").lower()
 need("--physical" in src, "e2e must expose --physical")
 need("multiphysics" in src, "e2e must use the multiphysics crate")
 
+e = dict(os.environ)
+if CARGO_BIN.is_dir():
+    e["PATH"] = str(CARGO_BIN) + os.pathsep + e.get("PATH", "")
+e["CARGO_TARGET_DIR"] = str(cargo_target_dir())
 proc = subprocess.run(
     ["cargo", "run", "-q", "-p", "pipeline", "--bin", "e2e", "--",
      "--physical", "--scenario", "thickness-step", "--controller", "p", "--report"],
-    cwd=str(REPO), env={**os.environ, "CARGO_TARGET_DIR": str(cargo_target_dir())},
+    cwd=str(REPO), env=e,
     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
     errors="replace", timeout=2400,
 )
