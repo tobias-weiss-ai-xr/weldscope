@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WeldScope — whole-simulation map (model-level, synthetic)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* page-local layout; the site palette lives in style.css */
+  main { padding: 0 1.5rem 2rem; }
+  section { margin: 0 0 2rem; }
+  h2 { font-size: 1.05rem; color: #9fb2cc; margin: 0 0 .5rem; }
+  .banner { padding: .75rem 1rem; margin: 1rem 0 0; border-radius: 8px;
+            background: #2a1d06; border: 1px solid #5b430c; color: #fbbf24;
+            font-size: .9rem; }
+  .banner b { letter-spacing: .04em; }
+  pre.chain { margin: 0; padding: .75rem 1rem; background: #151a24;
+              border: 1px solid #22283a; border-radius: 8px; overflow-x: auto;
+              font-size: .78rem; line-height: 1.35; color: #c8d3e6; }
+  pre.chain b { color: var(--acc); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem;
+            font-size: .82rem; color: #9fb2cc; margin: .5rem 0 0; }
+  ol.chain { list-style: none; counter-reset: stage; margin: 0; padding: 0;
+             display: grid; gap: .75rem; }
+  ol.chain > li { counter-increment: stage; position: relative;
+                  background: #151a24; border: 1px solid #22283a;
+                  border-radius: 8px; padding: .75rem 1rem .6rem 3.75rem; }
+  ol.chain > li::before { content: counter(stage); position: absolute;
+                          left: 1rem; top: .8rem; width: 1.9rem; height: 1.9rem;
+                          border-radius: 50%; background: var(--acc);
+                          color: #0e1116; font-weight: 700; text-align: center;
+                          line-height: 1.9rem; }
+  /* the connector between two stage cards sits on the numbered rail */
+  ol.chain > li + li::after { content: "↓"; position: absolute;
+                              left: 1rem; top: -.75rem; width: 1.9rem;
+                              text-align: center; line-height: .75rem;
+                              color: var(--acc); font-size: .85rem; }
+  ol.chain h3 { margin: 0 0 .2rem; font-size: 1rem; color: var(--acc); }
+  ol.chain .where { margin: 0 0 .5rem; font-size: .8rem; color: #9fb2cc; }
+  dl.stage { display: grid; grid-template-columns: max-content 1fr;
+             gap: .3rem .9rem; margin: 0; font-size: .88rem; }
+  dl.stage dt { font-size: .72rem; text-transform: uppercase;
+                letter-spacing: .08em; padding-top: .15rem; }
+  dl.stage dt.models { color: #4ade80; }
+  dl.stage dt.not { color: #f87171; }
+  dl.stage dd { margin: 0; }
+  p.see { margin: .5rem 0 0; font-size: .82rem; color: #9fb2cc; }
+  p.see a { color: var(--acc); }
+  ul.plain { margin: 0; padding-left: 1.25rem; font-size: .9rem; }
+  ul.plain li { margin: 0 0 .5rem; }
+  ul.plain b { color: #c8d3e6; }
+  .links { display: flex; flex-wrap: wrap; gap: .5rem .75rem; margin: .5rem 0 0; }
+  .links a { display: inline-block; padding: .35rem .8rem; border-radius: 999px;
+             border: 1px solid #22283a; background: #151a24; color: var(--acc);
+             font-size: .85rem; text-decoration: none; }
+  .links a:hover { border-color: var(--acc); }
+  .hint { color: #9fb2cc; font-size: .85rem; }
+  code { color: var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Whole-simulation map</h1>
+  <p class="synthetic">Synthetic data: simulated OCT, no real sensor. Model-level
+     simulation, not real time.</p>
+  <p>The whole model chain on one page: from the recipe and its preset, through
+     the reactive plant and its synthetic A-scans, through the FFT depth profile,
+     the mesh/API/features/classifier/control stages and the actuator, to the
+     recorded report the site replays. Each stage says what it <em>models</em>
+     and what it <em>does not</em>. This is a map of models — model-level,
+     synthetic, not a physical station simulation — and it is not a weld
+     recipe.</p>
+  <nav><a href="index.html">← demo</a> ·
+       <a href="simulation.html" aria-current="page">whole-simulation map</a> ·
+       <a href="e2e-weld.html">E2E weld playback</a> ·
+       <a href="report/index.html">E2E report</a> ·
+       <a href="docs-pipeline.html">pipeline &amp; architecture</a> ·
+       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a></nav>
+</header>
+<main>
+  <p class="banner"><b>Model-level, synthetic — read this first.</b> Every
+     stage below is a simulation of synthetic data. There is no real sensor and
+     no real weld behind any of it; nothing on this site is real time, live
+     data or a streamed loop; the chain is not a weld recipe and not a
+     multiphysics weld model; and nothing it produces is a predicted weld
+     penetration. The station drawing on the playback page is schematic and
+     <strong>not to scale</strong>.</p>
+
+  <section id="diagram">
+    <h2>The chain, end to end</h2>
+<pre class="chain" role="img" aria-label="the seven stages of the model chain, from the recipe through the plant, the A-scans, the FFT depth profile, the mesh, API, features, classifier and control stages and the actuator, to the recorded report and its playback; the actuator's power feeds back into the plant">
+ 1 recipe / preset                       config/sim.json + config/presets/ (+ physics block)
+        │
+        ▼
+ 2 reactive plant                        crates/sim: first-order ODE on a steady-depth map
+                                         d_dot = (d_ss - d) / tau  → the plant's true depth
+        │
+        ▼
+ 3 synthetic A-scans                     crates/sim: designed reflectivity → spectrum + floor
+                                         (interference spectrum, detector noise, measurement gain)
+        │
+        ▼
+ 4 FFT → depth profile                   crates/core: bg-sub → k-resample → Hann → zero-pad
+                                         → R2C FFT → log-magnitude → peak, or none when dark
+        │
+        ▼
+ 5 mesh → API → features → AI → control  
+                                         fpgasim (model count, not silicon) · chain · features · ai
+                                         fpgasim::control: §15's law → one ControlAction per window
+        │
+        ▼
+ 6 actuator                              crates/sim: ±20 % band, step limit, offset, 24 ms lag
+                                         delivered power
+        │
+        └── back into 2: the closed loop (in the model)
+        │
+        ▼   every stage's own numbers, recorded once by the e2e binary
+ 7 recorded report + playback            e2e binary → web/report/data.json →
+                                         web/e2e-weld.html replays it
+</pre>
+    <p class="hint">Read top to bottom, then follow the loop: the actuator's
+       delivered power (6) is the next control window's input to the plant (2),
+       so the depth the loop measures is the depth its own previous action
+       caused. The report (7) is not a stage the signal passes through — it is
+       where every other stage writes down what it did, once, at build time.
+       The diagram is a chain of models: it has no geometry and draws no
+       station.</p>
+  </section>
+
+  <section id="stages">
+    <h2>What each stage models — and what it does not</h2>
+    <ol class="chain">
+      <li id="s-recipe">
+        <h3>Recipe / preset</h3>
+        <p class="where"><code>config/sim.json</code> (the reference recipe),
+          <code>config/presets/</code> (sensor presets and scenarios, each with
+          an optional <code>physics</code> block)</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the simulation's knobs: the seed, the noise amplitude, the keyhole
+            peak and depth in bins, the defect windows (spatter, pore,
+            incomplete penetration, humping) and the joint geometry. The
+            optional <code>physics</code> block names the A-scan rate, axial
+            resolution, depth range, wavelength and depth-bin width, which is
+            the only way the site speaks in µs and µm. Every constant the chain
+            reads is an entry of <code>config/sources.json</code>: sourced to a
+            paper, derived with its arithmetic, or a labelled assumption that
+            says why the sources are silent.</dd>
+          <dt class="not">does not</dt>
+          <dd>it is <strong>not a weld recipe</strong> — not a weld schedule and
+            not a parameter set for a laser. The presets quote published
+            datasheet figures only to fix the simulation's time and length
+            scales; that does not turn the output into sensor data.</dd>
+        </dl>
+        <p class="see">Try it: <a href="index.html">the demo's preset and
+          scenario selectors</a> (both lists come from the WASM core).</p>
+      </li>
+
+      <li id="s-plant">
+        <h3>Reactive plant</h3>
+        <p class="where"><code>crates/sim</code> — the keyhole model and its
+          steady-depth map</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>how the keyhole depth answers power and speed: a first-order ODE,
+            <code>d_dot = (d_ss − d) / tau</code>, relaxing towards a
+            steady-depth map <code>d_ss = clamp(k · P^¼ · (v / v_anchor)^−1, 0,
+            t1 + t2)</code> — a quarter-power shape fixed by three anchors of
+            the ledger and clamped to the selected joint's thickness; a keyhole
+            that reaches the bottom sheet is reported as blow-through, not as a
+            depth. The cell's temperature follows as one thermal time constant
+            against a limit.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>no molten metal is simulated</strong>: no melt-pool flow,
+            no plasma, no recoil pressure, no fluid dynamics. This is not a
+            multiphysics weld model. The map is a shape with three anchors, not
+            a fitted surface, and it predicts no weld penetration — the "true
+            depth" it produces is the plant's own number, never a measured
+            one.</dd>
+        </dl>
+        <p class="see">The two depth ribbons on <a href="e2e-weld.html">the
+          playback page</a> are this depth beside the OCT chain's estimate of
+          it.</p>
+      </li>
+
+      <li id="s-ascan">
+        <h3>Synthetic A-scans</h3>
+        <p class="where"><code>crates/sim</code> — the interferometric spectrum
+          generator, detector noise and the extra reflectors</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the A-scans of that keyhole, window by window: a designed
+            reflectivity (keyhole bottom, workpiece surface, a second-surface
+            return) turned into an interference spectrum, plus the detector
+            floor and the measurement gain. A spot that has left the keyhole
+            loses the keyhole peak and keeps the detector floor.</dd>
+          <dt class="not">does not</dt>
+          <dd>there is <strong>no real sensor</strong> behind these A-scans and
+            no measured noise statistic in them: the reflector amplitudes and
+            the noise amplitude are model choices — the sources say those terms
+            exist, not how large they are.</dd>
+        </dl>
+        <p class="see">What a spectrum and an A-scan look like:
+          <a href="docs-fft.html">how the FFT pipeline works</a>.</p>
+      </li>
+
+      <li id="s-fft">
+        <h3>FFT → depth profile</h3>
+        <p class="where"><code>crates/core</code> — the same Rust natively and
+          as WASM in the browser</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the SD-OCT signal chain per A-scan: background subtraction →
+            k-resampling → Hann window → zero-padding → real-to-complex FFT →
+            log-magnitude → the peak inside the search window, returned as a
+            depth bin (or in µm through the recipe's <code>physics</code>
+            block). A dark A-scan returns <em>no measured depth</em>.</dd>
+          <dt class="not">does not</dt>
+          <dd>a dark A-scan is <strong>not a depth of zero</strong> and the
+            chain invents none. The profile does not make the plant's depth a
+            measurement: the measured depth is the chain's own estimate of it,
+            read one window later and with the detector floor under it.</dd>
+        </dl>
+        <p class="see">The <a href="report/index.html">E2E report</a> publishes
+          <code>dark_frac</code> per seam as a model-availability KPI, not as a
+          sensor statistic.</p>
+      </li>
+
+      <li id="s-downstream">
+        <h3>Mesh → API → features → classifier → control</h3>
+        <p class="where"><code>crates/fpgasim</code>, <code>crates/chain</code>,
+          <code>crates/features</code>, <code>crates/ai</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>how the FFT would be tiled and clocked on a dataflow fabric (a
+            model count of tiles, throughput and latency); the cost of the
+            API call per A-scan; an 8-dim feature vector per window (mean, std,
+            min and max of the depth, penetration ratio, spatter rate, pore
+            count, humping index); a softmax classifier over learned linear
+            weights, fitted on simulated features; and §15's control law, which
+            turns the profile into one <code>ControlAction</code> (laser power,
+            travel speed).</dd>
+          <dt class="not">does not</dt>
+          <dd>no silicon is designed, placed or routed here — the mesh is a
+            model, not a netlist and not timing closure. The classifier's
+            weights were fitted on the simulator's own features, so its verdict
+            says nothing about a real weld; the control gains are chosen and
+            uncalibrated.</dd>
+        </dl>
+        <p class="see">One A-scan through every stage, with the unit at each
+          joint: <a href="docs-pipeline.html">pipeline &amp; architecture</a>.
+          What the verdicts mean: <a href="docs-defects.html">weld
+          defects</a>.</p>
+      </li>
+
+      <li id="s-actuator">
+        <h3>Actuator</h3>
+        <p class="where"><code>crates/sim</code> — the laser actuator model</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the laser's answer to the action: a ±20 % band around the base
+            power, a power-step limit, a power offset below the command, and a
+            first-order lag on the delivered power (24 ms — a labelled
+            assumption in the ledger). When a clamp binds, the actuator reports
+            saturation instead of silently clipping the request. Travel speed is
+            not actuated on a seam.</dd>
+          <dt class="not">does not</dt>
+          <dd>it drives no hardware and is not a laser. The delivered power
+            goes back into the plant (stage 2) — which closes the loop <em>in
+            the model</em>, not on a welding station.</dd>
+        </dl>
+      </li>
+
+      <li id="s-report">
+        <h3>Recorded report + playback</h3>
+        <p class="where">the <code>e2e</code> binary (<code>crates/pipeline</code>),
+          <code>crates/report</code>, <code>web/report/</code>,
+          <code>web/e2e-weld.html</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the run recorded <em>once</em> by the native binary: the KPIs
+            (relative statements between controllers on the same seam), one
+            trace point per control window, the natural-variability band and
+            the DOIs — frozen into <code>web/report/data.json</code> at build
+            time and replayed window by window. The demo's per-seam record
+            (<code>seam-&lt;record_hash&gt;.json</code>: depth statistics,
+            defect events, verdict, hash) is computed in the browser by the
+            same WASM core.</dd>
+          <dt class="not">does not</dt>
+          <dd>the playback page does <strong>not recompute</strong> the seam
+            and is <strong>not real time</strong>: nothing is streamed, fetched
+            live or uploaded. The report is a document about a model run — not
+            a measurement and not a weld result.</dd>
+        </dl>
+        <p class="see">Replay one seam: <a href="e2e-weld.html">E2E weld
+          playback</a>. Compare every seam: <a href="report/index.html">the E2E
+          report</a>.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="station">
+    <h2>The station view is schematic and not to scale</h2>
+    <p>The <a href="e2e-weld.html">playback page</a> draws a station — the
+      laser/OCT heads at the weld, a fibre link to a processing unit a few
+      metres away, the cell as blocks so the joint has something to sit on.
+      That drawing is schematic and <strong>not to scale</strong>: block sizes,
+      distances and the station span are drawing choices, not station
+      dimensions, and no number on that page is read off the drawing. This map
+      page draws no station at all — the diagram above is a chain of models
+      with no geometry, and the model-level chain it shows is not a physical
+      station simulation.</p>
+  </section>
+
+  <section id="not">
+    <h2>What this page is not</h2>
+    <ul class="plain">
+      <li><b>Not real time.</b> Nothing on the site is a live loop, a live data
+        feed or a timed process. The seam is simulated once, natively, at build
+        time; the pages replay a recording. A WASM recomputation of a seam takes
+        minutes in the browser, which is why no page pretends to do it live.</li>
+      <li><b>No real sensor.</b> Every spectrum, A-scan, depth trace, feature,
+        verdict and figure on this site is generated by the simulator in
+        <code>crates/sim</code>. Nothing is a measurement from a real OCT
+        front-end, and no real weld was made.</li>
+      <li><b>Not a weld recipe.</b> The recipe, presets and scenarios configure
+        the simulation; they are not a weld schedule, not process parameters
+        for a laser, and not a recommendation for any joint.</li>
+      <li><b>No predicted penetration.</b> No depth on this site is a
+        prediction of a real weld's penetration. Every KPI is a relative
+        statement between controllers on the same simulated seam; the plant's
+        map has three anchors and a shape, not a validation.</li>
+      <li><b>Not a multiphysics weld model.</b> No molten metal is simulated:
+        the plant is a first-order ODE on a steady-depth map, the laser is a
+        first-order lag, the cell is one thermal time constant.</li>
+      <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
+        control stages are models and counts — not synthesis, not
+        place-and-route, not timing closure, and no hardware is driven.</li>
+    </ul>
+  </section>
+
+  <section id="next">
+    <h2>Where to look next</h2>
+    <div class="links">
+      <a href="index.html">demo: the FFT chain in the browser (WASM)</a>
+      <a href="e2e-weld.html">E2E weld playback: one recorded seam</a>
+      <a href="report/index.html">E2E report: every seam, every controller</a>
+      <a href="docs-fft.html">how the FFT pipeline works</a>
+      <a href="docs-pipeline.html">pipeline &amp; architecture</a>
+      <a href="docs-detect.html">pre-weld geometry check</a>
+      <a href="docs-defects.html">weld defects</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
+    </div>
+    <p class="hint">Where a figure on this site came from a paper, the DOI
+      resolves through <code>docs/literature.md</code>; where the sources are
+      silent, the ledger entry is an assumption that says so, and this page
+      shows no number for it.</p>
+  </section>
+</main>
+</body>
+</html>

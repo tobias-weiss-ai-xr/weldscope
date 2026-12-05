@@ -3087,6 +3087,7 @@ python3 scripts/report/build_report.py --check  # stale -> exit 1
 python3 scripts/gates/gate_t22_web.py           # GATE PASS: E2E-WEB
 python3 scripts/gates/gate_t26_report_variability.py  # GATE PASS: REPORT-VARIABILITY
 python3 scripts/gates/gate_t27_measurement_quality.py  # GATE PASS: MEASUREMENT-QUALITY
+python3 scripts/gates/gate_t31_simulation_map.py   # GATE PASS: SIMULATION-MAP
 ```
 
 The gate asserts the playback page's wording ("synthetic", "not real time",
@@ -3099,5 +3100,26 @@ carries a `natural` summary with at least two trials whose `rows` match, an
 ordered confidence range inside 0..1, that `report.js` labels it as model
 variability, that the page and this document say what the band is not, and that
 the committed JSON is what a fresh build produces.
+
+### 20.4 The whole-model map page (illustrative, not a station simulation)
+
+`web/simulation.html` is a third static page beside the demo and the
+playback: a **map of the whole model chain**, from the recipe and its preset
+through the reactive plant (§19), the synthetic A-scans, the FFT depth profile
+(§11), the mesh/API/features/classifier/control stages (§§10, 15, 17, 18) and the
+actuator, to the recorded report and its playback (§20.1). Each stage states what
+it models and what it does not, and the page carries the site's disclaimers in
+one place: **model-level, synthetic, no real sensor, not real time, not a weld
+recipe, no predicted weld penetration, and no molten metal anywhere in it.**
+The page is linked from the nav of the demo, the playback and the report, and it
+links back to all three and to `docs/literature.md`.
+
+It is **illustrative, not a physical station simulation**: the diagram is a chain
+of models with no geometry, it draws no station and carries no number the
+sections above do not already state. Where the playback page does draw a station,
+that drawing stays schematic and not to scale — block sizes, distances and the
+station span are drawing choices, not station dimensions. The gate
+(`gate_t31_simulation_map.py`) checks the page's wording, the three nav links and
+nothing else: it asserts no KPI and no figure.
 
 ---

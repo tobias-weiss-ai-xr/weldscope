@@ -1,0 +1,105 @@
+const { test, expect } = require('@playwright/test');
+
+// The whole-simulation map is a static page: no WASM, no fetch, no Three.js.
+// It must load cleanly, say what it is (the words the task and the gate fix),
+// show the whole chain stage by stage with a "models" / "does not" pair each,
+// and link the pages it maps. Its nav link must exist on the three pages the
+// task names, with their current-page markers untouched.
+const TERMS = [
+  'recipe', 'plant', 'a-scan', 'fft', 'depth', 'chain', 'control', 'actuator',
+  'report', 'playback', 'mesh', 'classifier', 'features',
+  'model-level', 'synthetic', 'not real time', 'no real sensor',
+  'not a weld recipe', 'not to scale', 'predicted weld penetration',
+  'multiphysics', 'molten metal',
+];
+
+test('simulation map: the whole chain, stage by stage, and what it is not', async ({ page }) => {
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  await page.goto('simulation.html');
+  await expect(page).toHaveTitle(/WeldScope/);
+  await expect(page.locator('h1')).toHaveText('Whole-simulation map');
+
+  // the page says what it is, in the words the gate fixes (read as rendered
+  // text, so the wording has to be visible, not hidden in a comment)
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS) {
+    expect(body, `the page must say '${term}'`).toContain(term);
+  }
+  await expect(page.locator('.synthetic')).toContainText('Synthetic data');
+  await expect(page.locator('.synthetic')).toContainText('no real sensor');
+
+  // the chain diagram and an ordered list of seven stages, each saying what
+  // it models and what it does not
+  await expect(page.locator('pre.chain')).toHaveCount(1);
+  const stages = page.locator('ol.chain > li');
+  await expect(stages).toHaveCount(7);
+  const titles = [];
+  for (let i = 0; i < 7; i++) {
+    const stage = stages.nth(i);
+    titles.push((await stage.locator('h3').innerText()).toLowerCase());
+    await expect(stage.locator('dl.stage dt.models')).toHaveCount(1);
+    await expect(stage.locator('dl.stage dt.not')).toHaveText('does not');
+    await expect(stage.locator('dl.stage dd').nth(0)).not.toHaveText('');
+    await expect(stage.locator('dl.stage dd').nth(1)).not.toHaveText('');
+  }
+  // the order of the chain is the task's order
+  expect(titles[0]).toContain('recipe');
+  expect(titles[1]).toContain('plant');
+  expect(titles[2]).toContain('a-scans');
+  expect(titles[3]).toContain('fft');
+  expect(titles[4]).toMatch(/mesh.*control/);
+  expect(titles[5]).toContain('actuator');
+  expect(titles[6]).toContain('report');
+
+  // every link on the page resolves to a file of this site or to the literature
+  const local = await page.$$eval('a[href]', (as) =>
+    as.map((a) => a.getAttribute('href')).filter((h) => h && !h.startsWith('http') && !h.startsWith('#')));
+  expect([...new Set(local)].sort()).toEqual([
+    'docs-defects.html', 'docs-detect.html', 'docs-fft.html', 'docs-pipeline.html',
+    'e2e-weld.html', 'index.html', 'report/index.html', 'simulation.html',
+  ]);
+  for (const href of ['index.html', 'e2e-weld.html', 'report/index.html',
+                      'docs-pipeline.html', 'docs-fft.html']) {
+    expect(local.includes(href), `the page must link ${href}`).toBe(true);
+  }
+  // the literature link, and no other external resource (no CDN on this page)
+  const external = await page.$$eval('a[href^="http"]', (as) => as.map((a) => a.href));
+  expect(external.filter((u) => u.includes('docs/literature.md')).length).toBeGreaterThan(0);
+  expect(external.filter((u) => !u.includes('github.com/tobias-weiss-ai-xr/weldscope/'))).toEqual([]);
+  await expect(page.locator('script, link[rel="stylesheet"]:not([href="style.css"])')).toHaveCount(0);
+
+  // this page is the current page in its own nav
+  await expect(page.locator('nav a[href="simulation.html"][aria-current="page"]')).toHaveCount(1);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+  expect(consoleErrors, 'console errors').toEqual([]);
+});
+
+test('simulation map: linked from the demo, the playback and the report, markers intact', async ({ page }) => {
+  const pages = [
+    ['./', 'simulation.html', 'index.html'],
+    ['e2e-weld.html', 'simulation.html', 'e2e-weld.html'],
+    ['report/index.html', '../simulation.html', null],
+  ];
+  for (const [url, href, marker] of pages) {
+    await page.goto(url);
+    // exactly one nav link to the map page
+    await expect(page.locator(`nav a[href="${href}"]`)).toHaveCount(1);
+    // the existing nav links survived
+    expect(await page.locator('nav a[href*="docs/literature.md"], nav a[href$="docs-fft.html"]').count(),
+           `${url}: existing nav links must survive`).toBeGreaterThan(0);
+    if (marker) {
+      await expect(page.locator(`nav a[href="${marker}"][aria-current="page"]`)).toHaveCount(1);
+    }
+  }
+  // clicking the link from the demo reaches the page
+  await page.goto('./');
+  await page.click('nav a[href="simulation.html"]');
+  await expect(page.locator('h1')).toHaveText('Whole-simulation map');
+});
