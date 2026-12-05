@@ -347,6 +347,45 @@ impl StationModel {
         self.cfg.joint_um()
     }
 
+    /// Weld a joint of a different thickness: the field is rebuilt over the new
+    /// layer stack and the thermal state is carried across **by absolute depth**
+    /// ([`crate::thermal::ThermalField::carry_state_from`]), so a melt pool the
+    /// laser has already paid for is not thrown away when the joint steps.
+    ///
+    /// The two materials stay the ones the station was built with: this changes
+    /// the *geometry* of the joint, and nothing else. The keyhole depth is
+    /// clamped to the new thickness, and `blow_through` is left to the next
+    /// step, which is the only place that can solve for it.
+    ///
+    /// **Model-level only, and a labelled model choice**: the resampling
+    /// conserves no enthalpy (see `carry_state_from`), and a joint that changes
+    /// thickness mid-seam is a scenario the corpus does not weld — the model
+    /// answers it because a closed loop has to, not because it was measured.
+    /// Panics when either thickness is not a finite positive number: a sheet of
+    /// zero thickness is not a layer the field can resolve.
+    pub fn set_joint_um(&mut self, top_um: f64, bottom_um: f64) {
+        for (name, um) in [("top_um", top_um), ("bottom_um", bottom_um)] {
+            assert!(
+                um.is_finite() && um > 0.0,
+                "{name} must be a finite positive thickness in um, got {um}"
+            );
+        }
+        let mut layers = self.cfg.layers.clone();
+        assert!(
+            layers.len() >= 2,
+            "the station needs a two-sheet joint to re-thickness"
+        );
+        layers[0].thickness_m = top_um * 1.0e-6;
+        layers[1].thickness_m = bottom_um * 1.0e-6;
+        let mut field = ThermalField::new(&layers, self.cfg.cells, self.cfg.ambient_c);
+        field.carry_state_from(&self.field);
+        self.field = field;
+        self.cfg.layers = layers;
+        let depth_m = self.cfg.depth_m();
+        self.keyhole_m = self.keyhole_m.min(depth_m);
+        self.melt_m = self.melt_m.min(depth_m);
+    }
+
     /// The **optical keyhole** depth in µm: what the A-scan of
     /// [`StationModel::scan`] shows, clamped to the joint's thickness.
     ///
@@ -615,6 +654,52 @@ mod tests {
             || m.advance_for_s(800.0, 175.0, -1.0)
         ))
         .is_err());
+    }
+
+    #[test]
+    fn a_thickness_step_keeps_the_melt_pool_and_the_field_stays_finite() {
+        let mut m = StationModel::alcu_tab();
+        m.advance_for_s(800.0, 175.0, 0.05);
+        let before = m.status();
+        assert!(before.melt_pool_depth_um > 0.0, "nothing melted: {before:?}");
+        assert!(m.field().is_finite());
+        // The step of config/scenarios/thickness-step.json: 450/300 -> 400/225.
+        m.set_joint_um(400.0, 225.0);
+        assert!((m.joint_um().0 - 400.0).abs() < 1e-9 && m.joint_um().1 == 225.0);
+        assert!((m.config().depth_m() - 625e-6).abs() < 1e-12);
+        // The field is the new joint's, and it is still hot: a cold rebuild
+        // would report the ambient temperature and no melt pool at all.
+        assert!(m.field().is_finite());
+        assert!(
+            m.temperature_c() > sim::AMBIENT_C + 100.0,
+            "the melt pool was thrown away: {} degC",
+            m.temperature_c()
+        );
+        assert!(m.melt_pool_depth_um() > 0.0);
+        assert!(
+            m.melt_pool_depth_um() <= 625.0,
+            "the melt pool left the new joint: {}",
+            m.melt_pool_depth_um()
+        );
+        // The depth the A-scan shows is clamped to the thinner joint.
+        assert!(f64::from(m.depth_um()) <= 625.0);
+        // And the model keeps running on the new joint, finitely.
+        m.advance_for_s(800.0, 175.0, 0.01);
+        assert!(m.field().is_finite());
+        assert!(f64::from(m.depth_um()).is_finite() && m.depth_um() >= 0.0);
+        // The materials are the ones the station was built with: only the
+        // geometry moved.
+        assert_eq!(m.materials()[0].name, "Al");
+        assert_eq!(m.materials()[1].name, "Cu");
+        // A sheet of zero or negative thickness is not a layer the field can
+        // resolve, and a non-finite one is refused outright.
+        for bad in [(0.0, 225.0), (400.0, 0.0), (-1.0, 225.0), (f64::NAN, 225.0)] {
+            let err = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let mut n = StationModel::alcu_tab();
+                n.set_joint_um(bad.0, bad.1);
+            }));
+            assert!(err.is_err(), "{bad:?} must be refused");
+        }
     }
 
     #[test]

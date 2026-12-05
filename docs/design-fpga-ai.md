@@ -3309,3 +3309,191 @@ begins, because copper boils 92 K higher — so nobody reads it as a dead model.
 model's own output at two operating points, never a measured cross-section; the
 effective deposition radius is a labelled choice, not a fit to the anchor's
 0.68 mm; and no number in the crate is a predicted weld penetration.
+
+## 22. The physical mode in the pipeline: `--physical`, and why the map stays the default
+
+§21 built the reduced-order model. This section is the wire: `crates/pipeline`
+can now close the loop through it, behind an explicit flag, with the empirical
+map untouched as the default.
+
+```sh
+# the default: unchanged, and every gate that reads it still reads the same KPIs
+cargo run -q -p pipeline --bin e2e -- --scenario thickness-step --controller p --report
+# the comparison: the same seam, the same loop, the physical model as the plant
+cargo run -q -p pipeline --bin e2e -- --physical --scenario thickness-step --controller p --report
+```
+
+### 22.1 What changes, and what does not
+
+**One thing changes: where the depth comes from.** `LoopConfig::plant`
+(`PlantKind::Map` | `PlantKind::Physical`) picks the plant, and the loop body in
+`closed_loop::run_loop` is written once. In both modes:
+
+* the chain is the same `fpgasim` mesh, the same `chain::run_chain`, the same
+  256-point / 4-tile shape, the same 8 µm depth bins;
+* the controller is the same `fpgasim::control::step` (and the same `PI`), the
+  actuator the same `sim::Actuator` with its 24 ms lag, its -30 W offset and its
+  ±20 % band;
+* the window logic, the acceptance window `top .. top + bottom`, the disturbances
+  and the KPI definitions are the same code, field for field;
+* **even the A-scan is the same recipe**: the depth-domain reflectivity is
+  `sim::Reflectors` at the recipe's own amplitudes, reflector width and noise,
+  inverse-transformed into a signed interferogram exactly as
+  `sim::KeyholeModel::emit_reactive` does it. The station is asked for one number
+  per A-scan — the depth its energy balance produced — and nothing else.
+
+So the two modes differ in the depth and in nothing else, which is the only
+reason their KPIs can be put side by side at all.
+
+Three details are worth stating because they are choices:
+
+* **The station is pre-heated.** `sim::KeyholeModel::advance_with_input` begins
+  mid-seam (its first call sets the depth to the steady state of the power it was
+  handed), because a seam is a piece of a longer weld and not a cold start. The
+  physical mode makes the same choice explicitly: 25 ms at the delivered power
+  and the seam's speed on a coarse step (more than ten refresh time constants),
+  then the control step is set to the seam's A-scan period so one call advances
+  exactly one A-scan. Without it the KPIs would measure the warm-up instead of
+  the controller.
+* **A joint that changes thickness keeps its melt pool.** `thickness_step` and
+  `gap` rebuild the field over the new layer stack and carry the temperature and
+  liquid fraction across by absolute depth
+  (`multiphysics::StationModel::set_joint_um`), because rebuilding cold would
+  throw away a melt pool the laser has just paid for. The *geometry* moves and
+  nothing else: the two materials stay the ledger's Al/Cu pair, since the corpus
+  carries thermal constants for no other partner.
+* **The cell-temperature criterion is not evaluated.** `tcrit_c` is the ledger's
+  `cell.tcrit_c`: 65 °C measured 20 mm from a weld, i.e. a **cell probe** figure.
+  The empirical map has a labelled line for it (`PlantConstants::temp_ss_c`); the
+  reduced-order model has no probe and no distance from the weld, and its peak
+  temperature is the **melt pool's** (about 2470 °C, the aluminium boiling point).
+  Comparing that to a cell limit would be a category error, so the physical mode
+  reports `temp_criterion: "NOT evaluated …"`, sets `temp_exceeded: false`, and
+  lets the verdict rest on the depth window alone. It does not silently report a
+  pass on a criterion it cannot see.
+
+### 22.2 What the physical mode reports
+
+Same shape as the default's report, plus the model's identity and its own state:
+
+| Field | Default (map) | `--physical` |
+|---|---|---|
+| `model` | `model, not silicon` | `multiphysics` |
+| `plant` | `empirical map` | `multiphysics` |
+| `physical` | `false` | `true` |
+| `disclaimer` | the map's | the reduced-order model's, which keeps "not a weld recipe" and "every seam KPI is a RELATIVE statement", and adds "NO PREDICTED WELD PENETRATION" |
+| `temp_criterion` | evaluated on the cell-probe line | NOT evaluated (no probe in the model) |
+| `station` | absent | the model's own snapshot: keyhole depth, melt-pool depth, melt film between them, solved peak temperature, blow-through |
+| `kpis` | identical field set in both modes, finite in both | |
+
+`kpis` keeps the two depths apart on purpose (§21.1): the loop's `true_depth_um`
+and the trace are the **optical keyhole**, which is what the OCT beam looks down,
+and `station.melt_pool_depth_um` is reported beside it as the melting isotherm.
+The model never reports one as the other.
+
+### 22.3 Why it is reduced-order, and what it may not claim
+
+The model is one column of the workpiece resolved in depth: a 1-D conduction
+field with backward Euler and an enthalpy phase change, a melt front at the
+melting isotherm, a keyhole at the boiling isotherm, and a synthetic A-scan of
+that cavity. It has no mesh beyond that column, no melt-pool convection, no
+Marangoni flow, no recoil pressure, no plume attenuation, no temperature-dependent
+properties, no measured material data and no cross-section to calibrate against
+(§21, `docs/plan-multiphysics.md`). Every material constant behind it is an
+`assumption` entry, because the embedded corpus prints no material properties at
+all.
+
+It may say: the loop closes through this model and stays finite; more power
+deepens the modelled keyhole; the P controller moves it; the seam KPIs come out
+*as this model computes them*. It may **not** say that the mode predicts a weld
+penetration, that any depth is measured or calibrated, that the model is a
+validated CFD/FEA simulation, or that anything here validates hardware.
+
+### 22.4 Why the default remains the empirical map
+
+Because the reduced-order model is anchored on **no measured penetration**, and
+that shows the moment the two are compared on the same seam.
+
+The empirical map's steady depth is pinned to the anchor's published pairs — 650 W
+core-only gives 0.68 mm, 650 W core + 900 W ring gives 0.78 mm
+(doi:10.2351/7.0000336) — so on the `alcu-foil` joint its keyhole sits near
+638 µm at the nominal power, inside the acceptance window `[450, 750) µm`, and G1
+is a meaningful statement: the closed loop holds the window where the open loop
+does not.
+
+The physical model's keyhole is whatever its energy balance produces, and at the
+same operating point — the 620 W the laser actually delivers at the nominal
+command, offset included — it produces about **276 µm** (about 314 µm at the full
+650 W): past the aluminium's melting point and nowhere near the published
+0.68 mm, because the effective deposition radius is a labelled in-crate choice
+and not a fit to that figure. The consequence is visible and honest:
+
+| `thickness-step`, controller `p` | default (map) | `--physical` |
+|---|---|---|
+| `in_tolerance_frac` | 1.000 | 0.000 |
+| `mean_abs_error_um` | 50 | 289 |
+| `saturation_frac` | 0.93 | 0.99 |
+| `verdict` | pass | scrap |
+
+The physical mode's keyhole never gets past the top sheet, so no controller can
+trim it into a window that starts at the top sheet's lower edge: the P loop
+spends 99 % of its windows saturated at the top of the actuator's band and still
+lands outside. The loop is *live* — the closed loop's mean error is 289 µm
+against the open loop's 319 µm, at a keyhole 50 µm deeper — but the KPI it is
+judged on cannot be reached from where the model starts.
+
+Making the physical model the default would therefore do two dishonest things at
+once: it would silently change every published seam KPI, and it would present a
+depth that matches no measurement as if it were the model's answer to "how deep
+is the weld". So:
+
+* **the map stays the default**, and every existing gate and KPI reads exactly
+  what it read before (`gate_t21_e2e.py`'s G1/G2/G3 are untouched);
+* **`--physical` is a comparison**, opt-in per run, named in its own report, with
+  its own disclaimer;
+* **the two modes' KPIs are not comparable**, and the report says so in
+  `disclaimer`. What *is* comparable is the loop: same chain, same controller,
+  same actuator, same window logic, and a plant that answers the laser either
+  way.
+
+### 22.5 How to reproduce, and what the gate checks
+
+`python scripts/gates/gate_t34_multiphysics_pipeline.py` asserts that
+`crates/pipeline/src/bin/e2e.rs` exposes `--physical` and names the
+`multiphysics` crate, that
+
+```sh
+cargo run -q -p pipeline --bin e2e -- --physical --scenario thickness-step --controller p --report
+```
+
+exits 0 and prints one JSON object whose `model` is `multiphysics` (and which
+therefore carries `physical: true`), that the report has an `in_tolerance_frac`,
+and that `cargo test -p pipeline` is green.
+
+The tests assert what the mode owes and nothing more:
+
+* `plant::the_map_is_the_default_plant` — `LoopConfig::new` yields the map, and
+  the physical report is identifiable as physical (name, flag, disclaimer, and
+  the "NOT evaluated" temperature criterion);
+* `plant::the_physical_ascan_is_the_recipe_shape_and_lands_on_the_modelled_depth`
+  — the chain's own peak search measures the depth the model produced, within
+  two depth bins, and the return clears the loop's minimum detectable depth, i.e.
+  the physical A-scan is at the same radiometric scale as the map's;
+* `plant::the_noise_and_the_inverse_transform_are_deterministic` — two identical
+  plants emit identical A-scans, and `fpgasim::golden_r2c` over one of them puts
+  the peak back on the modelled depth bin;
+* `plant::more_power_deepens_the_physical_keyhole_and_the_fields_stay_finite` and
+  `plant::the_physical_plant_answers_the_disturbances_the_loop_applies` — the
+  shape of the energy balance inside the loop's own plant API (beam offset,
+  focal offset, spatter excursion, thickness step, and the refusals);
+* `plant::a_seam_on_the_physical_plant_reports_finite_kpis` and
+  `closed_loop::the_physical_plant_is_opt_in_and_the_loop_is_live_on_it` — one
+  `thickness-step` seam closed loop on the physical model: every KPI finite, the
+  same KPI shape as the map's, the plant opt-in (the default run is unchanged and
+  reports `physical: false`), and the controller observably moving the plant
+  rather than the run being an open loop in disguise.
+
+**None of this validates a weld.** The physical mode's numbers are one reduced-order
+model's own output on one seam; the KPI it reports is a relative statement about
+a controller on that model; and no number in either mode is a predicted weld
+penetration.

@@ -285,6 +285,59 @@ impl ThermalField {
             .collect()
     }
 
+    /// Liquid fraction at depth `z` in metres, interpolated between cell
+    /// centres and clamped to the field's faces — the companion of
+    /// [`ThermalField::temperature_at_m`], so a thermal state can be carried
+    /// from one depth grid to another without losing the phase it is in.
+    pub fn liquid_fraction_at_m(&self, z_m: f64) -> f64 {
+        if self.n == 0 {
+            return 0.0;
+        }
+        let z = z_m.clamp(0.0, self.depth_m);
+        let pos = z / self.dz_m - 0.5;
+        if pos <= 0.0 {
+            return self.liquid[0];
+        }
+        let i = pos.floor() as usize;
+        if i + 1 >= self.n {
+            return self.liquid[self.n - 1];
+        }
+        let frac = pos - i as f64;
+        self.liquid[i] * (1.0 - frac) + self.liquid[i + 1] * frac
+    }
+
+    /// Carry the thermal state of `other` over to this field, **by absolute
+    /// depth from the surface**: every cell takes the temperature and the liquid
+    /// fraction `other` had at that cell's centre.
+    ///
+    /// This is what a joint that changes thickness mid-seam needs (a thickness
+    /// step, a gap): the field must be rebuilt over the new layer stack, and
+    /// rebuilding it cold would throw away a melt pool the laser has just paid
+    /// for. The surface is the reference plane — the top sheet has not moved — so the
+    /// molten material stays where it was and the material that is no longer in
+    /// the joint simply leaves the model. A cell deeper than `other` went (a
+    /// *thicker* joint) inherits `other`'s back-face state, which is the only
+    /// honest guess available: nothing below the old back face was ever solved
+    /// for.
+    ///
+    /// No cell ends up above its own boiling point, because that clamp belongs
+    /// to the model and not to one solve. **A labelled model choice**: it
+    /// conserves neither enthalpy nor latent heat exactly — a resampled mushy
+    /// cell keeps its liquid fraction, not its energy — and it says so rather
+    /// than pretending a thickness step is adiabatic.
+    pub fn carry_state_from(&mut self, other: &ThermalField) {
+        for i in 0..self.n {
+            let z = (i as f64 + 0.5) * self.dz_m;
+            self.t_c[i] = other.temperature_at_m(z);
+            self.liquid[i] = other.liquid_fraction_at_m(z);
+        }
+        for i in 0..self.n {
+            if self.t_c[i] > self.boiling_c[i] {
+                self.t_c[i] = self.boiling_c[i];
+            }
+        }
+    }
+
     /// Whether every cell temperature and liquid fraction is a finite number —
     /// the invariant the whole model is tested against.
     pub fn is_finite(&self) -> bool {

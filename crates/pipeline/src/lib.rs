@@ -24,6 +24,18 @@
 //! §15's chosen, uncalibrated law, and **every latency below is either counted
 //! by the mesh model or a stated assumption** (see "Units and assumptions").
 //!
+//! ## Two plants behind one loop
+//!
+//! The closed loop of [`run_closed_loop`] closes through a plant that
+//! [`LoopConfig::plant`] chooses ([`PlantKind`]): the empirical depth map of
+//! `sim`, which is the default, or the **reduced-order physical model** of
+//! `crates/multiphysics` behind `e2e --physical` ([`PhysicalPlant`]). The loop is
+//! written once — chain, controller, actuator, window logic, KPIs — and only the
+//! source of the depth changes. The physical mode is a comparison and not a
+//! replacement: its keyhole depth is anchored on no measured cross-section, so
+//! its KPIs are its own and are not comparable with the map's. See
+//! `docs/design-fpga-ai.md` §22.
+//!
 //! ## Units and assumptions
 //!
 //! * **Time is microseconds**, rates are **Hz**, depth is **bins**, the action
@@ -85,6 +97,7 @@ use std::collections::VecDeque;
 use fpgasim::{run_mesh, SimConfig, BASELINE_VARIANT};
 
 mod closed_loop;
+mod plant;
 mod scenario;
 
 pub use closed_loop::{
@@ -95,6 +108,10 @@ pub use closed_loop::{
     LOOP_QUEUE_CAP, LOOP_UNITS, NATURAL_DETECTOR_FACTOR_BAND, NATURAL_SECONDARY_BAND,
     NATURAL_SURFACE_BAND, SPATTER_FACTOR_BAND, natural_band_position, natural_band_values,
     spatter_band_factors, spatter_band_position, spatter_disturbances, spatter_scaled_scenario,
+};
+pub use plant::{
+    Plant, PlantKind, PhysicalPlant, PHYSICAL_DISCLAIMER, IMAGED_FRACTION, PREHEAT_S,
+    PREHEAT_STEP_S,
 };
 pub use scenario::{Disturbance, Scenario, SCENARIOS_DIR};
 

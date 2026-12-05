@@ -5,12 +5,15 @@ edition.workspace = true
 
 # The only dependencies this crate is allowed (workspace-inherited): the crates
 # whose chain it composes (fpgasim for the mesh, chain for the downstream path),
-# the plant it closes the loop through (sim) and the report (serde, serde_json).
-# Nothing is added for a different sensor rate, API cost or queue depth - those
-# are runtime arguments (`run_pipeline`).
+# the two plants it can close the loop through (sim for the empirical map,
+# multiphysics for the reduced-order physical model behind `--physical`) and the
+# report (serde, serde_json). Nothing is added for a different sensor rate, API
+# cost or queue depth - those are runtime arguments (`run_pipeline`), and the
+# physical mode adds a workspace crate, not a third-party dependency.
 [dependencies]
 fpgasim = { path = "../fpgasim" }
 chain = { path = "../chain" }
+multiphysics = { path = "../multiphysics" }
 sim = { path = "../sim" }
 serde.workspace = true
 serde_json.workspace = true
