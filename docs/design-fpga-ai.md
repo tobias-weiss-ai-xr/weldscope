@@ -2833,21 +2833,43 @@ What is still not modelled, and why the risk remains:
 
 ### 19.12 Natural-variability trials (a distribution, not one number)
 
-The deterministic seam is one sensor realisation. `e2e` now has a
+The deterministic seam is one sensor realisation — and one set of the realism
+assumptions of §19.10/§19.11 that nobody has measured. `e2e` therefore has a
 **natural-variability** mode: the same seam and controller, but each trial uses a
-different sensor seed and a detector floor that varies across the stated model
-band (0.5x to 1.5x the recipe's `detector_noise_amp`). The plant map, control law
-and actuator lag stay fixed, so this is **not** a Monte Carlo of the weld — it is
-a check of whether the KPIs move when the sensor's own noise realisation moves.
+different sensor seed **and** a different set of those assumptions, each
+interpolated across its stated model band:
+
+| what the trial varies | model band | why the band is that wide |
+|---|---|---|
+| sensor seed | `seed + trial` | the sensor's own random realisation, kept from the first version of this mode |
+| surface reflector fraction `surface_amp` | `0.0 ..= 0.5` | no surface return at all up to **twice** the reference recipe's `0.25` (§19.10); the corpus states no such ratio |
+| secondary reflector fraction `secondary_amp` | `0.0 ..= 0.3` | no second-surface return up to **twice** the reference recipe's `0.15` (§19.10); Fleming et al. 2023 report the outliers and no amplitude |
+| detector floor `detector_noise_amp` | `0.5x ..= 1.5x` the recipe's value | the floor is a model choice (`sim::DEFAULT_DETECTOR_NOISE_AMP`), so the band is a factor of that choice, not an absolute level |
+
+The interpolation is **deterministic and per trial**
+(`pipeline::natural_band_position`): trial 0 sits at the bottom of every band, the
+last trial at the top and the ones between evenly spaced, so a run's parameter
+values are a function of `(trials, seed)` alone and **no new RNG** is introduced.
+A single trial sits in the middle of every band, which is the reference recipe's
+own operating point (`0.25`, `0.15`, `1.0x`). Three trials therefore read
+`(0.0, 0.25, 0.5)`, `(0.0, 0.15, 0.3)` and `(1.0, 2.0, 3.0)` for the reference
+recipe's floor of `2.0` — the values the acceptance gate asserts, not a sample.
+
+The plant map, control law and actuator lag stay fixed, so this is **not** a
+Monte Carlo of the weld — it is a check of whether the KPIs move when the sensor's
+own noise realisation *and* the three unmeasured realism assumptions move.
 
 ```sh
 cargo run -q -p pipeline --bin e2e -- --scenario spatter --controller p   --natural-trials 5 --natural-seed 17 --report
 ```
 
 The report carries `trials`, `pass`/`scrap`, the min/mean/max of
-`in_tolerance_frac` and `mean_confidence`, and one row per trial with seed and
-detector floor. **The seed and the detector floor are model choices, not measured
-sensor statistics**, and no trial predicts weld penetration.
+`in_tolerance_frac` and `mean_confidence` (KPI names and units unchanged), and
+one row per trial with its seed and the three parameter values it ran at
+(`surface_amp`, `secondary_amp`, `detector_noise_amp`). **The seed, the two
+reflector fractions and the detector floor are model choices, not measured sensor
+statistics or measured reflector ratios**, and no trial predicts weld penetration.
+Model, not silicon; no measurement is involved anywhere in this mode.
 
 ### 19.13 `dark_frac`: the fraction of A-scans with no measured depth (a model availability KPI)
 
@@ -2962,15 +2984,18 @@ cargo run -q -p pipeline --bin e2e -- --scenario <name> --controller p --natural
 `in_tolerance_frac` and `mean_confidence`, plus the trial `sources`). Every
 scenario card renders it as **natural variability (model, not measurement)**:
 `in_tolerance` and `confidence` as mean [min, max], the trial count, the
-pass/scrap verdicts and one collapsible row per trial with its seed and detector
-floor.
+pass/scrap verdicts and one collapsible row per trial with its seed and the three
+parameters it ran at — `surface_amp` (0..0.5), `secondary_amp` (0..0.3) and the
+detector floor (0.5x..1.5x) — beside a hint that the band varies those surface,
+secondary and detector-floor assumptions, not only the seed.
 
-Two things this is not. It is **not a measurement**: the sensor seed and the
-detector floor are model choices, no measured sensor statistic stands behind the
-band's width, and nothing here is a weld result or a predicted penetration — the
-band is model variability, and it only says whether the KPIs move when the
-sensor's own noise realisation moves. And it **does not replace the recording**:
-the deterministic `trace` of each seam is unchanged and stays what
+Two things this is not. It is **not a measurement**: the sensor seed, the two
+reflector fractions and the detector floor are model choices, no measured sensor
+statistic and no measured reflector ratio stands behind the band's width, and
+nothing here is a weld result or a predicted penetration — the band is
+model variability, and it only says whether the KPIs move when the sensor's own
+noise realisation and those three assumptions move. And it **does not replace the
+recording**: the deterministic `trace` of each seam is unchanged and stays what
 `web/e2e-weld.html` replays; the band is published beside it, never in its
 place.
 

@@ -19,12 +19,14 @@ What goes in, and where it comes from:
   (`--loop-latency-us 0`, the FPGA-only comparison that must change no KPI);
 * **the natural-variability band** of each scenario: one more run of the same
   binary, `--natural-trials 3 --natural-seed 17`, which welds the same seam
-  three times with three different sensor realisations (seed and detector
-  floor) and reports min/mean/max of the KPIs instead of one number. That band
-  is a **model variability check, not a measurement**: the seed and the
-  detector floor are model choices, no measured sensor statistic is involved,
-  and the deterministic `trace` is untouched — it stays the recording the
-  browser plays back;
+  three times with three different sensor realisations — a different seed, and
+  the surface reflector fraction, the secondary reflector fraction and the
+  detector floor each interpolated across its stated model band — and reports
+  min/mean/max of the KPIs instead of one number. That band is a **model
+  variability check, not a measurement**: the seed, the two reflector fractions
+  and the detector floor are model choices, no measured sensor statistic is
+  involved, and the deterministic `trace` is untouched — it stays the recording
+  the browser plays back;
 * **the FFT sweep**: `cargo run -q -p fpgasim --bin fpgasim -- --sweep`;
 * **the timescale ladder**: assembled here from the run reports and from
   `config/sources.json`, so every rung carries the ledger's own `kind`
@@ -68,8 +70,10 @@ NATURAL_COMMAND = ("cargo run -q -p pipeline --bin e2e -- --scenario <name> "
 SWEEP_COMMAND = "cargo run -q -p fpgasim --bin fpgasim -- --sweep"
 
 # Natural-variability trials per scenario, and the first sensor seed: the same
-# operating point the NATURAL-VARIABILITY gate runs, so the published band and
-# the acceptance gate quote one set of trials.
+# operating point the NATURAL-VARIABILITY and NATURAL-DEEPER gates run, so the
+# published band and the acceptance gates quote one set of trials. Each trial
+# also carries the `surface_amp` / `secondary_amp` / `detector_noise_amp` the
+# binary interpolated for it — copied out of `rows`, never recomputed here.
 NATURAL_TRIALS = 3
 NATURAL_SEED = 17
 
@@ -153,9 +157,11 @@ def natural(scenario: str, controller: str = "p") -> dict:
     """The natural-variability band of one seam, copied from the `e2e` JSON.
 
     A second, separate invocation of the same binary: the seam, joint and
-    controller stay those of the deterministic run, only the sensor's seed and
-    detector floor vary across the trials. Nothing is derived here — the keys
-    below are read out of the summary the binary prints.
+    controller stay those of the deterministic run; the sensor seed, the surface
+    and secondary reflector fractions and the detector floor vary across the
+    trials, each interpolated by the binary across its stated model band.
+    Nothing is derived here — the keys below are read out of the summary the
+    binary prints, and each row carries the three parameter values it ran with.
     """
     args = ["run", "-q", "-p", "pipeline", "--bin", "e2e", "--",
             "--scenario", scenario, "--controller", controller,
