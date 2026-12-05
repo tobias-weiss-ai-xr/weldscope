@@ -110,8 +110,8 @@ pub use closed_loop::{
     spatter_band_factors, spatter_band_position, spatter_disturbances, spatter_scaled_scenario,
 };
 pub use plant::{
-    Plant, PlantKind, PhysicalPlant, PHYSICAL_DISCLAIMER, IMAGED_FRACTION, PREHEAT_S,
-    PREHEAT_STEP_S,
+    Plant, PlantKind, PhysicalPlant, ReducedOrderStation, PHYSICAL2D_DISCLAIMER,
+    PHYSICAL_DISCLAIMER, IMAGED_FRACTION, PREHEAT_S, PREHEAT_STEP_S,
 };
 pub use scenario::{Disturbance, Scenario, SCENARIOS_DIR};
 

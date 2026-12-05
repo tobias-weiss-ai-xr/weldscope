@@ -1,18 +1,21 @@
-//! The plant the closed loop answers through: the empirical map, or the
-//! reduced-order physical model behind `--physical`.
+//! The plant the closed loop answers through: the empirical map (the
+//! default), the reduced-order 1-D physical model behind `--physical`, or the
+//! reduced-order **axisymmetric 2-D** model behind `--physical2d`.
 //!
 //! ```text
-//!                    --physical (default: off)
-//!                             |
-//!      +----------------------+----------------------+
-//!      |                                             |
-//!  PlantKind::Map                          PlantKind::Physical
-//!  sim::KeyholeModel                        multiphysics::StationModel
-//!  d_ss(P, v) = k P^1/4 (v/v_a)^-1           rho cp dT/dt = d/dz(k dT/dz) + q(z) - rho cp (v/L)(T - T_amb)
-//!      |                                             |  melt front (latent heat), keyhole = boiling isotherm
-//!      |            one depth in um                  |
-//!      +----------------------+----------------------+
-//!                             v
+//!          --physical / --physical2d  (default: off, i.e. the map)
+//!                                     |
+//!      +-----------------------------+------------------------------+
+//!      |                             |                              |
+//!  PlantKind::Map            PlantKind::Physical          PlantKind::Physical2D
+//!  sim::KeyholeModel         multiphysics::StationModel   multiphysics::StationModel2D
+//!  d_ss(P, v) = k P^1/4      rho cp dT/dt = d/dz(k dT/dz) rho cp dT/dt = (1/r) d/dr(k r dT/dr)
+//!    * (v/v_a)^-1               + q(z) - rho cp (v/L)(T-T_amb)   + d/dz(k dT/dz) + q(r,z)
+//!      |                          | melt front, keyhole =        | k(T), cp(T), recoil, Marangoni, plume
+//!      |                          | the boiling isotherm         | pool depth/width, keyhole depth/radius
+//!      |            one depth in um                             |
+//!      +-----------------------------+------------------------------+
+//!                                    v
 //!              sim::Reflectors -> depth-domain reflectivity
 //!              -> real inverse transform -> signed interferogram
 //!              -> fpgasim mesh -> chain -> control::step -> sim::Actuator
@@ -34,6 +37,21 @@
 //! the model's standalone A-scan. The loop does **not** run the chain on it: the
 //! chain runs on the loop's mesh and the loop's length scale, and the station is
 //! asked only for the depth its energy balance produced.
+//!
+//! # Two physical models, one plant body
+//!
+//! `--physical2d` adds a third plant, [`PlantKind::Physical2D`], and **no new
+//! loop**: the 2-D axisymmetric station
+//! (`multiphysics::StationModel2D`, `docs/design-fpga-ai.md` §23) offers the
+//! same plant API as the 1-D column, so the trait [`ReducedOrderStation`] is
+//! all [`PhysicalPlant`] needs and one plant body serves both. The two physical
+//! modes differ in the model that produces the depth — a 1-D column against a
+//! depth x radius field with `k(T)`, `cp(T)`, recoil, Marangoni spread and plume
+//! attenuation — and in nothing else: same chain, same controller, same
+//! actuator, same window logic, same A-scan recipe, same KPI definitions. The
+//! 2-D mode is therefore a **second comparison beside `--physical`**, not an
+//! upgrade of it and not a step towards validation: adding a dimension added
+//! labelled assumptions, not evidence.
 //!
 //! # Why the station is pre-heated, and why the step is the A-scan period
 //!
@@ -57,9 +75,14 @@
 //! anything here validates hardware. The model's keyhole depth is anchored on no
 //! measured penetration at all (the ledger's 0.68 mm at 800 W is a published
 //! figure the model is *not* fitted to), which is the whole reason the default
-//! remains the empirical map: `docs/design-fpga-ai.md` §22.
+//! remains the empirical map: `docs/design-fpga-ai.md` §22. All of that holds
+//! for `--physical2d` as well, and one more thing does: **the 2-D model is not
+//! validated against anything either** (`docs/design-fpga-ai.md` §24).
 
-use multiphysics::{Material, StationConfig, StationModel, StationStatus, MODEL_NAME};
+use multiphysics::{
+    ConstantLabel, Material, Station2DConfig, StationConfig, StationModel, StationModel2D,
+    StationStatus, StationStatus2D, MODEL_NAME, MODEL_NAME_2D,
+};
 use sim::Sources;
 
 use crate::closed_loop::{LoopConfig, LOOP_MODEL};
@@ -101,15 +124,42 @@ pub const PHYSICAL_DISCLAIMER: &str = "Model-level only, and a REDUCED-ORDER phy
                              statement between controllers on this seam, and is not comparable \
                              with the empirical map's KPIs for the same seam.";
 
+/// Disclaimer the 2-D physical mode's JSON report carries.
+///
+/// The same three statements every report carries (a model, not a weld recipe;
+/// every KPI relative between controllers; no predicted penetration), plus the
+/// ones the axisymmetric model owes: it is **reduced-order and one dimension
+/// richer, not one step closer to validated** — its mesh is not converged, its
+/// recoil pressure is a ratio and not a vapour-pressure law, its Marangoni term
+/// is an inertial stress balance because the ledger carries no viscosity — and
+/// its depths are anchored on no measured cross-section. Its KPIs are the
+/// model's own and are comparable neither with the empirical map's nor with the
+/// 1-D physical mode's.
+pub const PHYSICAL2D_DISCLAIMER: &str = "Model-level only, and a REDUCED-ORDER 2-D \
+                             axisymmetric physical model: a depth x radius field with labelled \
+                             k(T), cp(T), recoil-pressure, Marangoni-spread and plume-attenuation \
+                             terms, not a validated CFD/FEA simulation, not a weld recipe, not \
+                             silicon, not real sensor data, and NO PREDICTED WELD PENETRATION. \
+                             Its mesh is not converged and its depths are anchored on no measured \
+                             cross-section, so their absolute values are the model's own; every \
+                             seam KPI is a RELATIVE statement between controllers on this seam, \
+                             and is comparable neither with the empirical map's KPIs nor with the \
+                             1-D physical mode's for the same seam.";
+
 /// Which plant the loop closes through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlantKind {
     /// [`sim::KeyholeModel`]: the three-anchor steady-depth map with a
     /// quarter-power shape. **The default**, so no existing gate or KPI changes.
     Map,
-    /// [`multiphysics::StationModel`]: the reduced-order physical model
+    /// [`multiphysics::StationModel`]: the reduced-order 1-D physical model
     /// (`e2e --physical`). A comparison, not a replacement.
     Physical,
+    /// [`multiphysics::StationModel2D`]: the reduced-order 2-D axisymmetric
+    /// physical model (`e2e --physical2d`). A **second comparison**, beside
+    /// [`PlantKind::Physical`] — not a replacement of the map and not an
+    /// upgrade of the 1-D mode: more labelled assumptions, no more evidence.
+    Physical2D,
 }
 
 impl PlantKind {
@@ -118,21 +168,27 @@ impl PlantKind {
         match self {
             PlantKind::Map => "empirical map",
             PlantKind::Physical => MODEL_NAME,
+            PlantKind::Physical2D => MODEL_NAME_2D,
         }
     }
 
-    /// Whether this is the reduced-order physical model.
+    /// Whether this is one of the two reduced-order physical models, i.e. not
+    /// the empirical map. The flag the report's `physical` field carries: both
+    /// physical modes lack a cell probe and both predict no penetration, so both
+    /// are flagged; [`Self::model_name`] says which of the two it was.
     pub fn is_physical(&self) -> bool {
-        matches!(self, PlantKind::Physical)
+        matches!(self, PlantKind::Physical | PlantKind::Physical2D)
     }
 
     /// The `model` field of a report run on this plant: the standing
     /// "model, not silicon" tag for the map, and the physical crate's own name
-    /// (`multiphysics`) so a physical report can never be mistaken for the map's.
+    /// (`multiphysics`, `multiphysics2d`) so a physical report can never be
+    /// mistaken for the map's — nor one physical model for the other.
     pub fn model_name(&self) -> &'static str {
         match self {
             PlantKind::Map => LOOP_MODEL,
             PlantKind::Physical => MODEL_NAME,
+            PlantKind::Physical2D => MODEL_NAME_2D,
         }
     }
 
@@ -141,6 +197,7 @@ impl PlantKind {
         match self {
             PlantKind::Map => crate::closed_loop::DISCLAIMER,
             PlantKind::Physical => PHYSICAL_DISCLAIMER,
+            PlantKind::Physical2D => PHYSICAL2D_DISCLAIMER,
         }
     }
 
@@ -150,11 +207,12 @@ impl PlantKind {
     /// The scenario's `tcrit_c` is the ledger's `cell.tcrit_c`: Kaufmann et
     /// al.'s 65 °C measured 20 mm from a weld, i.e. a **cell probe** figure. The
     /// empirical map has a labelled line for it (`PlantConstants::temp_ss_c`).
-    /// The reduced-order model has no probe and no distance from the weld: it
-    /// solves one column of the workpiece, and its peak temperature is the
-    /// **melt pool's** (thousands of °C). Comparing that to a cell limit would
-    /// be a category error, so the physical mode does not evaluate the criterion
-    /// and says so instead of reporting a verdict it cannot support.
+    /// Neither reduced-order model has a probe or a distance from the weld: the
+    /// 1-D one solves a column of the workpiece and the 2-D one a disc around
+    /// the beam, and both report the **melt pool's** peak temperature (thousands
+    /// of °C). Comparing that to a cell limit would be a category error, so the
+    /// physical modes do not evaluate the criterion and say so instead of
+    /// reporting a verdict they cannot support.
     pub fn temp_criterion(&self) -> &'static str {
         match self {
             PlantKind::Map => {
@@ -166,12 +224,168 @@ impl PlantKind {
                  from the weld, and its peak_temp_c is the melt pool's (thousands of degC), \
                  so the scenario's cell.tcrit_c is not comparable with it"
             }
+            PlantKind::Physical2D => {
+                "NOT evaluated: the 2-D reduced-order model has no cell probe and no \
+                 distance from the weld either (it solves a disc around the beam, and its \
+                 peak_temp_c is the melt pool's, thousands of degC), so the scenario's \
+                 cell.tcrit_c is not comparable with it"
+            }
         }
     }
 }
 
-/// The plant the loop closes through: one depth in µm per A-scan, from either
-/// model, behind one API.
+/// What the loop's physical plant needs from a reduced-order station.
+///
+/// [`multiphysics::StationModel`] (the 1-D column, `--physical`) and
+/// [`multiphysics::StationModel2D`] (the axisymmetric field, `--physical2d`)
+/// both offer exactly this, so [`PhysicalPlant`] is written once over the trait
+/// and the two physical modes differ **in the model that produces the depth and
+/// in nothing else**: same chain, controller, actuator, window logic, A-scan
+/// recipe and KPI definitions. Every item below is the station's own method,
+/// delegated — nothing here is a second implementation of a physical result, and
+/// nothing here makes the 2-D model validated (§24 of the design note).
+pub trait ReducedOrderStation: Sized {
+    /// The station's own state snapshot, as a report prints it.
+    type Status;
+
+    /// Build the station **cold** over the Al/Cu lap joint `joint_um` (top sheet
+    /// first), the ledger's two materials — the anchor joint's pair. A thickness
+    /// step or a gap changes the geometry and nothing else, because the corpus
+    /// carries thermal constants for no other partner.
+    fn cold(joint_um: (f64, f64), sources: &Sources) -> Self;
+
+    /// Set the station's control step, in seconds.
+    fn set_step_s(&mut self, step_s: f64);
+
+    /// Advance `seconds` at a fixed operating point and return the last A-scan:
+    /// the way the plant reaches a quasi-steady keyhole before the seam starts.
+    fn advance_for_s(&mut self, power_w: f64, speed_mm_s: f64, seconds: f64) -> Vec<f32>;
+
+    /// Advance one control step and return the A-scan of the keyhole reached.
+    fn advance_with_input(&mut self, power_w: f64, speed_mm_s: f64) -> Vec<f32>;
+
+    /// The **optical keyhole** depth in µm: what the A-scan shows. Never the
+    /// melt-pool depth and never a predicted penetration.
+    fn depth_um(&self) -> f32;
+
+    /// Whether the keyhole has left the joint (blow-through).
+    fn blow_through(&self) -> bool;
+
+    /// Peak temperature of the solved field in °C — the melt pool's.
+    fn temperature_c(&self) -> f64;
+
+    /// Weld a joint of a different thickness, carrying the thermal state across.
+    fn set_joint_um(&mut self, top_um: f64, bottom_um: f64);
+
+    /// Provenance labels of every ledger constant the station runs on.
+    fn provenance_labels(&self, sources: &Sources) -> Vec<ConstantLabel>;
+
+    /// The station's state, for the report.
+    fn status(&self) -> Self::Status;
+}
+
+impl ReducedOrderStation for StationModel {
+    type Status = StationStatus;
+
+    fn cold(joint_um: (f64, f64), sources: &Sources) -> Self {
+        StationModel::new(StationConfig::lap(
+            Material::aluminium(sources),
+            joint_um.0,
+            Material::copper(sources),
+            joint_um.1,
+            sources,
+        ))
+    }
+
+    fn set_step_s(&mut self, step_s: f64) {
+        StationModel::set_step_s(self, step_s);
+    }
+
+    fn advance_for_s(&mut self, power_w: f64, speed_mm_s: f64, seconds: f64) -> Vec<f32> {
+        StationModel::advance_for_s(self, power_w, speed_mm_s, seconds)
+    }
+
+    fn advance_with_input(&mut self, power_w: f64, speed_mm_s: f64) -> Vec<f32> {
+        StationModel::advance_with_input(self, power_w, speed_mm_s)
+    }
+
+    fn depth_um(&self) -> f32 {
+        StationModel::depth_um(self)
+    }
+
+    fn blow_through(&self) -> bool {
+        StationModel::blow_through(self)
+    }
+
+    fn temperature_c(&self) -> f64 {
+        StationModel::temperature_c(self)
+    }
+
+    fn set_joint_um(&mut self, top_um: f64, bottom_um: f64) {
+        StationModel::set_joint_um(self, top_um, bottom_um);
+    }
+
+    fn provenance_labels(&self, sources: &Sources) -> Vec<ConstantLabel> {
+        StationModel::provenance_labels(self, sources)
+    }
+
+    fn status(&self) -> StationStatus {
+        StationModel::status(self)
+    }
+}
+
+impl ReducedOrderStation for StationModel2D {
+    type Status = StationStatus2D;
+
+    fn cold(joint_um: (f64, f64), sources: &Sources) -> Self {
+        StationModel2D::new(Station2DConfig::lap(
+            Material::aluminium(sources),
+            joint_um.0,
+            Material::copper(sources),
+            joint_um.1,
+            sources,
+        ))
+    }
+
+    fn set_step_s(&mut self, step_s: f64) {
+        StationModel2D::set_step_s(self, step_s);
+    }
+
+    fn advance_for_s(&mut self, power_w: f64, speed_mm_s: f64, seconds: f64) -> Vec<f32> {
+        StationModel2D::advance_for_s(self, power_w, speed_mm_s, seconds)
+    }
+
+    fn advance_with_input(&mut self, power_w: f64, speed_mm_s: f64) -> Vec<f32> {
+        StationModel2D::advance_with_input(self, power_w, speed_mm_s)
+    }
+
+    fn depth_um(&self) -> f32 {
+        StationModel2D::depth_um(self)
+    }
+
+    fn blow_through(&self) -> bool {
+        StationModel2D::blow_through(self)
+    }
+
+    fn temperature_c(&self) -> f64 {
+        StationModel2D::temperature_c(self)
+    }
+
+    fn set_joint_um(&mut self, top_um: f64, bottom_um: f64) {
+        StationModel2D::set_joint_um(self, top_um, bottom_um);
+    }
+
+    fn provenance_labels(&self, sources: &Sources) -> Vec<ConstantLabel> {
+        StationModel2D::provenance_labels(self, sources)
+    }
+
+    fn status(&self) -> StationStatus2D {
+        StationModel2D::status(self)
+    }
+}
+
+/// The plant the loop closes through: one depth in µm per A-scan, from any of
+/// the three models, behind one API.
 ///
 /// Every method is the analogue of `sim::KeyholeModel`'s, so the loop body in
 /// `closed_loop::run_loop` is written once and the plant is chosen by
@@ -179,9 +393,12 @@ impl PlantKind {
 pub enum Plant {
     /// The default: the empirical map.
     Map(sim::KeyholeModel),
-    /// `--physical`: the reduced-order physical model. Boxed, because it carries
-    /// an inverse-transform table the size of the mesh.
-    Physical(Box<PhysicalPlant>),
+    /// `--physical`: the reduced-order 1-D physical model. Boxed, because it
+    /// carries an inverse-transform table the size of the mesh.
+    Physical(Box<PhysicalPlant<StationModel>>),
+    /// `--physical2d`: the reduced-order 2-D axisymmetric physical model. Same
+    /// plant body as [`Plant::Physical`], a different station behind it.
+    Physical2D(Box<PhysicalPlant<StationModel2D>>),
 }
 
 impl Plant {
@@ -216,6 +433,13 @@ impl Plant {
                 speed_mm_s,
                 sources,
             ))),
+            PlantKind::Physical2D => Plant::Physical2D(Box::new(PhysicalPlant::new(
+                config,
+                joint_um,
+                preheat_w,
+                speed_mm_s,
+                sources,
+            ))),
         }
     }
 
@@ -224,6 +448,7 @@ impl Plant {
         match self {
             Plant::Map(_) => PlantKind::Map,
             Plant::Physical(_) => PlantKind::Physical,
+            Plant::Physical2D(_) => PlantKind::Physical2D,
         }
     }
 
@@ -244,6 +469,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.advance_with_input(power_w, speed_mm_s),
             Plant::Physical(p) => p.advance_with_input(power_w, speed_mm_s),
+            Plant::Physical2D(p) => p.advance_with_input(power_w, speed_mm_s),
         }
     }
 
@@ -253,6 +479,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.true_depth_um(),
             Plant::Physical(p) => p.true_depth_um(),
+            Plant::Physical2D(p) => p.true_depth_um(),
         }
     }
 
@@ -261,19 +488,21 @@ impl Plant {
         match self {
             Plant::Map(m) => m.blow_through(),
             Plant::Physical(p) => p.blow_through(),
+            Plant::Physical2D(p) => p.blow_through(),
         }
     }
 
     /// Peak temperature of the model, in °C.
     ///
-    /// **Not the same quantity in the two modes** — the map's is its labelled
-    /// cell-probe line, the physical model's is the melt pool's peak — which is
+    /// **Not the same quantity in the three modes** — the map's is its labelled
+    /// cell-probe line, both physical models' is the melt pool's peak — which is
     /// why only the map evaluates the scenario's `T_crit`
     /// ([`PlantKind::temp_criterion`]).
     pub fn peak_temp_c(&self) -> f64 {
         match self {
             Plant::Map(m) => m.peak_temp_c(),
             Plant::Physical(p) => p.peak_temp_c(),
+            Plant::Physical2D(p) => p.peak_temp_c(),
         }
     }
 
@@ -282,6 +511,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.set_joint(joint_um.0, joint_um.1),
             Plant::Physical(p) => p.set_joint(joint_um),
+            Plant::Physical2D(p) => p.set_joint(joint_um),
         }
     }
 
@@ -291,6 +521,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.set_beam_offset_um(offset_um),
             Plant::Physical(p) => p.set_beam_offset_um(offset_um),
+            Plant::Physical2D(p) => p.set_beam_offset_um(offset_um),
         }
     }
 
@@ -299,6 +530,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.set_defocus_um(defocus_um),
             Plant::Physical(p) => p.set_defocus_um(defocus_um),
+            Plant::Physical2D(p) => p.set_defocus_um(defocus_um),
         }
     }
 
@@ -308,6 +540,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.set_spatter(amp_um, freq_hz),
             Plant::Physical(p) => p.set_spatter(amp_um, freq_hz),
+            Plant::Physical2D(p) => p.set_spatter(amp_um, freq_hz),
         }
     }
 
@@ -318,6 +551,7 @@ impl Plant {
         match self {
             Plant::Map(m) => m.plant().dois(sources),
             Plant::Physical(p) => p.dois(sources),
+            Plant::Physical2D(p) => p.dois(sources),
         }
     }
 
@@ -328,18 +562,32 @@ impl Plant {
         match self {
             Plant::Map(_) => None,
             Plant::Physical(p) => Some(p.status()),
+            Plant::Physical2D(_) => None,
+        }
+    }
+
+    /// The 2-D physical model's own state snapshot, or `None` on the map and on
+    /// the 1-D mode: the four quantities the axisymmetric station keeps apart
+    /// (keyhole depth, melt-pool depth, melt-pool width, keyhole radius), the
+    /// solved peak temperature, the recoil pressure, the spatter proxy and
+    /// whether the joint's clamp or the disc's rim bound.
+    pub fn status_2d(&self) -> Option<StationStatus2D> {
+        match self {
+            Plant::Map(_) | Plant::Physical(_) => None,
+            Plant::Physical2D(p) => Some(p.status()),
         }
     }
 }
 
-/// The reduced-order physical station as the loop's plant.
+/// A reduced-order physical station as the loop's plant: `S` is
+/// [`StationModel`] (`--physical`) or [`StationModel2D`] (`--physical2d`).
 ///
 /// It holds the station, the A-scan radiometry the loop runs on (the recipe's,
-/// so the physical mode and the map emit the same shape of A-scan), and the
+/// so both physical modes and the map emit the same shape of A-scan), and the
 /// scratch the inverse transform needs.
-pub struct PhysicalPlant {
+pub struct PhysicalPlant<S> {
     /// The model: thermal field, melt front, keyhole.
-    station: StationModel,
+    station: S,
     /// The recipe's radiometry: reflector amplitudes, width, noise, seed.
     recipe: sim::SimConfig,
     /// Samples of one A-scan: the loop's mesh length.
@@ -372,7 +620,7 @@ pub struct PhysicalPlant {
     cosine: Vec<f32>,
 }
 
-impl PhysicalPlant {
+impl<S: ReducedOrderStation> PhysicalPlant<S> {
     /// The Al/Cu lap joint of `joint_um` (top sheet first), pre-heated at
     /// `preheat_w` and `speed_mm_s`, with its control step set to the seam's
     /// A-scan period.
@@ -389,21 +637,14 @@ impl PhysicalPlant {
         preheat_w: f64,
         speed_mm_s: f64,
         sources: &Sources,
-    ) -> PhysicalPlant {
+    ) -> PhysicalPlant<S> {
         let bins = config.mesh.n;
         assert!(
             bins.is_power_of_two() && bins >= 32,
             "the physical plant needs a power-of-two mesh >= 32 samples for its inverse \
              transform, got {bins}"
         );
-        let station_config = StationConfig::lap(
-            Material::aluminium(sources),
-            joint_um.0,
-            Material::copper(sources),
-            joint_um.1,
-            sources,
-        );
-        let mut station = StationModel::new(station_config);
+        let mut station = S::cold(joint_um, sources);
         // Pre-heat on a coarse step, then run one A-scan per step: see the module
         // docs for why the seam must not start on a cold keyhole.
         station.set_step_s(PREHEAT_STEP_S);
@@ -431,9 +672,9 @@ impl PhysicalPlant {
         plant
     }
 
-    /// The reduced-order station, for a caller that wants the field or the two
+    /// The reduced-order station, for a caller that wants the field or the
     /// depths.
-    pub fn station(&self) -> &StationModel {
+    pub fn station(&self) -> &S {
         &self.station
     }
 
@@ -516,7 +757,7 @@ impl PhysicalPlant {
     }
 
     /// The station's own state, for the report.
-    pub fn status(&self) -> StationStatus {
+    pub fn status(&self) -> S::Status {
         self.station.status()
     }
 
@@ -715,8 +956,146 @@ mod tests {
     }
 
     /// A physical plant at the anchor's operating point, with the seam's speed.
-    fn physical(power_w: f64) -> PhysicalPlant {
+    fn physical(power_w: f64) -> PhysicalPlant<StationModel> {
         PhysicalPlant::new(&config(PlantKind::Physical), joint_um(), power_w, 175.0, sim::Sources::load())
+    }
+
+    /// A 2-D physical plant at the same operating point, with the seam's speed.
+    fn physical2d(power_w: f64) -> PhysicalPlant<StationModel2D> {
+        PhysicalPlant::new(
+            &config(PlantKind::Physical2D),
+            joint_um(),
+            power_w,
+            175.0,
+            sim::Sources::load(),
+        )
+    }
+
+    /// The 1-D and the 2-D mode are two different models and two different
+    /// reports; neither may be mistaken for the map or for the other.
+    #[test]
+    fn the_physical2d_plant_is_identifiable_and_never_the_default() {
+        // Opt-in: nothing that does not ask for the 2-D model gets it, and the
+        // map is still the default.
+        assert_eq!(LoopConfig::new(crate::reference_recipe()).plant, PlantKind::Map);
+        assert_eq!(PlantKind::Physical2D.model_name(), multiphysics::MODEL_NAME_2D);
+        assert_eq!(PlantKind::Physical2D.as_str(), multiphysics::MODEL_NAME_2D);
+        assert_ne!(PlantKind::Physical2D.model_name(), PlantKind::Physical.model_name());
+        assert_ne!(PlantKind::Physical2D.model_name(), crate::closed_loop::LOOP_MODEL);
+        // It is a physical model, so the report flags it as one and it owes the
+        // physical disclaimers — and it owes the 2-D ones on top.
+        assert!(PlantKind::Physical2D.is_physical());
+        assert!(PlantKind::Physical2D.temp_criterion().contains("NOT evaluated"));
+        for owed in [
+            "not a weld recipe",
+            "RELATIVE",
+            "NO PREDICTED WELD PENETRATION",
+            "not a validated CFD/FEA simulation",
+        ] {
+            assert!(
+                PlantKind::Physical2D.disclaimer().contains(owed),
+                "the 2-D disclaimer must carry '{owed}'"
+            );
+        }
+        assert!(PlantKind::Physical2D.disclaimer().contains("mesh is not converged"));
+        // The two physical disclaimers are not each other's: a 2-D report can
+        // never be read as a 1-D one.
+        assert_ne!(PlantKind::Physical2D.disclaimer(), PlantKind::Physical.disclaimer());
+    }
+
+    /// The chain measures the depth the 2-D model produced, and the 2-D plant
+    /// answers the loop's plant API with finite numbers.
+    #[test]
+    fn the_physical2d_ascan_is_the_recipe_shape_and_lands_on_the_modelled_depth() {
+        let config = config(PlantKind::Physical2D);
+        let mut plant = physical2d(650.0);
+        let mut scans = Vec::new();
+        let mut depths = Vec::new();
+        for _ in 0..8 {
+            let scan = plant.advance_with_input(650.0, 175.0);
+            assert_eq!(scan.len(), config.mesh.n);
+            assert!(scan.iter().all(|s| s.is_finite()));
+            depths.push(plant.true_depth_um());
+            scans.push(scan.iter().map(|v| f64::from(*v)).collect::<Vec<_>>());
+        }
+        let report = run_pipeline(
+            &config.mesh,
+            &scans,
+            0,
+            config.rate_hz(),
+            config.api_latency_us,
+            config.queue_cap,
+        );
+        let depth_bin_um = config.depth_bin_um();
+        for (step, depth) in report.steps.iter().zip(depths) {
+            assert!(depth.is_finite() && depth >= 0.0);
+            let measured = step.peak_bin as f64 * depth_bin_um;
+            assert!(
+                (measured - depth).abs() <= 2.0 * depth_bin_um,
+                "the chain measured {measured} um where the 2-D model put {depth} um"
+            );
+        }
+        // The four quantities the 2-D model keeps apart, and the two the 1-D
+        // column cannot produce at all: the pool's width and the keyhole radius.
+        let status = plant.status();
+        assert_eq!(status.model, multiphysics::MODEL_NAME_2D);
+        assert!(status.melt_pool_depth_um >= status.keyhole_depth_um);
+        assert!(status.melt_pool_width_um >= 2.0 * status.keyhole_radius_um);
+        assert!(status.melt_pool_width_um.is_finite() && status.melt_pool_width_um > 0.0);
+        assert!(status.keyhole_radius_um.is_finite());
+        assert!(status.recoil_pressure_pa.is_finite() && status.recoil_pressure_pa >= 0.0);
+        assert!((0.0..=1.0).contains(&status.spatter_rate));
+        assert!(plant.peak_temp_c().is_finite());
+        assert!(!plant.blow_through());
+        // And it answers the disturbances the loop applies, exactly as the 1-D
+        // plant does: a thickness step keeps the pool, the depth stays clamped.
+        plant.set_joint((400.0, 225.0));
+        assert_eq!(plant.station().joint_um().1, 225.0);
+        assert!(f64::from(plant.station().depth_um()) <= 625.0);
+        assert!(f64::from(plant.set_beam_offset_um(17.0)) > 0.7);
+        assert!(f64::from(plant.set_beam_offset_um(1000.0)) < 1e-9);
+        // Its DOIs are the ledger's own, so the report's sources stay checkable.
+        let sources = sim::Sources::load();
+        let dois = plant.dois(&sources);
+        assert!(!dois.is_empty(), "the 2-D model must cite its ledger entries");
+        for doi in &dois {
+            assert!(
+                sources.keys().any(|k| sources.doi(k) == Some(doi.as_str())),
+                "{doi} is not a DOI in config/sources.json"
+            );
+        }
+    }
+
+    /// More power deepens and widens the modelled pool and keyhole, and the
+    /// fields stay finite — the shape of the energy balance, not a calibration.
+    #[test]
+    fn more_power_deepens_and_widens_the_physical2d_keyhole() {
+        let mut last_depth = 0.0f64;
+        let mut last_width = 0.0f64;
+        for power in [650.0, 1000.0, 1600.0] {
+            let mut plant = physical2d(power);
+            for _ in 0..32 {
+                plant.advance_with_input(power, 175.0);
+            }
+            let status = plant.status();
+            assert!(status.keyhole_depth_um.is_finite() && status.keyhole_depth_um >= 0.0);
+            assert!(status.melt_pool_depth_um.is_finite());
+            assert!(status.melt_pool_width_um.is_finite());
+            assert!(
+                status.keyhole_depth_um > last_depth,
+                "{power} W: {} um did not deepen past {last_depth} um",
+                status.keyhole_depth_um
+            );
+            assert!(
+                status.melt_pool_width_um >= last_width,
+                "{power} W: {} um is narrower than {last_width} um",
+                status.melt_pool_width_um
+            );
+            assert!(plant.peak_temp_c().is_finite());
+            assert!(!plant.blow_through(), "the anchor joint has headroom at {power} W");
+            last_depth = status.keyhole_depth_um;
+            last_width = status.melt_pool_width_um;
+        }
     }
 
     #[test]

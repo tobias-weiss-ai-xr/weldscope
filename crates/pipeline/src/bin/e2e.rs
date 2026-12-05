@@ -25,11 +25,25 @@
 //! depth is anchored on no measured cross-section and its KPIs are therefore not
 //! comparable with the map's (`docs/design-fpga-ai.md` §22).
 //!
+//! `--physical2d` is the **second comparison**: the same swap, onto the
+//! reduced-order **2-D axisymmetric** model of the same crate (`StationModel2D`:
+//! a depth x radius field with labelled `k(T)`, `cp(T)`, recoil-pressure,
+//! Marangoni-spread and plume-attenuation terms, four quantities kept apart —
+//! keyhole depth, melt-pool depth, melt-pool width, keyhole radius). It changes
+//! exactly what `--physical` changes and nothing more: the same chain, the same
+//! controller, the same actuator, the same window logic, the same A-scan recipe
+//! and the same KPI definitions, with a different model behind them. The report
+//! names it (`model: "multiphysics2d"`, `plant`, `physical: true`, and a
+//! `station` snapshot whose own `model` is `multiphysics2d`) and carries its own
+//! disclaimer. **It is not an upgrade of `--physical` and not a step towards
+//! validation**: a second dimension added labelled assumptions, not evidence.
+//! The empirical map stays the default (`docs/design-fpga-ai.md` §24).
+//!
 //! **Model-level only. Not a weld recipe, not silicon, not real sensor data.**
 //! The default plant is a three-anchor map with a quarter-power shape, the gains
 //! are chosen and uncalibrated, the laser lag is a labelled assumption, and
 //! every KPI is a *relative* statement between controllers — never a predicted
-//! weld penetration. The physical model is reduced-order and predicts no
+//! weld penetration. Both physical models are reduced-order and predict no
 //! penetration either. The report says so in `disclaimer`, `model` and `units`.
 
 use std::path::Path;
@@ -52,7 +66,7 @@ const USAGE: &str = "e2e — one seam, closed loop, honest KPIs (a model, not si
 
 USAGE:
     e2e [--scenario <name>] [--controller open|p|pi]
-        [--loop-latency-us <us>] [--physical] [--report]
+        [--loop-latency-us <us>] [--physical | --physical2d] [--report]
     e2e --scenario <name> --http-min-ms <ms> --http-max-ms <ms>
         [--http-drop <p>] [--http-noise-um <um>] [--http-power-offset-w <w>]
         [--trials <n>] [--seed <n>] --report
@@ -63,7 +77,7 @@ USAGE:
 FLAGS:
     --scenario <name>        seam to run (config/scenarios/<name>.json);
                              default: thickness-step
-    --physical               close the loop through the reduced-order physical
+    --physical               close the loop through the reduced-order 1-D physical
                              model (crates/multiphysics) instead of the empirical
                              depth map; the same chain, controller, actuator and
                              window logic. A comparison, not a replacement: the
@@ -73,6 +87,16 @@ FLAGS:
                              penetration and validates no hardware. The natural-,
                              spatter- and HTTP-trial operating points do not take
                              it: they are written against the map.
+    --physical2d             the same swap onto the reduced-order 2-D axisymmetric
+                             model (multiphysics::StationModel2D: a depth x radius
+                             field with labelled k(T), cp(T), recoil, Marangoni and
+                             plume terms). A SECOND comparison, not an upgrade of
+                             --physical and not a validated CFD/FEA simulation: its
+                             mesh is not converged and it is anchored on no
+                             measured cross-section either. Its KPIs are its own,
+                             comparable neither with the map's nor with --physical's.
+                             Mutually exclusive with --physical; the trial operating
+                             points do not take it either.
     --controller <c>         open | p | pi  (default: p)
     --loop-latency-us <us>   extra loop delay per control window
                              (default: 6.86 us, the published local-endpoint figure;
@@ -104,7 +128,8 @@ FLAGS:
 
 Model-level only: not a weld recipe, not silicon, not real sensor data.
 Every KPI is a relative statement between controllers, not a predicted penetration.
---physical is a reduced-order physical model, not a validated CFD/FEA simulation.
+--physical and --physical2d are reduced-order physical models, neither one a
+validated CFD/FEA simulation, and their KPIs are not comparable with each other's.
 ";
 
 fn main() {
@@ -120,6 +145,7 @@ fn main() {
     let mut trials = 5usize;
     let mut seed = 7u64;
     let mut physical = false;
+    let mut physical2d = false;
     let mut natural_trials: Option<usize> = None;
     let mut natural_seed = 17u64;
     let mut spatter_trials: Option<usize> = None;
@@ -224,6 +250,7 @@ fn main() {
                 });
             }
             "--physical" => physical = true,
+            "--physical2d" => physical2d = true,
             "--report" => report = true,
             "--list" => {
                 println!("scenarios in {}:", Scenario::dir(repo_root()).display());
@@ -248,15 +275,27 @@ fn main() {
     let name = scenario_name.unwrap_or_else(|| "thickness-step".to_string());
     let scenario = Scenario::load(&name, repo_root());
     let joint = sim::Joint::load(&scenario.joint, repo_root());
-    let mut config = LoopConfig::new(reference_recipe());
-    // The plant is the one thing --physical changes: everything downstream of it
-    // (the chain, the controller, the actuator, the window logic, the KPIs) is
-    // the same code, and the report names the plant it ran on.
-    config.plant = if physical {
-        PlantKind::Physical
+    // The plant is the one thing --physical/--physical2d change: everything
+    // downstream of it (the chain, the controller, the actuator, the window
+    // logic, the KPIs) is the same code, and the report names the plant it ran
+    // on. The map stays the default. The two physical flags name different
+    // reduced-order stations behind the same plant body, so a run has to say
+    // which one it wants rather than silently getting the other.
+    let (plant, plant_flag) = if physical && physical2d {
+        eprintln!(
+            "e2e: --physical and --physical2d are different reduced-order models with \
+             non-comparable KPIs; run one at a time"
+        );
+        exit(2);
+    } else if physical {
+        (PlantKind::Physical, "--physical")
+    } else if physical2d {
+        (PlantKind::Physical2D, "--physical2d")
     } else {
-        PlantKind::Map
+        (PlantKind::Map, "")
     };
+    let mut config = LoopConfig::new(reference_recipe());
+    config.plant = plant;
 
     // Three separate operating points, one per run: they answer different
     // questions and their reports are not comparable row for row.
@@ -276,10 +315,11 @@ fn main() {
     // The trial audits are written against the empirical map: their "what varied
     // and what was held fixed" lines, and their summaries, name the map's plant.
     // Refused rather than run, so a physical trial can never report itself as a
-    // map one (or the other way round).
-    if physical && !active.is_empty() {
+    // map one (or the other way round). Both physical models are refused, for
+    // the same reason.
+    if plant.is_physical() && !active.is_empty() {
         eprintln!(
-            "e2e: --physical runs the single-seam operating point and does not take {}; \
+            "e2e: {plant_flag} runs the single-seam operating point and does not take {}; \
              run the trial audits without it",
             active.join(" and ")
         );
@@ -424,10 +464,10 @@ fn main() {
         run.pipeline.end_to_end_us(),
         run.pipeline.drops
     );
-    match run.station.as_ref() {
+    match (run.station.as_ref(), run.station_2d.as_ref()) {
         // The physical model reports its own two depths, and keeps them apart:
         // the OCT observes the keyhole, not the melt pool.
-        Some(station) => {
+        (Some(station), _) => {
             println!(
                 "  plant     : multiphysics — 1-D thermal field, melt front with its latent-heat \
                  sink, keyhole = the boiling isotherm ({} cells, joint {:.0}+{:.0} um)",
@@ -449,7 +489,47 @@ fn main() {
                  cross-section; they predict no weld penetration"
             );
         }
-        None => println!(
+        // The 2-D model reports four quantities and keeps all of them apart: the
+        // keyhole depth the OCT sees, the melt-pool depth, the pool's *width* and
+        // the keyhole *radius* — the last two are what the 1-D column cannot
+        // produce at all.
+        (None, Some(station)) => {
+            println!(
+                "  plant     : multiphysics2d — axisymmetric depth x radius field ({} x {} \
+                 cells, joint {:.0}+{:.0} um): k(T), cp(T), recoil pressure, Marangoni \
+                 spread, plume taper",
+                multiphysics2d_cells().0,
+                multiphysics2d_cells().1,
+                station.joint_um.0,
+                station.joint_um.1
+            );
+            println!(
+                "  depths    : keyhole {:.0} um, melt pool {:.0} um, melt film {:.0} um, \
+                 pool width {:.0} um, keyhole radius {:.0} um, solved peak T {:.0} degC, \
+                 blow-through {}",
+                station.keyhole_depth_um,
+                station.melt_pool_depth_um,
+                station.melt_film_depth_um,
+                station.melt_pool_width_um,
+                station.keyhole_radius_um,
+                station.peak_temperature_c,
+                station.blow_through
+            );
+            println!(
+                "  2-D terms : recoil {:.0} Pa, spatter proxy {:.3}, pore risk {}, pool at rim {}",
+                station.recoil_pressure_pa,
+                station.spatter_rate,
+                station.pore_risk,
+                station.pool_at_rim
+            );
+            println!(
+                "  note      : these four quantities are this model's own, anchored on no \
+                 measured cross-section; its mesh is not converged; they predict no weld \
+                 penetration, and its KPIs are not comparable with the map's or with \
+                 --physical's"
+            );
+        }
+        (None, None) => println!(
             "  plant     : d_ss(P, v) = k P^{} (v/v_a)^{} clamped to the joint; tau_up = d_ss/v*, tau_down = {:.0} us",
             run_kpis_p(),
             run_kpis_v(),
@@ -469,9 +549,16 @@ fn main() {
     println!("  ({})", run.disclaimer());
 }
 
-/// Depth cells of the physical model's field, for the human-readable summary.
+/// Depth cells of the 1-D physical model's field, for the human-readable summary.
 fn multiphysics_cells() -> usize {
     multiphysics::StationModel::alcu_tab().field().cells()
+}
+
+/// `(depth, radius)` cells of the 2-D model's field, for the human-readable
+/// summary.
+fn multiphysics2d_cells() -> (usize, usize) {
+    let station = multiphysics::StationModel2D::alcu_tab();
+    (station.field().cells_z(), station.field().cells_r())
 }
 
 fn need<'a>(args: &'a [String], i: &mut usize, flag: &str) -> String {
