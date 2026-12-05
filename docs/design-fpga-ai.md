@@ -3123,3 +3123,89 @@ station span are drawing choices, not station dimensions. The gate
 nothing else: it asserts no KPI and no figure.
 
 ---
+
+## 21. Reduced-order multiphysics: design precedent, and what it is not
+
+The physical mode replaces the lumped keyhole map `d_ss(P, v)` of §19 with a
+**reduced-order multiphysics model**: a 1-D depth-resolved thermal field, a
+melt front with a latent-heat sink, a keyhole depth coupled to that field and
+to the laser power/speed, and the OCT observation of that keyhole. The plan
+lives in `docs/plan-multiphysics.md`; the constants live in
+`config/sources.json`; the literature reading lives in
+`docs/literature.md` ("Material and thermal constants", "Similar simulation
+projects").
+
+**It is not a validated CFD/FEA simulation, and it does not claim to be one.**
+It has no mesh beyond the 1-D grid, no melt-pool convection, no Marangoni flow,
+no recoil pressure, no plume attenuation, no measured material data and no
+cross-section to calibrate against. It shares with a CFD solver the *shape* of
+the energy balance and the phase change — nothing more.
+
+### 21.1 The design precedent (what is adopted, what is not)
+
+| Precedent | Adopted | Not adopted |
+|---|---|---|
+| LaserbeamFoam (OpenFOAM, GPL-3.0) | the physics checklist: absorbed power, phase change with latent heat, keyhole/recoil, melt pool, spatter/pore mechanisms | the OpenFOAM dependency, the 3-D VOF solver, its runtime cost |
+| beamWeldFoam (OpenFOAM, GPL-3.0) | recoil and melt-pool instability as model terms; the compare-with-experiment mindset | the full solver/mesh, and any calibration claim |
+| OptiPuls (FEniCS, GPL-3.0) | the PDE/energy-balance structure and explicit time stepping | the FEniCS dependency, the pulse-only scope |
+| MALAMUTE (MOOSE, LGPL-2.1) | the phase-front idea: a melt front as explicit state | the MOOSE dependency, thermo-mechanics, 3-D |
+| Schmoeller et al. 2020, doi:10.2351/7.0000072 | **keyhole depth ≠ melt-pool depth**: two depths, the OCT A-scan observes the optical keyhole | a metallographic calibration claim |
+| Will et al. 2022, doi:10.3390/mi13122243 / doi:10.3390/mi13111937 | the depth-reading structure (segment, integrate in the ROI, reject unstable scans) and the melt-pool-fluctuation reading | a reimplementation of their algorithms, their measured accuracy |
+| Webster 2012, doi:10.1364/cleo_at.2012.atu3l.5 | optical depth plus closed-loop feedback framing | hardware/laser calibration |
+| WeldCraft (MIT scripts) | provenance-first, open-assumption workflow | the process itself (arc/thick-steel heat flow and hydrogen) |
+
+URLs for the four solvers and the full discussion are in
+`docs/literature.md`. Citing them does not make WeldScope validated, and
+WeldScope validates none of them. No code is taken from any of them: the
+workspace keeps its no-new-dependency invariant, so OpenFOAM, FEniCS and MOOSE
+never appear in the build.
+
+### 21.2 Where every constant comes from
+
+Every number the physical model uses is a `config/sources.json` entry with a
+`kind`, and the material/optical set is **entirely `assumption`**:
+
+* `material.al.rho_kg_m3` 2700, `material.al.k_w_mk` 235, `material.al.cp_j_kgk`
+  900, `material.al.melting_c` 660, `material.al.latent_j_kg` 3.97e5;
+* `material.cu.rho_kg_m3` 8960, `material.cu.k_w_mk` 385, `material.cu.cp_j_kgk`
+  385, `material.cu.melting_c` 1085, `material.cu.latent_j_kg` 2.05e5;
+* `laser.absorptivity_al` 0.10, `laser.absorptivity_cu` 0.05 (effective
+  absorptivities: the absorbed fraction after reflection, keyhole multiple
+  reflections and plume, none of which the model resolves).
+
+They are `assumption` and not `sourced` because **the embedded 60-paper corpus
+is silent on material properties**: no abstract in `docs/oct-research/papers.json`
+prints a density, conductivity, specific heat, melting point, latent heat or
+absorptivity, and the joint papers print none for the Al 1050 / Ni-plated Cu
+foils they weld. The values are nominal pure-metal figures, used as constants
+(no temperature or alloy dependence), and **no one has measured them for this
+model**: they are not calibrated, not validated, and not a claim about any real
+foil. The two qualitative statements the corpus does support — absorption is
+material- and wavelength-specific (Schmoeller 2019, doi:10.2351/1.5096104), and
+copper couples better at 515 nm than in the near infrared (Beck 2021,
+doi:10.3390/app11062655) — justify why the copper absorptivity entry is half
+the aluminium one, and nothing more.
+
+### 21.3 What the physical model may and may not say
+
+* It may say: with these labelled constants and this energy balance, more power
+  deepens the modelled melt and keyhole, more speed shallows them, a thick
+  joint clamps the depth, the fields stay finite, and the loop behaves as in §19.
+* It may **not** say: that the model is validated, that any figure is a
+  measured material property, that the model predicts a weld penetration, or
+  that the OCT depth equals the melt-pool depth.
+* Everything the physical mode produces is synthetic, model-level data with a
+  ledger entry behind every constant — the same rule as the rest of this
+  document: `config/sources.json` is the only place a number enters the model,
+  and it fails closed when an entry is missing.
+
+### 21.4 How to reproduce, and what the gate checks
+
+`python scripts/gates/gate_t32_multiphysics_sources.py` asserts that the
+twelve material/optical keys exist in `config/sources.json`, that each carries
+`value`, `unit` and a `kind` of `sourced`/`derived`/`assumption`, that an
+`assumption` states its why (and a `sourced` entry its DOI), that
+`docs/literature.md` documents the material/thermal constants and the similar
+projects (LaserbeamFoam, beamWeldFoam, OptiPuls, Schmoeller), and that this
+document states the model is multiphysics and **not a validated** CFD/FEA
+simulation. It asserts wording and provenance, no physical result.
