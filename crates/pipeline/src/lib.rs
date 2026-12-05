@@ -92,6 +92,8 @@ pub use closed_loop::{
     DISCLAIMER, FrameRecord, HttpApiModel, HttpTrialSummary, NaturalTrialSummary, LoopConfig,
     Verdict, FPGA_LOOP_LATENCY_US, KI_PER_BIN, LOOP_API_LATENCY_US, LOOP_DEPTH_BIN_UM,
     LOOP_MESH_N, LOOP_MESH_TILES, LOOP_MODEL, LOOP_QUEUE_CAP, LOOP_UNITS,
+    NATURAL_DETECTOR_FACTOR_BAND, NATURAL_SECONDARY_BAND, NATURAL_SURFACE_BAND,
+    natural_band_position, natural_band_values,
 };
 pub use scenario::{Disturbance, Scenario, SCENARIOS_DIR};
 

@@ -35,6 +35,27 @@ test('report: every scenario card renders its natural-variability band', async (
     expect(n.rows.length, `${s.name}: one row per trial`).toBe(n.trials);
     expect(n.pass + n.scrap, `${s.name}: every trial has a verdict`).toBe(n.trials);
 
+    // the band varies the surface/secondary reflectors and the detector floor
+    // beside the seed, and every trial row carries the values it ran at
+    const surfaces = new Set(), secondaries = new Set(), floors = new Set();
+    for (const r of n.rows) {
+      expect(Number.isFinite(r.surface_amp), `${s.name}: surface_amp of trial ${r.trial}`).toBe(true);
+      expect(Number.isFinite(r.secondary_amp), `${s.name}: secondary_amp of trial ${r.trial}`).toBe(true);
+      expect(Number.isFinite(r.detector_noise_amp),
+        `${s.name}: detector_noise_amp of trial ${r.trial}`).toBe(true);
+      expect(r.surface_amp, `${s.name}: surface band`).toBeGreaterThanOrEqual(0);
+      expect(r.surface_amp, `${s.name}: surface band`).toBeLessThanOrEqual(0.5);
+      expect(r.secondary_amp, `${s.name}: secondary band`).toBeGreaterThanOrEqual(0);
+      expect(r.secondary_amp, `${s.name}: secondary band`).toBeLessThanOrEqual(0.3);
+      expect(r.detector_noise_amp, `${s.name}: the detector floor stays on`).toBeGreaterThan(0);
+      surfaces.add(r.surface_amp);
+      secondaries.add(r.secondary_amp);
+      floors.add(r.detector_noise_amp);
+    }
+    expect(surfaces.size, `${s.name}: the trials vary surface_amp`).toBeGreaterThan(1);
+    expect(secondaries.size, `${s.name}: the trials vary secondary_amp`).toBeGreaterThan(1);
+    expect(floors.size, `${s.name}: the trials vary the detector floor`).toBeGreaterThan(1);
+
     const card = page.locator(`#s-${s.name}`);
     const text = (await card.locator('.natural').innerText()).replace(/\s+/g, ' ');
     // the label, the band and the verdicts, with the numbers the build froze
@@ -47,6 +68,11 @@ test('report: every scenario card renders its natural-variability band', async (
     expect(text).toContain(n.mean_confidence.toFixed(4));
     expect(text).toContain(n.min_confidence.toFixed(4));
     expect(text).toContain(n.max_confidence.toFixed(4));
+    // the band varies three realism assumptions beside the seed, and says so
+    expect(text, `${s.name}: the varied assumptions`).toContain('surface reflector');
+    expect(text, `${s.name}: the varied assumptions`).toContain('secondary reflector');
+    expect(text, `${s.name}: the varied assumptions`).toContain('detector floor');
+    expect(text, `${s.name}: the varied assumptions`).toContain('not only the seed');
     // the band does not replace the deterministic KPI table of the same card
     await expect(card.locator('table').first()).toContainText('closed loop');
     expect(await card.locator('tbody > tr').count()).toBeGreaterThan(3);

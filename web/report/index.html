@@ -91,12 +91,16 @@
 
   <p class="banner"><b>Natural variability is a model check, not a measurement.</b>
      Each scenario card carries a natural variability band: the same seam welded
-     with three different sensor realisations (a different sensor seed and a
-     detector floor varied across the recipe's stated band), reported as
-     mean [min, max] of the KPIs. It answers one question only — do the KPIs
-     move when the sensor's own noise realisation moves? The seed and the
-     detector floor are model choices, no measured sensor statistic is behind
-     them, and the band is not a weld result and predicts no penetration. The
+     with three different sensor realisations — a different sensor seed, a
+     <b>surface reflector</b> fraction varied 0 to 0.5, a <b>secondary
+     reflector</b> fraction varied 0 to 0.3, and a <b>detector floor</b> varied
+     0.5x to 1.5x the recipe's value — reported as mean [min, max] of the KPIs,
+     with the parameter values of every trial in its row. It answers one
+     question only — do the KPIs move when the sensor's own noise realisation
+     and those three unmeasured realism assumptions move? The seed, the two
+     reflector fractions and the detector floor are model choices, no measured
+     sensor statistic is behind them, and the band is not a weld result and
+     predicts no penetration. The
      deterministic trace of each seam stays what the
      <a href="../e2e-weld.html">playback page</a> replays; the band is published
      next to it, never in its place. Not a weld recipe, not silicon, not real

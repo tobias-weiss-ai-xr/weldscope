@@ -54,20 +54,11 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 26.53506641450311,
             "mean_confidence": 0.999809954961141,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": false,
             "trial": 0,
-            "verdict": "pass"
-          },
-          {
-            "blow_through": false,
-            "detector_noise_amp": 1.5,
-            "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 26.528812263457674,
-            "mean_confidence": 0.9997915689150493,
-            "seed": 18,
-            "temp_exceeded": false,
-            "trial": 1,
             "verdict": "pass"
           },
           {
@@ -75,15 +66,30 @@
             "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 26.528812263457674,
-            "mean_confidence": 0.9998091642061869,
+            "mean_confidence": 0.9997939093907674,
+            "secondary_amp": 0.15,
+            "seed": 18,
+            "surface_amp": 0.25,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 3.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.528812263457674,
+            "mean_confidence": 0.999803212483724,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": false,
             "trial": 2,
             "verdict": "pass"
           }
         ],
-        "mean_confidence": 0.9998035626941256,
-        "min_confidence": 0.9997915689150493,
+        "mean_confidence": 0.9998023589452107,
+        "min_confidence": 0.9997939093907674,
         "max_confidence": 0.999809954961141,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
@@ -98,7 +104,7 @@
           "10.3390/ma16031069",
           "10.1016/j.jajp.2026.100396"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -1437,20 +1443,11 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 608.1514928005655,
             "mean_confidence": 0.9994399472077687,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": true,
             "trial": 0,
-            "verdict": "scrap"
-          },
-          {
-            "blow_through": false,
-            "detector_noise_amp": 1.5,
-            "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 608.1524029351937,
-            "mean_confidence": 0.9994246661663055,
-            "seed": 18,
-            "temp_exceeded": true,
-            "trial": 1,
             "verdict": "scrap"
           },
           {
@@ -1458,15 +1455,30 @@
             "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 608.1524029351937,
-            "mean_confidence": 0.9994348911444346,
+            "mean_confidence": 0.9994289676348368,
+            "secondary_amp": 0.15,
+            "seed": 18,
+            "surface_amp": 0.25,
+            "temp_exceeded": true,
+            "trial": 1,
+            "verdict": "scrap"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 3.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 608.1524029351937,
+            "mean_confidence": 0.9994351482391357,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": true,
             "trial": 2,
             "verdict": "scrap"
           }
         ],
-        "mean_confidence": 0.9994331681728363,
-        "min_confidence": 0.9994246661663055,
+        "mean_confidence": 0.9994346876939137,
+        "min_confidence": 0.9994289676348368,
         "max_confidence": 0.9994399472077687,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
@@ -1482,7 +1494,7 @@
           "10.1016/j.jajp.2026.100396",
           "10.2351/7.0000803"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -4022,20 +4034,11 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 26.53506641450311,
             "mean_confidence": 0.9994675183296203,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": false,
             "trial": 0,
-            "verdict": "pass"
-          },
-          {
-            "blow_through": false,
-            "detector_noise_amp": 1.5,
-            "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 26.528812263457674,
-            "mean_confidence": 0.9994497315088908,
-            "seed": 18,
-            "temp_exceeded": false,
-            "trial": 1,
             "verdict": "pass"
           },
           {
@@ -4043,15 +4046,30 @@
             "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 26.528812263457674,
-            "mean_confidence": 0.9994651214281718,
+            "mean_confidence": 0.9994571320215861,
+            "secondary_amp": 0.15,
+            "seed": 18,
+            "surface_amp": 0.25,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 3.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 26.528812263457674,
+            "mean_confidence": 0.9994558080037435,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": false,
             "trial": 2,
             "verdict": "pass"
           }
         ],
-        "mean_confidence": 0.9994607904222277,
-        "min_confidence": 0.9994497315088908,
+        "mean_confidence": 0.9994601527849832,
+        "min_confidence": 0.9994558080037435,
         "max_confidence": 0.9994675183296203,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
@@ -4067,7 +4085,7 @@
           "10.1016/j.jajp.2026.100396",
           "10.2351/7.0000803"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -5406,20 +5424,11 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 637.9874088053489,
             "mean_confidence": 0.9994427899519602,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": true,
             "trial": 0,
-            "verdict": "scrap"
-          },
-          {
-            "blow_through": false,
-            "detector_noise_amp": 1.5,
-            "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 637.9888767059039,
-            "mean_confidence": 0.9994362620512645,
-            "seed": 18,
-            "temp_exceeded": true,
-            "trial": 1,
             "verdict": "scrap"
           },
           {
@@ -5427,15 +5436,30 @@
             "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 637.9888767059039,
-            "mean_confidence": 0.999442122777303,
+            "mean_confidence": 0.9994325582186381,
+            "secondary_amp": 0.15,
+            "seed": 18,
+            "surface_amp": 0.25,
+            "temp_exceeded": true,
+            "trial": 1,
+            "verdict": "scrap"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 3.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 637.9888767059039,
+            "mean_confidence": 0.9994372757275899,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": true,
             "trial": 2,
             "verdict": "scrap"
           }
         ],
-        "mean_confidence": 0.9994403915935092,
-        "min_confidence": 0.9994362620512645,
+        "mean_confidence": 0.999437541299396,
+        "min_confidence": 0.9994325582186381,
         "max_confidence": 0.9994427899519602,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
@@ -5451,7 +5475,7 @@
           "10.1016/j.jajp.2026.100396",
           "10.2351/7.0000803"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -7982,37 +8006,43 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 37.30721249898023,
             "mean_confidence": 0.9994245343667301,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": false,
             "trial": 0,
             "verdict": "pass"
           },
           {
             "blow_through": false,
-            "detector_noise_amp": 1.5,
+            "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 37.3062972427974,
-            "mean_confidence": 0.999424908250411,
+            "mean_confidence": 0.999425414093038,
+            "secondary_amp": 0.15,
             "seed": 18,
+            "surface_amp": 0.25,
             "temp_exceeded": false,
             "trial": 1,
             "verdict": "pass"
           },
           {
             "blow_through": false,
-            "detector_noise_amp": 2.0,
+            "detector_noise_amp": 3.0,
             "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 37.30525451871438,
-            "mean_confidence": 0.9994261723788664,
+            "mean_abs_error_um": 37.30532560972397,
+            "mean_confidence": 0.9994060256901909,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": false,
             "trial": 2,
             "verdict": "pass"
           }
         ],
-        "mean_confidence": 0.9994252049986692,
-        "min_confidence": 0.9994245343667301,
-        "max_confidence": 0.9994261723788664,
+        "mean_confidence": 0.9994186580499863,
+        "min_confidence": 0.9994060256901909,
+        "max_confidence": 0.999425414093038,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
         "max_in_tolerance_frac": 1.0,
@@ -8027,7 +8057,7 @@
           "10.1016/j.jajp.2026.100396",
           "10.3390/pr10071422"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -11150,20 +11180,11 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 20.881267991784004,
             "mean_confidence": 0.9994224127133687,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": false,
             "trial": 0,
-            "verdict": "pass"
-          },
-          {
-            "blow_through": false,
-            "detector_noise_amp": 1.5,
-            "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 20.874838368938313,
-            "mean_confidence": 0.9994238082567851,
-            "seed": 18,
-            "temp_exceeded": false,
-            "trial": 1,
             "verdict": "pass"
           },
           {
@@ -11171,16 +11192,31 @@
             "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 20.874838368938313,
-            "mean_confidence": 0.9994365501403809,
+            "mean_confidence": 0.9994240093231201,
+            "secondary_amp": 0.15,
+            "seed": 18,
+            "surface_amp": 0.25,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 3.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 20.874838368938313,
+            "mean_confidence": 0.99943678855896,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": false,
             "trial": 2,
             "verdict": "pass"
           }
         ],
-        "mean_confidence": 0.9994275903701783,
+        "mean_confidence": 0.9994277368651496,
         "min_confidence": 0.9994224127133687,
-        "max_confidence": 0.9994365501403809,
+        "max_confidence": 0.99943678855896,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
         "max_in_tolerance_frac": 1.0,
@@ -11195,7 +11231,7 @@
           "10.1016/j.jajp.2026.100396",
           "10.3390/pr10071422"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -12535,37 +12571,43 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 30.861582585749307,
             "mean_confidence": 0.9978198941548665,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": false,
             "trial": 0,
             "verdict": "pass"
           },
           {
             "blow_through": false,
-            "detector_noise_amp": 1.5,
+            "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 30.861232284761353,
-            "mean_confidence": 0.9978269068400065,
+            "mean_abs_error_um": 30.860743856826886,
+            "mean_confidence": 0.9978681882222493,
+            "secondary_amp": 0.15,
             "seed": 18,
+            "surface_amp": 0.25,
             "temp_exceeded": false,
             "trial": 1,
             "verdict": "pass"
           },
           {
             "blow_through": false,
-            "detector_noise_amp": 2.0,
+            "detector_noise_amp": 3.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 30.857756772616902,
-            "mean_confidence": 0.997655971844991,
+            "mean_confidence": 0.9976716653505961,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": false,
             "trial": 2,
             "verdict": "pass"
           }
         ],
-        "mean_confidence": 0.9977675909466214,
-        "min_confidence": 0.997655971844991,
-        "max_confidence": 0.9978269068400065,
+        "mean_confidence": 0.9977865825759039,
+        "min_confidence": 0.9976716653505961,
+        "max_confidence": 0.9978681882222493,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
         "max_in_tolerance_frac": 1.0,
@@ -12580,7 +12622,7 @@
           "10.1016/j.jajp.2026.100396",
           "10.3390/mi13111937"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {
@@ -13921,20 +13963,11 @@
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 50.35497763086312,
             "mean_confidence": 0.9994373960154397,
+            "secondary_amp": 0.0,
             "seed": 17,
+            "surface_amp": 0.0,
             "temp_exceeded": false,
             "trial": 0,
-            "verdict": "pass"
-          },
-          {
-            "blow_through": false,
-            "detector_noise_amp": 1.5,
-            "in_tolerance_frac": 1.0,
-            "mean_abs_error_um": 50.34958075277757,
-            "mean_confidence": 0.9994295223483017,
-            "seed": 18,
-            "temp_exceeded": false,
-            "trial": 1,
             "verdict": "pass"
           },
           {
@@ -13942,16 +13975,31 @@
             "detector_noise_amp": 2.0,
             "in_tolerance_frac": 1.0,
             "mean_abs_error_um": 50.34958075277757,
-            "mean_confidence": 0.9994398717369352,
+            "mean_confidence": 0.9994310789874622,
+            "secondary_amp": 0.15,
+            "seed": 18,
+            "surface_amp": 0.25,
+            "temp_exceeded": false,
+            "trial": 1,
+            "verdict": "pass"
+          },
+          {
+            "blow_through": false,
+            "detector_noise_amp": 3.0,
+            "in_tolerance_frac": 1.0,
+            "mean_abs_error_um": 50.34958075277757,
+            "mean_confidence": 0.9994382219655173,
+            "secondary_amp": 0.3,
             "seed": 19,
+            "surface_amp": 0.5,
             "temp_exceeded": false,
             "trial": 2,
             "verdict": "pass"
           }
         ],
-        "mean_confidence": 0.9994355967002256,
-        "min_confidence": 0.9994295223483017,
-        "max_confidence": 0.9994398717369352,
+        "mean_confidence": 0.9994355656561398,
+        "min_confidence": 0.9994310789874622,
+        "max_confidence": 0.9994382219655173,
         "mean_in_tolerance_frac": 1.0,
         "min_in_tolerance_frac": 1.0,
         "max_in_tolerance_frac": 1.0,
@@ -13965,7 +14013,7 @@
           "10.3390/ma16031069",
           "10.1016/j.jajp.2026.100396"
         ],
-        "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+        "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         "model": "model, not silicon"
       },
       "open_loop": {

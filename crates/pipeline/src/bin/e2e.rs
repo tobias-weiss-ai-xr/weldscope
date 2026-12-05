@@ -23,7 +23,8 @@ use std::process::exit;
 
 use pipeline::{
     reference_recipe, run_closed_loop, run_http_trials, run_natural_trials, Controller,
-    HttpApiModel, LoopConfig, Scenario, FPGA_LOOP_LATENCY_US,
+    HttpApiModel, LoopConfig, Scenario, FPGA_LOOP_LATENCY_US, NATURAL_DETECTOR_FACTOR_BAND,
+    NATURAL_SECONDARY_BAND, NATURAL_SURFACE_BAND,
 };
 
 /// Repository root, resolved from this crate's manifest directory so the binary
@@ -57,8 +58,10 @@ FLAGS:
     --http-power-offset-w <w> command-error amplitude (default 10 W)
     --trials <n>             Monte Carlo trials (default 5)
     --seed <n>               random seed (default 7)
-    --natural-trials <n>     natural-variability trials: different sensor seed
-                             and detector floor on the same seam
+    --natural-trials <n>     natural-variability trials: different sensor seed,
+                             surface/secondary reflector fractions and detector
+                             floor on the same seam (deterministic per-trial
+                             interpolation, no new RNG)
     --natural-seed <n>       first seed for natural trials (default 17)
     --report                 print one JSON object on the last line
     --list                   print the scenarios the model knows
@@ -215,6 +218,21 @@ fn main() {
             summary.mean_in_tolerance_frac, summary.min_in_tolerance_frac,
             summary.max_in_tolerance_frac, summary.mean_confidence,
             summary.min_confidence, summary.max_confidence, summary.mean_abs_error_um
+        );
+        // What the trials varied, per trial: the seed and the three realism
+        // assumptions the audit interpolates (no draw, no new RNG).
+        for row in &summary.rows {
+            println!(
+                "  trial {}   : seed {}, surface_amp {}, secondary_amp {}, detector floor {}",
+                row["trial"], row["seed"], row["surface_amp"],
+                row["secondary_amp"], row["detector_noise_amp"]
+            );
+        }
+        println!(
+            "  varied    : sensor seed, surface_amp {}..{}, secondary_amp {}..{}, detector floor {}x..{}x (model bands, not measurements)",
+            NATURAL_SURFACE_BAND.0, NATURAL_SURFACE_BAND.1,
+            NATURAL_SECONDARY_BAND.0, NATURAL_SECONDARY_BAND.1,
+            NATURAL_DETECTOR_FACTOR_BAND.0, NATURAL_DETECTOR_FACTOR_BAND.1
         );
         return;
     }

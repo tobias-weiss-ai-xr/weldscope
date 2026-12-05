@@ -132,8 +132,78 @@ pub struct HttpApiModel {
     pub seed: u64,
 }
 
-/// Summary of a natural-variability run: same seam, varying sensor seed and
-/// detector floor, so the KPIs are a distribution rather than one number.
+/// Natural-variability band of the **surface reflector fraction**
+/// (`SimConfig::surface_amp`): from no surface return at all to twice the
+/// reference recipe's `0.25` (`sim::DEFAULT_SURFACE_AMP`), i.e. `0.0 ..= 0.5`.
+///
+/// **A model band, not a measurement**: no paper in the corpus states how bright
+/// the workpiece surface is next to the keyhole bottom (§19.10), so the band is
+/// this audit's own choice and it is published here.
+pub const NATURAL_SURFACE_BAND: (f64, f64) = (0.0, 0.5);
+
+/// Natural-variability band of the **secondary reflector fraction**
+/// (`SimConfig::secondary_amp`): from no second-surface return to twice the
+/// reference recipe's `0.15` (`sim::DEFAULT_SECONDARY_AMP`), i.e. `0.0 ..= 0.3`.
+///
+/// **A model band, not a measurement**, as above: Fleming et al. 2023
+/// (doi:10.1016/j.addma.2023.103798) report that multiple-reflection outliers
+/// exist and state no amplitude.
+pub const NATURAL_SECONDARY_BAND: (f64, f64) = (0.0, 0.3);
+
+/// Natural-variability band of the **detector floor**, as factors of the
+/// recipe's own `detector_noise_amp`: `0.5x ..= 1.5x`. The floor is a model
+/// choice (`sim::DEFAULT_DETECTOR_NOISE_AMP`), never a datasheet figure, so the
+/// band is stated as a factor of that choice rather than in absolute units.
+pub const NATURAL_DETECTOR_FACTOR_BAND: (f64, f64) = (0.5, 1.5);
+
+/// Where trial `trial` of `trials` sits in its bands, in `0.0 ..= 1.0`: the
+/// deterministic per-trial interpolation of the natural-variability audit.
+///
+/// Trial 0 sits at the bottom of every band, the last trial at the top, and the
+/// trials in between are evenly spaced — **no new RNG**, so the parameter values
+/// of a run are a function of `(trials, seed)` alone and a reader can reproduce
+/// them. A single trial sits in the *middle* of every band, which is the
+/// reference recipe's own operating point (`surface 0.25`, `secondary 0.15`,
+/// detector floor `1.0x`).
+pub fn natural_band_position(trial: usize, trials: usize) -> f64 {
+    assert!(trials > 0, "natural trials must be positive, got {trials}");
+    assert!(trial < trials, "trial {trial} outside {trials} trials");
+    if trials == 1 {
+        0.5
+    } else {
+        trial as f64 / (trials - 1) as f64
+    }
+}
+
+/// Linear interpolation of `position` (in `0..=1`) into the band `[lo, hi]`.
+fn band_value(lo: f64, hi: f64, position: f64) -> f64 {
+    lo + (hi - lo) * position
+}
+
+/// The three parameters a natural trial varies, at `position` of their bands:
+/// `(surface_amp, secondary_amp, detector_noise_amp)`, the last one as a factor
+/// of the recipe's own floor.
+///
+/// Returned in `f64` because these are the values the trials *report*: the plant
+/// reads them through the recipe's `f32` fields, which differs by less than
+/// `1e-7` and changes no KPI.
+pub fn natural_band_values(
+    position: f64,
+    reference_detector_noise_amp: f64,
+) -> (f64, f64, f64) {
+    let (s_lo, s_hi) = NATURAL_SURFACE_BAND;
+    let (c_lo, c_hi) = NATURAL_SECONDARY_BAND;
+    let (d_lo, d_hi) = NATURAL_DETECTOR_FACTOR_BAND;
+    (
+        band_value(s_lo, s_hi, position),
+        band_value(c_lo, c_hi, position),
+        reference_detector_noise_amp * band_value(d_lo, d_hi, position),
+    )
+}
+
+/// Summary of a natural-variability run: same seam, varying sensor seed, surface
+/// and secondary reflector fractions and detector floor, so the KPIs are a
+/// distribution rather than one number.
 #[derive(Clone, Debug)]
 pub struct NaturalTrialSummary {
     pub trials: usize,
@@ -154,13 +224,20 @@ pub struct NaturalTrialSummary {
 }
 
 /// Natural-variability trials: the same seam and controller, with a different
-/// sensor seed and a detector floor that varies across the stated band. This is
-/// **not** a Monte Carlo of the weld: the plant map, the control law and the
-/// actuator lag remain the same model. It answers whether the KPIs move when
-/// the sensor's own noise realisation moves.
+/// sensor seed and with the **surface reflector fraction**, the **secondary
+/// reflector fraction** and the **detector floor** each interpolated across its
+/// stated model band ([`NATURAL_SURFACE_BAND`], [`NATURAL_SECONDARY_BAND`],
+/// [`NATURAL_DETECTOR_FACTOR_BAND`]) by a deterministic per-trial interpolation
+/// ([`natural_band_position`]) — no new RNG.
 ///
-/// **Model-level only: seed and detector floor are model choices, not measured
-/// sensor statistics, and no trial predicts weld penetration.**
+/// This is **not** a Monte Carlo of the weld: the plant map, the control law and
+/// the actuator lag remain the same model. It answers whether the KPIs move when
+/// the sensor's own noise realisation *and* the realism assumptions nobody has
+/// measured move.
+///
+/// **Model-level only: the seed, the surface/secondary reflector fractions and
+/// the detector floor are model choices, not measured sensor statistics, and no
+/// trial predicts weld penetration.**
 pub fn run_natural_trials(
     config: &LoopConfig,
     joint: &sim::Joint,
@@ -191,18 +268,29 @@ pub fn run_natural_trials(
     let mut sources = Vec::new();
 
     for trial in 0..trials {
-        // A natural trial changes the sensor's random realisation and its
-        // detector floor; the seam, joint, controller and actuator stay fixed.
+        // A natural trial changes the sensor's random realisation, its surface
+        // and secondary reflector fractions and its detector floor; the seam,
+        // joint, controller and actuator stay fixed. The parameters come from a
+        // deterministic interpolation of their bands, not from a draw.
+        let position = natural_band_position(trial, trials);
+        let (surface, secondary, noise) = natural_band_values(
+            position,
+            f64::from(config.recipe.detector_noise_amp),
+        );
+        assert!(
+            (NATURAL_SURFACE_BAND.0..=NATURAL_SURFACE_BAND.1).contains(&surface),
+            "surface_amp left its band: {surface}"
+        );
+        assert!(
+            (NATURAL_SECONDARY_BAND.0..=NATURAL_SECONDARY_BAND.1).contains(&secondary),
+            "secondary_amp left its band: {secondary}"
+        );
         let mut recipe = config.recipe.clone();
         recipe.seed = seed.wrapping_add(trial as u64);
-        let factor = if trials == 1 {
-            1.0
-        } else {
-            0.5 + 0.5 * trial as f64 / (trials - 1) as f64
-        };
-        recipe.detector_noise_amp = (f64::from(config.recipe.detector_noise_amp) * factor) as f32;
+        recipe.surface_amp = surface as f32;
+        recipe.secondary_amp = secondary as f32;
+        recipe.detector_noise_amp = noise as f32;
         let trial_seed = recipe.seed;
-        let trial_noise = recipe.detector_noise_amp;
         let cfg = LoopConfig::new(recipe);
         let r = run_closed_loop(&cfg, joint, scenario, controller, FPGA_LOOP_LATENCY_US);
         if trial == 0 {
@@ -229,7 +317,9 @@ pub fn run_natural_trials(
         rows.push(serde_json::json!({
             "trial": trial,
             "seed": trial_seed,
-            "detector_noise_amp": trial_noise,
+            "surface_amp": surface,
+            "secondary_amp": secondary,
+            "detector_noise_amp": noise,
             "in_tolerance_frac": r.in_tolerance_frac,
             "mean_confidence": r.mean_confidence,
             "mean_abs_error_um": r.mean_abs_error_um,
@@ -281,7 +371,7 @@ impl NaturalTrialSummary {
             "sources": self.sources,
             "units": "um (depth/noise), W (power), fraction (KPIs)",
             "model": "model, not silicon",
-            "disclaimer": "Model-level natural-variability trials only: sensor seed and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
+            "disclaimer": "Model-level natural-variability trials only: sensor seed, surface and secondary reflector fractions and detector floor vary across stated model bands; not a weld recipe, not silicon, not real sensor data.",
         })
     }
 }
@@ -1838,6 +1928,101 @@ mod tests {
         assert_eq!(json["trials"], 3);
         assert_eq!(json["rows"].as_array().unwrap().len(), 3);
         assert!(json["disclaimer"].as_str().unwrap().contains("not a weld recipe"));
+    }
+
+    #[test]
+    fn natural_trials_vary_reflectors_and_detector_floor_across_their_bands() {
+        let s = run_natural_trials(
+            &config(), &joint(), &Scenario::load("thickness-step", root()),
+            Controller::P, 3, 17,
+        );
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        let f64_of = |r: &serde_json::Value, key: &str| r[key].as_f64().unwrap();
+        assert_eq!(s.rows.len(), 3, "one row per trial");
+        let surface: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "surface_amp")).collect();
+        let secondary: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "secondary_amp")).collect();
+        let noise: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "detector_noise_amp")).collect();
+
+        // Three trials cover the bands: bottom, reference point, top — the
+        // interpolation is deterministic, so these are the values, not draws.
+        assert!(close(surface[0], 0.0) && close(surface[1], 0.25) && close(surface[2], 0.5),
+                "surface band 0..0.5: {surface:?}");
+        assert!(close(secondary[0], 0.0) && close(secondary[1], 0.15) && close(secondary[2], 0.3),
+                "secondary band 0..0.3: {secondary:?}");
+        let floor = f64::from(crate::reference_recipe().detector_noise_amp);
+        assert!(close(noise[0], 0.5 * floor) && close(noise[1], floor)
+                && close(noise[2], 1.5 * floor),
+                "detector floor 0.5x..1.5x of {floor}: {noise:?}");
+
+        // Every row carries the three parameters, and they stay inside the bands
+        // the audit states — the reflector fractions and the floor alike.
+        for r in &s.rows {
+            assert!((0.0..=0.5).contains(&f64_of(r, "surface_amp")),
+                    "surface_amp must stay in 0..0.5: {r}");
+            assert!((0.0..=0.3).contains(&f64_of(r, "secondary_amp")),
+                    "secondary_amp must stay in 0..0.3: {r}");
+            assert!(f64_of(r, "detector_noise_amp") > 0.0,
+                    "the detector floor must stay on: {r}");
+            assert!(f64_of(r, "seed") >= 17.0, "the seed variation is kept: {r}");
+        }
+        // The trials are not one parameter set repeated, and the KPIs stay a
+        // distribution: a confidence that is a fraction in 0..1, ordered.
+        assert_ne!(surface[0], surface[2]);
+        assert_ne!(secondary[0], secondary[2]);
+        assert_ne!(noise[0], noise[2]);
+        assert!((0.0..=1.0).contains(&s.min_confidence) && (0.0..=1.0).contains(&s.max_confidence));
+        assert!(s.min_confidence <= s.mean_confidence && s.mean_confidence <= s.max_confidence);
+        assert!(s.min_in_tolerance_frac <= s.mean_in_tolerance_frac);
+        assert!(s.mean_in_tolerance_frac <= s.max_in_tolerance_frac);
+    }
+
+    #[test]
+    fn a_single_natural_trial_is_the_reference_operating_point() {
+        // One trial has nothing to interpolate across, so it sits in the middle
+        // of every band — which is the recipe's own point, not a new assumption.
+        let s = run_natural_trials(
+            &config(), &joint(), &Scenario::load("thickness-step", root()),
+            Controller::P, 1, 17,
+        );
+        let recipe = crate::reference_recipe();
+        let row = &s.rows[0];
+        assert_eq!(row["trial"], 0);
+        assert!((row["surface_amp"].as_f64().unwrap() - f64::from(recipe.surface_amp)).abs() < 1e-6);
+        assert!((row["secondary_amp"].as_f64().unwrap() - f64::from(recipe.secondary_amp)).abs() < 1e-6);
+        assert!((row["detector_noise_amp"].as_f64().unwrap()
+                 - f64::from(recipe.detector_noise_amp)).abs() < 1e-6);
+        assert!(row["detector_noise_amp"].as_f64().unwrap() > 0.0);
+    }
+
+    #[test]
+    fn the_natural_bands_are_stated_and_reproducible() {
+        // The bands are the audit's own, published as constants: twice the
+        // reference recipe's reflector fractions, and the floor as a factor.
+        // (Compared with a tolerance: the reference fractions are `f32`, so
+        // "twice 0.15" carries the f32's last bit and is not the f64 `0.3`.)
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        assert!(close(NATURAL_SURFACE_BAND.0, 0.0));
+        assert!(close(NATURAL_SURFACE_BAND.1, 2.0 * f64::from(sim::DEFAULT_SURFACE_AMP)));
+        assert!(close(NATURAL_SECONDARY_BAND.0, 0.0));
+        assert!(close(NATURAL_SECONDARY_BAND.1, 2.0 * f64::from(sim::DEFAULT_SECONDARY_AMP)));
+        assert_eq!(NATURAL_DETECTOR_FACTOR_BAND, (0.5, 1.5));
+        // The interpolation is deterministic: the same (trials, seed) gives the
+        // same parameters, and no trial leaves its band — no RNG is involved.
+        assert_eq!(natural_band_position(0, 3), 0.0);
+        assert_eq!(natural_band_position(1, 3), 0.5);
+        assert_eq!(natural_band_position(2, 3), 1.0);
+        assert_eq!(natural_band_position(0, 1), 0.5);
+        for trials in [1usize, 2, 3, 5, 9] {
+            for trial in 0..trials {
+                let (surface, secondary, noise) =
+                    natural_band_values(natural_band_position(trial, trials), 2.0);
+                assert!((NATURAL_SURFACE_BAND.0..=NATURAL_SURFACE_BAND.1).contains(&surface));
+                assert!((NATURAL_SECONDARY_BAND.0..=NATURAL_SECONDARY_BAND.1).contains(&secondary));
+                assert!((1.0..=3.0).contains(&noise), "detector floor band: {noise}");
+                let again = natural_band_values(natural_band_position(trial, trials), 2.0);
+                assert_eq!(again, (surface, secondary, noise));
+            }
+        }
     }
 
     #[test]

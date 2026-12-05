@@ -11,8 +11,12 @@
 //
 // Beside the deterministic KPIs each card carries the seam's natural-variability
 // band (`natural` in the same document): min/mean/max across sensor
-// realisations, from a second `e2e --natural-trials` run. A model variability
-// check, not a measurement, and not the recording the playback page replays.
+// realisations, from a second `e2e --natural-trials` run. Each trial of that
+// run varies the sensor seed *and* three realism assumptions nobody has
+// measured — the surface reflector fraction, the secondary reflector fraction
+// and the detector floor — across their stated model bands, and the row says so.
+// A model variability check, not a measurement, and not the recording the
+// playback page replays.
 
 const DATA = "./data.json";
 // docs/ is not deployed next to web/, so the page points at the repository copy.
@@ -123,13 +127,17 @@ const band = (mean, lo, hi, digits = 3) =>
   `${num(mean, digits)} <span class="range">[${num(lo, digits)}, ${num(hi, digits)}]</span>`;
 
 // The natural-variability summary of one seam, as the build froze it: the same
-// seam welded with three different sensor realisations (seed and detector
-// floor). A model variability check — it says whether the KPIs move when the
-// sensor's own noise realisation moves, and nothing about a real sensor.
+// seam welded with three different sensor realisations — the seed, and the
+// surface reflector fraction, the secondary reflector fraction and the detector
+// floor each interpolated across its model band. A model variability check — it
+// says whether the KPIs move when the sensor's own noise realisation and the
+// realism assumptions move, and nothing about a real sensor.
 function naturalBlock(n) {
   if (!n) return "";
   const rows = (n.rows || []).map((r) =>
     `<tr><td>${num(r.trial, 0)}</td><td class="r">${num(r.seed, 0)}</td>` +
+    `<td class="r">${num(r.surface_amp, 2)}</td>` +
+    `<td class="r">${num(r.secondary_amp, 2)}</td>` +
     `<td class="r">${num(r.detector_noise_amp, 2, " µm")}</td>` +
     `<td class="r">${esc(r.verdict)}</td>` +
     `<td class="r">${num(r.in_tolerance_frac, 3)}</td>` +
@@ -151,19 +159,30 @@ function naturalBlock(n) {
       </tbody>
     </table>
     <p class="hint">Three welds of this seam with three different sensor seeds
-      and detector floors (the recipe's band, 0.5x to 1.5x): the plant, the
-      control law and the actuator stay the same model. The band is a model
-      variability check — the seed and the detector floor are model choices, no
-      measured sensor statistic is involved, and no trial predicts weld
-      penetration. The deterministic trace above stays the playback recording;
-      it is not replaced by these trials.</p>
-    <details><summary class="hint">one row per trial</summary>
+      and three different realism assumptions: the <b>surface reflector</b>
+      fraction (0 to 0.5 of the keyhole return), the <b>secondary reflector</b>
+      fraction (0 to 0.3) and the <b>detector floor</b> (0.5x to 1.5x the
+      recipe's value) are interpolated across their model bands, trial by trial.
+      The plant, the control law and the actuator stay the same model. The band
+      therefore varies the surface, secondary and detector-floor assumptions,
+      not only the seed. It is a model variability check — the seed, the two
+      reflector fractions and the detector floor are model choices, no measured
+      sensor statistic is involved, and no trial predicts weld penetration. The
+      deterministic trace above stays the playback recording; it is not replaced
+      by these trials.</p>
+    <details><summary class="hint">one row per trial, with the parameters it ran at</summary>
       <table class="natural-rows">
         <thead><tr><th>trial</th><th class="r">seed</th>
+          <th class="r">surface_amp</th><th class="r">secondary_amp</th>
           <th class="r">detector floor</th><th class="r">verdict</th>
           <th class="r">in_tolerance</th><th class="r">confidence</th></tr></thead>
         <tbody>${rows}</tbody>
-      </table></details>
+      </table>
+      <p class="hint"><code>surface_amp</code> and <code>secondary_amp</code> are
+        the two extra reflectors of §19.10 as a fraction of the keyhole return;
+        the detector floor is the recipe's <code>detector_noise_amp</code>. All
+        three are model choices, not measured reflector ratios or noise levels.</p>
+    </details>
     <p class="hint">${esc(n.disclaimer || "")}</p>
   </div>`;
 }
