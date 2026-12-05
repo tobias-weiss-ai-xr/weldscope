@@ -3110,17 +3110,38 @@ through the reactive plant (§19), the synthetic A-scans, the FFT depth profile
 actuator, to the recorded report and its playback (§20.1). Each stage states what
 it models and what it does not, and the page carries the site's disclaimers in
 one place: **model-level, synthetic, no real sensor, not real time, not a weld
-recipe, no predicted weld penetration, and no molten metal anywhere in it.**
-The page is linked from the nav of the demo, the playback and the report, and it
-links back to all three and to `docs/literature.md`.
+recipe, no predicted weld penetration**, and — for the model chain — **no molten
+metal anywhere in it.** The page is linked from the nav of the demo, the playback
+and the report, and it links back to all three and to `docs/literature.md`.
 
-It is **illustrative, not a physical station simulation**: the diagram is a chain
-of models with no geometry, it draws no station and carries no number the
-sections above do not already state. Where the playback page does draw a station,
-that drawing stays schematic and not to scale — block sizes, distances and the
-station span are drawing choices, not station dimensions. The gate
-(`gate_t31_simulation_map.py`) checks the page's wording, the three nav links and
-nothing else: it asserts no KPI and no figure.
+Beside the model chain the page maps the **two reduced-order physical chains**
+as comparisons that replace exactly one stage, the plant, and nothing else: the
+1-D column of §21 (its own diagram and eight stage cards,
+`gate_t35_multiphysics_site.py`) and the **2-D axisymmetric chain of §23** — the
+depth × radius field, the temperature-dependent properties and the phase change,
+the deposition with the plume's taper, the Marangoni radial spread, the melt
+pool width, the keyhole radius, the recoil pressure, the spatter and pore flags,
+the optical A-scan, the control/actuator and the `multiphysics2d` report — as a
+third diagram and eleven stage cards, each with its "models" / "does not" pair.
+The 2-D section says what it is in its heading — phenomenological terms, not
+validated: four labelled coefficients and no solved field — and it keeps the
+non-validation, the no-penetration and the not-to-scale text the rest of the page
+carries. The site publishes the 2-D chain as a **comparison**, never as the KPI
+source: the report the site publishes (`web/report/data.json`) and the playback
+page still replay the default empirical map. `gate_t39_multiphysics2d_site.py`
+checks the page's 2-D wording (2-D, axisymmetric, recoil, Marangoni, plume,
+keyhole radius, melt pool width, temperature-dependent, not validated) and the
+three nav links; it asserts no KPI and no figure.
+
+It is **illustrative, not a physical station simulation**: the diagrams are
+chains of models with no geometry, the page draws no station and carries no
+number the sections above do not already state. Where the playback page does
+draw a station, that drawing stays schematic and not to scale — block sizes,
+distances and the station span are drawing choices, not station dimensions; the
+2-D field's modelled radius and cell counts are labelled model choices, not
+station dimensions either. The gate (`gate_t31_simulation_map.py`) checks the
+page's wording, the three nav links and nothing else: it asserts no KPI and no
+figure.
 
 ---
 
@@ -3510,14 +3531,16 @@ pressure at the keyhole, a radial Marangoni-like melt spread, and a Beer-Lambert
 attenuation of the beam by the vapour plume — plus a melt-pool radius and a
 keyhole radius beside the two depths.
 
-This section is written **before the code exists**, on purpose. In this
-repository a number may enter the model only through `config/sources.json`, and
-a term may enter only with its label attached, so the provenance of the 2-D
-terms is fixed first (`MP-2D-SOURCES`, the ledger entries below), and the
-implementation follows it: `field2d` and `StationModel2D` in
-`crates/multiphysics`, the `--physical2d` comparison mode in the pipeline, and
-the site text. Until those land, this section describes a plan and its
-constants, not a running model.
+The provenance of the 2-D terms was fixed **before the code existed**, on
+purpose. In this repository a number may enter the model only through
+`config/sources.json`, and a term may enter only with its label attached, so the
+ledger entries below came first (`MP-2D-SOURCES`), and the implementation
+follows them: `field2d` and `StationModel2D` in `crates/multiphysics`
+(`MP-2D-CORE`), the `--physical2d` comparison mode in the pipeline
+(`MP-2D-PIPELINE`), and the site text (`MP-2D-SITE`: the whole-simulation map of
+§20.4 publishes the 2-D chain as a comparison — model-level, not validated, no
+predicted penetration). Where a task has not landed, its paragraph describes a
+plan and its constants, not a running model.
 
 ### 23.1 The terms, and the one number behind each
 
@@ -3532,7 +3555,7 @@ constants, not a running model.
 | plume attenuation | `exp(-coeff * L_plume)` on the beam path above the keyhole | `plume.absorption_coeff_m_inv` | 100 1/m | assumption |
 | grid, depth | depth cells of the axisymmetric field (~12 um per cell over the 750 um joint) | `field2d.cells` | 64 | assumption |
 | grid, radius | radial cells of the axisymmetric field | `field2d.radius_cells` | 32 | assumption |
-| time step | backward Euler again, so no CFL condition: a resolution choice, not a stability one | `field2d.step_s` | 1e-3 s | assumption |
+| time step | alternating direction implicit (two implicit half-steps — the 2-D counterpart of the 1-D backward Euler, so no CFL condition): a resolution choice, not a stability one | `field2d.step_s` | 1e-3 s | assumption |
 
 **Every one of them is a model choice, not a measured value.** The embedded
 60-paper corpus carries no recoil-pressure, no Marangoni and no plume paper — no

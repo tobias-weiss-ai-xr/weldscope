@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>WeldScope — whole-simulation map (model-level, synthetic, with the reduced-order physical chain)</title>
+<title>WeldScope — whole-simulation map (model-level, synthetic, with the reduced-order physical chains: 1-D and 2-D axisymmetric)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -14,30 +14,31 @@
             background: #2a1d06; border: 1px solid #5b430c; color: #fbbf24;
             font-size: .9rem; }
   .banner b { letter-spacing: .04em; }
-  pre.chain, pre.physical { margin: 0; padding: .75rem 1rem; background: #151a24;
+  pre.chain, pre.physical, pre.axisymmetric { margin: 0; padding: .75rem 1rem; background: #151a24;
               border: 1px solid #22283a; border-radius: 8px; overflow-x: auto;
               font-size: .78rem; line-height: 1.35; color: #c8d3e6; }
-  pre.chain b, pre.physical b { color: var(--acc); font-weight: 600; }
+  pre.chain b, pre.physical b, pre.axisymmetric b { color: var(--acc); font-weight: 600; }
   pre.physical { border-color: #1f3a2e; }
+  pre.axisymmetric { border-color: #1e3a52; }
   .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem;
             font-size: .82rem; color: #9fb2cc; margin: .5rem 0 0; }
-  ol.chain, ol.physical { list-style: none; counter-reset: stage; margin: 0; padding: 0;
+  ol.chain, ol.physical, ol.axisymmetric { list-style: none; counter-reset: stage; margin: 0; padding: 0;
              display: grid; gap: .75rem; }
-  ol.chain > li, ol.physical > li { counter-increment: stage; position: relative;
+  ol.chain > li, ol.physical > li, ol.axisymmetric > li { counter-increment: stage; position: relative;
                   background: #151a24; border: 1px solid #22283a;
                   border-radius: 8px; padding: .75rem 1rem .6rem 3.75rem; }
-  ol.chain > li::before, ol.physical > li::before { content: counter(stage); position: absolute;
+  ol.chain > li::before, ol.physical > li::before, ol.axisymmetric > li::before { content: counter(stage); position: absolute;
                           left: 1rem; top: .8rem; width: 1.9rem; height: 1.9rem;
                           border-radius: 50%; background: var(--acc);
                           color: #0e1116; font-weight: 700; text-align: center;
                           line-height: 1.9rem; }
   /* the connector between two stage cards sits on the numbered rail */
-  ol.chain > li + li::after, ol.physical > li + li::after { content: "↓"; position: absolute;
+  ol.chain > li + li::after, ol.physical > li + li::after, ol.axisymmetric > li + li::after { content: "↓"; position: absolute;
                               left: 1rem; top: -.75rem; width: 1.9rem;
                               text-align: center; line-height: .75rem;
                               color: var(--acc); font-size: .85rem; }
-  ol.chain h3, ol.physical h3 { margin: 0 0 .2rem; font-size: 1rem; color: var(--acc); }
-  ol.chain .where, ol.physical .where { margin: 0 0 .5rem; font-size: .8rem; color: #9fb2cc; }
+  ol.chain h3, ol.physical h3, ol.axisymmetric h3 { margin: 0 0 .2rem; font-size: 1rem; color: var(--acc); }
+  ol.chain .where, ol.physical .where, ol.axisymmetric .where { margin: 0 0 .5rem; font-size: .8rem; color: #9fb2cc; }
   dl.stage { display: grid; grid-template-columns: max-content 1fr;
              gap: .3rem .9rem; margin: 0; font-size: .88rem; }
   dl.stage dt { font-size: .72rem; text-transform: uppercase;
@@ -64,16 +65,24 @@
   <h1>Whole-simulation map</h1>
   <p class="synthetic">Synthetic data: simulated OCT, no real sensor. Model-level
      simulation, not real time.</p>
-  <p>The whole simulation on one page, as two chains that share everything
+  <p>The whole simulation on one page, as three chains that share everything
      but their plant. The first is the model chain the site's demo and report
      replay: from the recipe and its preset, through the reactive plant and its
      synthetic A-scans, through the FFT depth profile, the
      mesh/API/features/classifier/control stages and the actuator, to the
      recorded report. The second is the <em>physical multiphysics chain</em>
-     that replaces exactly that plant: a reduced-order thermal field, a phase
-     change with its latent heat, a melt front, a keyhole cavity, the melt film
-     between them, the optical A-scan of that cavity, the same control and
-     actuator, and its own report. Each stage of each chain says what it
+     that replaces exactly that plant: a reduced-order thermal field along one
+     depth column, a phase change with its latent heat, a melt front, a keyhole
+     cavity, the melt film between them, the optical A-scan of that cavity, the
+     same control and actuator, and its own report. The third is the
+     <em>2-D axisymmetric chain</em>: the same energy balance on a disc of the
+     joint (depth × radius), with temperature-dependent properties, a plume
+     taper on the beam and a Marangoni-like radial melt spread added to it and
+     a recoil pressure driving the keyhole — four labelled phenomenological
+     terms — a melt pool width and a keyhole radius beside the two depths,
+     spatter and pore flags from the shape of the modelled keyhole, the same
+     optical A-scan, the same control and actuator, and its own report. Each
+     stage of each chain says what it
      <em>models</em> and what it <em>does not</em>. This is a map of models —
      model-level, synthetic, not a physical station simulation — and it is
      not a weld recipe.</p>
@@ -95,8 +104,14 @@
      isotherms — and it is <strong>not a validated CFD/FEA simulation</strong>:
      no mesh beyond that column, no melt-pool flow, no recoil pressure, no
      measured material data, and no cross-section to calibrate against. The
-     station drawing on the playback page is schematic and
-     <strong>not to scale</strong>.</p>
+     <strong>2-D axisymmetric chain</strong> below it widens that column into
+     a disc and adds recoil pressure, Marangoni-like radial spread, plume
+     attenuation and temperature-dependent properties as <strong>four labelled
+     coefficients</strong> — phenomenological terms, not solved fields — and it
+     is <strong>not a validated CFD/FEA simulation either</strong>: no
+     Navier-Stokes melt flow, no free surface, no resolved plume, no mesh
+     study, and nothing measured in it. The station drawing on the playback
+     page is schematic and <strong>not to scale</strong>.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -137,21 +152,24 @@
        where every other stage writes down what it did, once, at build time.
        The diagram is a chain of models: it has no geometry and draws no
        station. Stage 2 is the <em>empirical map</em> — the plant the demo
-       and the published report replay. The physical multiphysics chain below
-       replaces that one stage and nothing else: same recipe, same A-scan
-       recipe, same FFT, same mesh, same controller, same actuator, same report
-       shape.</p>
+       and the published report replay. The two physical chains below —
+       the 1-D column and the 2-D axisymmetric disc — replace that one stage
+       and nothing else: same recipe, same A-scan recipe, same FFT, same mesh,
+       same controller, same actuator, same report shape.</p>
   </section>
 
   <section id="physical">
-    <h2>The physical multiphysics chain (reduced-order, not validated)</h2>
+    <h2>The 1-D physical multiphysics chain (reduced-order, not validated)</h2>
     <p>Where the chain above asks an empirical map for a depth, this chain asks
        an energy balance: <code>crates/multiphysics</code> resolves one column
        of the joint in depth, melts it, boils a cavity into it, and hands the
        OCT chain the A-scan of that cavity. It runs natively behind the
        pipeline's <code>--physical</code> flag, as a comparison beside the map
        and never as the site's KPI source; every number it produces is
-       model-level, synthetic and labelled.</p>
+       model-level, synthetic and labelled. The <a href="#axisymmetric">2-D
+       axisymmetric chain below</a> is this chain with its column widened into
+       a disc and four labelled terms added to the chain — a second
+       comparison, and not a replacement for this one either.</p>
 <pre class="physical" role="img" aria-label="the eight stages of the reduced-order physical multiphysics chain: the thermal field, the phase change with its latent heat, the melt front, the keyhole cavity, the melt film between them, the optical A-scan of that cavity, the control and the actuator, and the physical report; the actuator's delivered power feeds back into the thermal field">
  1 thermal field               crates/multiphysics::thermal — one depth-resolved column of the joint
                                rho cp dT/dt = d/dz( k dT/dz ) + q(z) - rho cp (v/L_adv)(T - T_amb)
@@ -219,9 +237,12 @@
           <dt class="not">does not</dt>
           <dd><strong>no mesh beyond that column, and no CFD</strong>: no
             melt-pool convection, no Marangoni flow, no recoil pressure, no
-            plume attenuation, no temperature-dependent properties. It is
-            <strong>not a validated FEA</strong> thermal solution, and no
-            temperature it produces was measured anywhere.</dd>
+            plume attenuation, no temperature-dependent properties — the
+            <a href="#axisymmetric">2-D axisymmetric chain below</a> adds each
+            of those as one labelled coefficient, and solves none of them as a
+            field. It is <strong>not a validated FEA</strong> thermal
+            solution, and no temperature it produces was measured
+            anywhere.</dd>
         </dl>
         <p class="see">The empirical plant it can stand in for:
           <a href="#s-plant">stage 2 of the model chain above</a>.</p>
@@ -396,6 +417,437 @@
           <a href="e2e-weld.html">E2E weld playback</a> and
           <a href="report/index.html">the E2E report</a>. The mode, its table
           and its disclaimers: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">docs/design-fpga-ai.md §21–22</a>.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section id="axisymmetric">
+    <h2>The 2-D axisymmetric chain (phenomenological terms, not validated)</h2>
+    <p>Where the 1-D chain above resolves one column, this chain resolves a
+       <em>disc</em> of the joint: <code>crates/multiphysics::field2d</code>
+       carries a temperature per cell over depth × radius, and
+       <code>StationModel2D</code> puts the melt pool, the keyhole and its
+       A-scan behind the same plant API. Four phenomenological terms are added
+       to the chain — temperature-dependent conductivity and specific heat, a
+       Marangoni-like radial melt spread and a Beer-Lambert attenuation of the
+       beam by the vapour plume in the energy balance, and a recoil pressure
+       at the keyhole as its growth drive — and each one is <strong>one
+       labelled coefficient of
+       <code>config/sources.json</code></strong>, an <code>assumption</code>
+       entry with its why written down, because the embedded corpus prints no
+       recoil, no Marangoni and no plume paper. The radius adds two quantities
+       the column could not produce — the <strong>melt pool width</strong> and
+       the <strong>keyhole radius</strong> — kept apart from each other and
+       from the two depths. The model runs natively behind the pipeline's
+       <code>--physical2d</code> flag, as a comparison beside the map and the
+       1-D chain and never as the site's KPI source; everything it produces is
+       model-level, synthetic and labelled, and it is <strong>not a validated
+       CFD/FEA simulation</strong>.</p>
+<pre class="axisymmetric" role="img" aria-label="the eleven stages of the 2-D axisymmetric chain: the depth by radius thermal field, the temperature-dependent properties and the phase change, the laser deposition with the plume's attenuation, the Marangoni radial melt spread, the melt pool width, the keyhole radius, the recoil pressure, the spatter and pore flags, the optical A-scan, the control and the actuator, and the 2-D report; the actuator's delivered power feeds back into the field">
+ 1 2-D axisymmetric field        crates/multiphysics::field2d — a disc of the joint: depth z x radius r,
+                                 64 x 32 cells (labelled model choices, not station dimensions)
+                                 rho cp dT/dt = (1/r) d/dr( k_r r dT/dr ) + d/dz( k dT/dz ) + q(r,z)
+                                               - rho cp (v/L_adv)(T - T_amb)
+                                 alternating direction implicit: two half-steps of dt/2, tridiagonal
+                                 solves — implicit, no CFL condition; lateral refresh v/L_adv
+        │
+        ▼
+ 2 k(T), cp(T), phase change    the ledger's linear slopes per partner, floored at a positive factor;
+                                 enthalpy cp (T - T_amb) + L f projected back per cell — the latent
+                                 heat is paid where it is owed; above Tb a cell is vapour, not solid
+        │
+        ▼
+ 3 deposition + plume           q(r,z): Gaussian in radius, over the depth the keyhole has opened;
+                                 power x exp(-plume.coeff x L_plume) — a path-length taper on the
+                                 delivered power, never a second absorptivity
+        │
+        ▼
+ 4 Marangoni / radial spread    1 + Ma on the RADIAL face conductivity only: the labelled melt-spread
+                                 term widens the pool and cannot deepen the keyhole
+        │
+        ▼
+ 5 melt pool width              melt_pool_width_um() = 2 x the widest melting-point isotherm;
+                                 pool_at_rim() says when that width is a mesh artefact
+        │
+        ▼
+ 6 keyhole radius               keyhole_radius_um() = the widest boiling-point isotherm, the mouth of
+                                 the cavity — beside the two depths of the 1-D chain
+        │
+        ▼
+ 7 recoil pressure              recoil_pressure_pa() = ratio x p_atm x (r_kh / w)^2 — the keyhole-growth
+                                 drive, zero for a conduction-mode pool; a drive, not a load
+        │
+        ▼
+ 8 spatter / pore flags         spatter_rate(): a 0..1 proxy from the keyhole's depth-to-radius aspect
+                                 ratio and the recoil fraction · pore_risk(): collapsing while deep
+                                 and narrow — flags with a magnitude, not droplet counts
+        │
+        ▼
+ 9 optical A-scan               crates/multiphysics::keyhole — the reflectivity of the modelled cavity
+                                 (bottom, surface, a secondary return) + detector floor and noise →
+                                 the recipe's interferogram → stage 4 of the model chain above
+        │
+        ▼
+10 control / actuator           fpgasim::control: §15's law → one ControlAction per window ·
+                                 sim::Actuator: ±20 % band, step limit, offset, 24 ms lag
+        │
+        └── back into 1: the delivered power and the seam's speed are the next
+            advance_with_input(power, speed) — the closed loop, in the model
+        │
+        ▼   one JSON object, printed by the native binary
+11 report                       e2e --physical2d --report: model "multiphysics2d", physical true,
+                                 the 2-D plant named, a 2-D station snapshot,
+                                 NO PREDICTED WELD PENETRATION
+</pre>
+    <p class="hint">Read it as the 1-D balance with a radius added and four
+       labelled coefficients in it. The field (1) is solved with its
+       temperature-dependent properties (2); the beam arrives tapered by the
+       plume and is deposited (3); the Marangoni term spreads the melt
+       radially while the solve runs (4); and from the solved disc two
+       isotherms are read twice each — the melting isotherm gives the
+       melt-pool depth (1-D chain, stage 3) and the <em>melt pool width</em>
+       (5), the boiling isotherm gives the keyhole depth (1-D chain, stage 4)
+       and the <em>keyhole radius</em> (6). The recoil pressure (7) is not a
+       term of the balance at all: it is computed from the boiling footprint
+       and drives how fast the keyhole grows; the spatter and pore flags (8)
+       are computed from the keyhole's shape. Only stage 9 hands anything to
+       the chain at the top of the page, and nothing else changes. The report
+       (11) is where the run writes down what every stage did.</p>
+
+    <ol class="axisymmetric">
+      <li id="a-field">
+        <h3>2-D axisymmetric field</h3>
+        <p class="where"><code>crates/multiphysics::field2d::Field2D</code> —
+          the depth × radius disc and its alternating direction implicit
+          solve</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>a disc of the joint rather than a column: 64 depth cells over the
+            joint's thickness × 32 radial cells out to a modelled radius of
+            600 µm — the grid is a ledger entry and the radius a labelled
+            in-crate choice, neither a station dimension — with one
+            temperature and one liquid fraction per cell. What it solves is
+            the heat equation in cylindrical coordinates: radial conduction
+            <code>(1/r) d/dr(k_r r dT/dr)</code>, axial conduction
+            <code>d/dz(k dT/dz)</code>, the deposited source
+            <code>q(r,z)</code>, and the lateral refresh
+            <code>rho cp (v/L_adv)(T − T_amb)</code> that stands in for the
+            moving scan a disc cannot represent (it is why a faster scan heats
+            a thinner layer). The scheme is alternating direction implicit —
+            two half-steps of <code>dt/2</code>, each a set of tridiagonal
+            solves — so there is no CFL condition and the field stays finite
+            at any step size. Four faces, four conditions: the top and the
+            back face adiabatic, the axis the symmetry plane, the rim held at
+            ambient. When the joint changes thickness mid-seam the disc is
+            rebuilt and the thermal state is carried over by absolute depth
+            and radius, so a melt pool the laser has already paid for is not
+            thrown away.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>not a CFD mesh and not a converged one</strong>: no mesh
+            study backs the grid and none is claimed; the disc is a local
+            patch of a much larger part, so a pool that reaches the rim is a
+            mesh artefact and <code>pool_at_rim()</code> says so instead of
+            reporting its width. The carried state across a thickness step
+            conserves no enthalpy exactly — a labelled resampling, not an
+            adiabatic step. <strong>No flow is solved</strong>: no
+            Navier-Stokes, no VOF free surface, no keyhole wall as a boundary,
+            and the keyhole is the relaxed boiling isotherm, not a cavity
+            tracked in time.</dd>
+        </dl>
+        <p class="see">The 1-D column it widens:
+          <a href="#p-thermal">the 1-D chain's thermal field</a>.</p>
+      </li>
+
+      <li id="a-props">
+        <h3>Temperature-dependent properties / phase change</h3>
+        <p class="where"><code>crates/multiphysics::field2d::LinearTempCoeffs</code>
+          — <code>k(T)</code> and <code>cp(T)</code> as the ledger's linear
+          slopes, and the enthalpy projection</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd><strong>temperature-dependent conductivity and specific
+            heat</strong>: <code>k(T) = k (1 + k_temp_coeff (T − 20 °C))</code>
+            and <code>cp(T) = cp (1 + cp_temp_coeff (T − 20 °C))</code>, one
+            slope per partner, frozen at the temperature each cell has when the
+            step begins (lagged, so the step is linear) and floored at a
+            positive factor — a linear slope carried to the boiling point would
+            go negative, and the floor says so instead of pretending. Each cell
+            carries a liquid fraction, and after the solve its enthalpy
+            <code>cp (T − T_amb) + L f</code> is projected back over the
+            solidification interval exactly as in the 1-D column: the latent
+            heat is paid for where it is owed, in both directions. Above the
+            boiling point a cell is a vapour cavity, not a hotter solid: the
+            temperature is clamped and the energy the clamp removed is counted
+            (<code>vapour_loss_w</code>).</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>the slopes are <code>assumption</code> entries, not
+            property tables</strong>: no measured <code>k(T)</code> or
+            <code>cp(T)</code> of any foil or alloy is in the ledger, the
+            coefficients are small-signal and clamped, and the latent heat and
+            the melting and boiling points are the nominal pure-metal figures
+            the 1-D chain already carries. No alloy, no mushy-zone
+            constitutive model, no evaporation law.</dd>
+        </dl>
+        <p class="see">Every coefficient and its label:
+          <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a>.</p>
+      </li>
+
+      <li id="a-deposition">
+        <h3>Laser deposition and plume attenuation</h3>
+        <p class="where"><code>crates/multiphysics::field2d::deposition_w_m3_2d</code>
+          and <code>StationModel2D</code> — the Gaussian source, tapered by
+          the plume's path length</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd><strong>plume attenuation</strong> as a Beer-Lambert taper on
+            the delivered power, <code>exp(−plume.absorption_coeff_m_inv ×
+            L_plume)</code>, with <code>L_plume</code> the keyhole depth the
+            beam has traversed: the deeper the cavity, the less power reaches
+            the workpiece. What is left is deposited as a volume source —
+            Gaussian in radius over an effective deposition radius,
+            exponentially decaying in depth over the depth the keyhole has
+            already opened, renormalised so the grid receives exactly the
+            absorbed power, and scaled per cell by the partner's absorptivity
+            (copper couples worse than aluminium because the ledger says
+            so).</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>a path-length taper, not a second absorptivity</strong>:
+            the ledger's <code>laser.absorptivity_*</code> already folds plume
+            losses in, and the model does not count them twice. No plume is
+            resolved — no vapour density, no plasma, no ray tracing — and the
+            deposition radius is a labelled choice that puts the modelled
+            keyhole onset inside a published power window, not a measured
+            spot.</dd>
+        </dl>
+      </li>
+
+      <li id="a-marangoni">
+        <h3>Marangoni / radial melt spread</h3>
+        <p class="where"><code>Field2D::step_implicit</code> — the radial
+          transport term, driven by the ledger's
+          <code>marangoni.gradient</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd><strong>the one term the radius makes possible</strong>: a
+            surface-tension-driven spread of the melt pool outward. Its stress
+            scale is <code>|dγ/dT| |dT/dr|</code> — the ledger's gradient
+            magnitude times the solved radial temperature gradient — its
+            velocity scale <code>u = sqrt(stress / rho)</code>, an
+            <em>inertial</em> balance and a labelled choice because the ledger
+            carries no viscosity, and it enters as an enhancement
+            <code>1 + Ma</code> of the <strong>radial</strong> face
+            conductivity only, weighted by the cell's liquid fraction and
+            capped at a labelled maximum. Because it multiplies the radial
+            conductivity and never the axial one, it widens the pool and
+            cannot deepen the keyhole: the heat it carries outward is heat the
+            axis loses, so switching the term off (its coefficient to zero)
+            leaves the pool narrower and the keyhole deeper in the model's
+            own comparison runs — a labelled widening, not a solved flow.
+            That is the whole content of "a labelled radial transport
+            term".</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>phenomenological, not solved</strong>: no Marangoni flow
+            field, no free surface for the stress to act on, no viscosity, no
+            surface tension as a force on a resolved interface. No paper in the
+            corpus quantifies the gradient for this joint, so nothing says what
+            the term costs or buys a real weld.</dd>
+        </dl>
+      </li>
+
+      <li id="a-width">
+        <h3>Melt pool width</h3>
+        <p class="where"><code>StationModel2D::melt_pool_width_um()</code> —
+          twice the widest melting-point isotherm:
+          <code>Field2D::melt_pool_radius_m()</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the radial counterpart of the melt-pool depth: the largest radial
+            extent of liquid material over all depths, doubled to a full width
+            in µm and reported once per control step — the number the 1-D
+            column could not produce at all. More power widens it, more speed
+            narrows it, the Marangoni term widens it, and the keyhole radius
+            stays inside it. With the melt-pool depth, the keyhole depth and
+            the melt film, the model now keeps <strong>four quantities
+            apart</strong> and reports none of them as another.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>the width of an axisymmetric disc, not a weld-bead
+            width</strong>: no pool length along the scan (the disc has no
+            scan direction — the refresh term stands in for it), no pool
+            surface, no bead geometry, and no cross-section to compare it
+            with. When the pool reaches the modelled rim the width is a mesh
+            artefact and <code>pool_at_rim()</code> says so. It is not a
+            predicted weld penetration.</dd>
+        </dl>
+      </li>
+
+      <li id="a-radius">
+        <h3>Keyhole radius</h3>
+        <p class="where"><code>StationModel2D::keyhole_radius_um()</code> —
+          the widest boiling-point isotherm:
+          <code>Field2D::keyhole_radius_m()</code></p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the mouth of the cavity the OCT beam looks down: the largest
+            radial extent of the boiling-point isotherm, in µm, beside the
+            keyhole depth the A-scan shows. It is zero for a conduction-mode
+            pool (no cavity); it sets the fraction of the beam's footprint
+            that is at the boiling point — the fraction the recoil pressure
+            is applied over — and, with the keyhole depth, the
+            depth-to-radius aspect ratio the instability flags below are built
+            on. Schmoeller et al. 2020 (doi:10.2351/7.0000072) is why the
+            model keeps the keyhole and the melt pool apart; in 2-D that
+            becomes two radii, and it never reports one as the other.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>the radius of an isotherm, not a drilled hole</strong>: no
+            keyhole wall, no multiple reflections, no keyhole pulsation, and
+            the depth it goes with is the relaxed boiling isotherm. The
+            A-scan carries a depth, not a width, so neither radius ever
+            reaches the OCT chain — they are reported in the station snapshot
+            only, and neither is a measured dimension.</dd>
+        </dl>
+      </li>
+
+      <li id="a-recoil">
+        <h3>Recoil pressure</h3>
+        <p class="where"><code>StationModel2D::recoil_pressure_pa()</code> —
+          <code>recoil.pressure_ratio</code> × one atmosphere × the boiling
+          fraction of the beam's footprint</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd><strong>the recoil of the evaporating keyhole wall as one
+            number</strong>: <code>p = recoil.pressure_ratio × p_atm × (r_kh /
+            w)²</code> — the ledger's fraction of the saturated-vapour-pressure
+            scale at the boiling isotherm (one atmosphere, by the definition of
+            a boiling point: a physical constant, not an entry), applied over
+            the fraction of the beam's footprint that is actually at the
+            boiling point. Zero for a conduction-mode pool, finite always. It
+            is the model's keyhole-<em>growth</em> drive: the keyhole runs
+            toward the boiling isotherm it finds at a rate that scales with
+            <code>1 + p / p_atm</code>, and collapses on a capillary time —
+            that lag is the plant's memory.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>a growth drive, not a load</strong>: the model solves no
+            momentum equation, so the number is not a pressure the melt pool
+            feels and it deforms no free surface. It is a ratio, not a
+            Hertz-Knudsen vapour-pressure law, and the corpus prints no recoil
+            pressure to anchor it to. It is not a spatter force and not a
+            measured quantity.</dd>
+        </dl>
+      </li>
+
+      <li id="a-flags">
+        <h3>Spatter / pore flags</h3>
+        <p class="where"><code>StationModel2D::spatter_rate()</code> and
+          <code>pore_risk()</code> — the keyhole's depth-to-radius aspect
+          ratio and its recoil fraction</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>two flags from the shape of the modelled keyhole: a
+            dimensionless <strong>spatter</strong>-intensity proxy in 0..1,
+            zero while the cavity is shallow for its width and rising with the
+            recoil fraction once the depth-to-radius aspect ratio passes a
+            labelled stable value (4); and a <strong>pore</strong> flag when
+            the keyhole is collapsing while deep and narrow for its width —
+            the geometry a collapsing cavity traps vapour in. Both are
+            reported with the station snapshot, beside blow-through and
+            pool-at-rim.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>flags with a magnitude, not rates</strong>: no droplet is
+            counted, no spatter rate is predicted (the corpus prints none for
+            this joint), and no porosity is predicted — no paper states an
+            aspect ratio at which this joint pores. The thresholds are
+            labelled model choices and the proxy is built from two labelled
+            quantities; nothing in it is measured.</dd>
+        </dl>
+        <p class="see">What the site's defect verdicts mean:
+          <a href="docs-defects.html">weld defects</a>.</p>
+      </li>
+
+      <li id="a-ascan">
+        <h3>Optical A-scan</h3>
+        <p class="where"><code>crates/multiphysics::keyhole::KeyholeOptics</code>
+          through <code>StationModel2D::scan()</code> — the synthetic A-scan
+          of the modelled cavity</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the same optical model as the 1-D chain, fed with the 2-D
+            keyhole depth: the depth-domain reflectivity of the cavity — the
+            keyhole bottom, the workpiece surface, a secondary return at
+            twice the depth — plus the detector floor and deterministic
+            detector noise, inverse-transformed into the recipe's signed
+            interferogram. From there it is <em>the same A-scan</em> as the
+            chain at the top of the page: the same radiometry, the same FFT,
+            the same mesh, the same window logic.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>no real sensor behind it and it measures nothing</strong>:
+            the reflector amplitudes and the noise amplitude are recipe
+            choices, and the keyhole radius is not imaged — the OCT chain sees
+            one number, the keyhole depth, and none of the radial
+            quantities.</dd>
+        </dl>
+        <p class="see">What happens to it next:
+          <a href="docs-fft.html">how the FFT pipeline works</a>.</p>
+      </li>
+
+      <li id="a-control">
+        <h3>Control / actuator</h3>
+        <p class="where"><code>crates/fpgasim::control</code>,
+          <code>crates/sim::Actuator</code> — unchanged by the plant
+          swap</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the measured depth goes through §15's law to one
+            <code>ControlAction</code> per window, and the actuator answers
+            with the ±20 % band, the power-step limit, the power offset and
+            the 24 ms first-order lag. The delivered power and the seam's
+            speed are the next call's
+            <code>advance_with_input(power, speed)</code>, marched in
+            implicit sub-steps — taper by the plume, deposit, refresh, solve,
+            move the keyhole — which closes the loop in the model exactly as
+            it does on the map and on the 1-D column.</dd>
+          <dt class="not">does not</dt>
+          <dd>the control gains are chosen and uncalibrated, and no hardware
+            is driven. The controller sees the keyhole depth and none of the
+            radial quantities, and the cell-temperature criterion is
+            <strong>not evaluated</strong> in this mode either: the model has
+            no probe and no distance from the weld, so the run reports
+            <code>NOT evaluated</code> instead of a pass it cannot see.</dd>
+        </dl>
+        <p class="see">The law and the loop:
+          <a href="docs-pipeline.html">pipeline &amp; architecture</a>.</p>
+      </li>
+
+      <li id="a-report">
+        <h3>Report</h3>
+        <p class="where">the <code>e2e</code> binary with
+          <code>--physical2d --report</code> (<code>crates/pipeline</code>) —
+          one JSON object</p>
+        <dl class="stage">
+          <dt class="models">models</dt>
+          <dd>the same report shape as the default's, plus the 2-D model's own
+            identity and state: <code>model</code>
+            <code>multiphysics2d</code>, the 2-D plant named in
+            <code>plant</code>, <code>physical: true</code>, a
+            <code>station</code> snapshot (keyhole depth, melt-pool depth, melt
+            film, melt pool width, keyhole radius, solved peak temperature,
+            recoil pressure, spatter proxy, pore flag, blow-through,
+            pool-at-rim) and a disclaimer that keeps "not a weld recipe",
+            keeps every seam KPI a relative statement between controllers on
+            the same simulated seam, and adds <strong>NO PREDICTED WELD
+            PENETRATION</strong>.</dd>
+          <dt class="not">does not</dt>
+          <dd><strong>opt-in, native only, and a comparison</strong>: the
+            report this site publishes (<code>web/report/data.json</code>) and
+            the playback page replay the default empirical map, and the 2-D
+            mode's KPIs are <strong>not comparable</strong> with the map's or
+            the 1-D chain's — the 2-D keyhole is anchored on no measured
+            penetration either. Adding a dimension added labelled assumptions,
+            not evidence. Nothing in that object is a weld result.</dd>
+        </dl>
+        <p class="see">What the site does publish:
+          <a href="e2e-weld.html">E2E weld playback</a> and
+          <a href="report/index.html">the E2E report</a>. The terms, their
+          ledger keys and their disclaimers: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">docs/design-fpga-ai.md §23</a>.</p>
       </li>
     </ol>
   </section>
@@ -580,12 +1032,15 @@
       That drawing is schematic and <strong>not to scale</strong>: block sizes,
       distances and the station span are drawing choices, not station
       dimensions, and no number on that page is read off the drawing. This map
-      page draws no station at all — both diagrams above are chains of
-      models with no geometry, and neither the model-level chain nor the
-      reduced-order physical chain is a physical station simulation. One column
-      of a joint with an energy balance in it is still not a station: it has no
-      head, no fibre, no clamp and no distance in it, and its thermal field is
-      a line in depth, not a drawing.</p>
+      page draws no station at all — the three diagrams above are chains of
+      models with no geometry, and none of the chains is a physical station
+      simulation. One column of a joint with an energy balance in it is still
+      not a station: it has no head, no fibre, no clamp and no distance in it,
+      and its thermal field is a line in depth, not a drawing. Neither is the
+      2-D chain's disc: its 600 µm modelled radius and its 64 × 32 cells are
+      labelled model choices that keep a melt pool inside the field — not
+      station dimensions, not a spot size, and nothing on this site is drawn
+      from them.</p>
   </section>
 
   <section id="not">
@@ -609,15 +1064,22 @@
       <li><b>Not a validated CFD/FEA simulation.</b> The default chain has no
         molten metal in it at all: the plant is a first-order ODE on a
         steady-depth map, the laser is a first-order lag, the cell is one
-        thermal time constant. The physical chain above does model molten
+        thermal time constant. The 1-D physical chain above does model molten
         metal — as a liquid fraction and a melt film along one
         depth-resolved column — and that is all it is: no mesh beyond that
         column, no melt-pool flow, no Marangoni flow, no recoil pressure, no
         plume, no measured material data, no cross-section to calibrate
-        against. It shares with a CFD solver the shape of the energy balance
-        and the phase change, nothing more. It is not validated and it
-        validates nothing — not a weld, not a controller, not a hardware
-        design.</li>
+        against. The 2-D axisymmetric chain adds a radius and four
+        phenomenological terms — temperature-dependent properties, recoil
+        pressure, Marangoni-like radial spread, plume attenuation — each as
+        one labelled coefficient and none as a solved field: no
+        Navier-Stokes, no free surface, no resolved plume, no mesh study, and
+        ten more <code>assumption</code> entries rather than one measurement.
+        Both share with a CFD solver the shape of the energy balance and the
+        phase change, nothing more. Neither is validated and neither validates
+        anything — not a weld, not a controller, not a hardware design, and
+        the second no more than the first: adding a dimension added labelled
+        assumptions, not evidence.</li>
       <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
         control stages are models and counts — not synthesis, not
         place-and-route, not timing closure, and no hardware is driven.</li>
@@ -635,8 +1097,10 @@
       <a href="docs-detect.html">pre-weld geometry check</a>
       <a href="docs-defects.html">weld defects</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
-      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order physical model</a>
-      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the multiphysics plan</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order 1-D physical model</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md#23-the-2-d-axisymmetric-step-provenance-first-and-what-it-still-is-not">design note §23: the 2-D axisymmetric step</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the 1-D multiphysics plan</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics2d.md">the 2-D axisymmetric plan</a>
     </div>
     <p class="hint">Where a figure on this site came from a paper, the DOI
       resolves through <code>docs/literature.md</code>; where the sources are
