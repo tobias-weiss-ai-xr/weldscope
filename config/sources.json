@@ -541,6 +541,76 @@
       "kind": "assumption",
       "doi": "10.2351/7.0000803",
       "assumption": "Brezan et al. 2023 name focal offset as a disturbance during Cu-to-Al remote laser welding, but state no blur width; 20 um is a labelled model choice for the defocus scenario."
+    },
+    "material.al.k_temp_coeff": {
+      "value": -0.0005,
+      "unit": "1/K",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Temperature coefficient of the aluminium thermal conductivity in the 2-D axisymmetric model: k(T) = material.al.k_w_mk * (1 + k_temp_coeff * (T - 20 degC)). A model choice, not a measurement. The sign is textbook (pure aluminium conducts worse when hot); the magnitude is not: the embedded 60-paper corpus prints no temperature-dependent property at all - no abstract in docs/oct-research/papers.json states a conductivity, let alone its slope - and none of the open-source solvers the model follows (LaserbeamFoam, beamWeldFoam, OptiPuls) ships a coefficient for the Al 1050 foil of this joint. At the melting point the linear factor is 1 - 5e-4 * 640 = 0.68; carried unclamped to the aluminium boiling point it would reach 1 - 5e-4 * 2450 = -0.225, which is nonsense, so the model clamps the factor at a positive floor. The real alloy also steps its conductivity at the melting point, which this linear form ignores. Not calibrated against a cross-section."
+    },
+    "material.al.cp_temp_coeff": {
+      "value": 0.0002,
+      "unit": "1/K",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Temperature coefficient of the aluminium specific heat capacity in the 2-D axisymmetric model: cp(T) = material.al.cp_j_kgk * (1 + cp_temp_coeff * (T - 20 degC)). A model choice, not a measurement, with the same corpus silence as material.al.rho_kg_m3: no abstract in the embedded snapshot states a specific heat or its slope. The sign follows the Debye behaviour of aluminium (cp rises with temperature and flattens); at the melting point the factor is 1.13 and at the boiling point 1.49, i.e. the model's liquid aluminium carries about 1341 J/(kg K) instead of 900. The latent heat stays where it is (material.al.latent_j_kg): this coefficient is not a hidden way of paying for the phase change."
+    },
+    "material.cu.k_temp_coeff": {
+      "value": -0.0001,
+      "unit": "1/K",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Temperature coefficient of the copper thermal conductivity in the 2-D axisymmetric model: k(T) = material.cu.k_w_mk * (1 + k_temp_coeff * (T - 20 degC)). A model choice, not a measurement: the corpus prints no temperature-dependent property, and the Ni-plated Cu foil of the joint has no published slope either. Copper keeps more of its conductivity when hot than aluminium does, hence a coefficient half the size of material.al.k_temp_coeff; at the melting point the factor is 0.89 and at the boiling point 0.75, so it never goes negative here - the model still applies the same positive floor it applies to aluminium, for uniformity rather than out of need."
+    },
+    "material.cu.cp_temp_coeff": {
+      "value": 0.0002,
+      "unit": "1/K",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Temperature coefficient of the copper specific heat capacity in the 2-D axisymmetric model: cp(T) = material.cu.cp_j_kgk * (1 + cp_temp_coeff * (T - 20 degC)). A model choice, not a measurement, chosen equal to the aluminium coefficient because the corpus gives no slope for either partner (no abstract in docs/oct-research/papers.json states a specific heat). At the melting point the factor is 1.21 and at the boiling point 1.51, i.e. about 581 J/(kg K) for the liquid instead of 385. The value is the same 2e-4 /K as material.al.cp_temp_coeff on purpose: one labelled assumption rather than two, since nothing in the sources distinguishes them."
+    },
+    "recoil.pressure_ratio": {
+      "value": 0.55,
+      "unit": "1",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Dimensionless fraction of the recoil-pressure scale at the boiling isotherm that the 2-D axisymmetric model applies as an effective keyhole-deepening drive: p_eff = recoil.pressure_ratio * p_recoil(T_boil). A pure model choice. The corpus carries no recoil-pressure paper at all - no abstract in docs/oct-research/papers.json mentions recoil, vapour pressure or keyhole drilling, and the only keyhole-dynamics paper in this ledger (Semak 1994, doi:10.2351/1.5058872, itself outside the snapshot) states a growth law and no pressure. 0.55 is chosen so the recoil term is a visible but not dominant partner of the thermal drive: the model asserts monotonicity in power with it and nothing more, and it is not fitted to a cross-section. The remaining 0.45 stands for the fraction spent on the vapour plume and on the multiple reflections inside the keyhole, neither of which the model resolves."
+    },
+    "marangoni.gradient": {
+      "value": 0.0001,
+      "unit": "N/(m K)",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Magnitude of the surface-tension temperature gradient |dgamma/dT| that drives the radial Marangoni-like melt spread in the 2-D axisymmetric model. A pure model choice: the embedded corpus prints no surface tension and no dgamma/dT, and the open-source solvers that carry Marangoni convection as a solved term (LaserbeamFoam, beamWeldFoam) ship their own property functions, of which WeldScope adopts only the idea of the term. 1e-4 N/(m K) is the order of magnitude quoted for liquid metals, used here as an assumption and stored as a magnitude only: the sign convention is that surface tension falls with temperature, so the flow runs from the hot keyhole out to the cooler rim and widens the pool. It is a widening term and never a drive for the depth, and it is not a measured surface tension of any foil."
+    },
+    "plume.absorption_coeff_m_inv": {
+      "value": 100.0,
+      "unit": "1/m",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Beer-Lambert attenuation coefficient of the vapour plume above the keyhole: the power reaching the workpiece is attenuated by exp(-coeff * L_plume). A pure model choice - the corpus reports plasma/back-reflection photodiodes as a sensor channel (Brezan 2023, doi:10.2351/7.0000803) and prints no attenuation coefficient, and no solver above ships one for this joint. 100 1/m over the model's 1 mm plume path is exp(-0.1) = 0.905, i.e. about 9.5 % of the incident power written off before it reaches the surface: visible in the energy balance, far from the near-total shielding a real plume can produce at full penetration. The entry is kept separate from the effective absorptivities laser.absorptivity_al and laser.absorptivity_cu, which already fold plume losses in: applying both without care would count the plume twice, so the 2-D model uses the coefficient for the plume's path-length taper only."
+    },
+    "field2d.cells": {
+      "value": 64.0,
+      "unit": "cells",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Number of depth cells (z) of the 2-D axisymmetric field. A pure model choice - no paper prescribes a grid. 64 cells over the 750 um alcu foil joint give about 12 um per cell, the order of the loop's 8 um depth bins, so the melt front and the keyhole front are resolved by several cells without a refinement study. The model asserts that the field stays finite and that the depth is monotone in power at this resolution; it does not assert that 64 is a converged mesh, and no mesh-convergence claim is made anywhere."
+    },
+    "field2d.radius_cells": {
+      "value": 32.0,
+      "unit": "cells",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Number of radial cells (r) of the 2-D axisymmetric field. A pure model choice, same as field2d.cells: no paper prescribes a grid. 32 radial cells resolve the Gaussian deposition profile, the melt-pool radius and the keyhole radius across a pool a few hundred micrometres wide; the model asserts that the pool widens with power and stays finite, not that 32 cells are converged. 64 x 32 = 2048 cells is what keeps the field cheap enough for a zero-runtime-dependency crate inside a control loop."
+    },
+    "field2d.step_s": {
+      "value": 0.001,
+      "unit": "s",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Time step of the 2-D axisymmetric field. A pure model choice: the sources state no time step, and the scheme is implicit (backward Euler, as in the 1-D column), so there is no CFL condition and 1 ms is a resolution/cost choice rather than a stability limit. It sits between the two time scales the model already carries - about 18 times coarser than the 5.5e-5 s capillary collapse time (keyhole.collapse_time_s) and about 24 times finer than the 24 ms laser step response (laser.step_response_s) - and a control window shorter than this advances the field by sub-stepping rather than by lengthening the window. It is not a measured thermal time constant: the ledger carries plant.thermal_tau_s as a labelled assumption for that, and the two must not be read as one number."
     }
   }
 }

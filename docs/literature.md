@@ -234,10 +234,86 @@ What WeldScope takes from them, one line each:
   model, **not a validated CFD/FEA simulation**.
 
 What WeldScope does **not** take: OpenFOAM/FEniCS/MOOSE dependencies (no new
-dependency, ever), full 3-D CFD (VOF, Marangoni flow, recoil pressure and plume
-attenuation are out of scope), and measured calibration (there is nothing to
-calibrate against). Citing these projects does not make WeldScope validated,
-and WeldScope validates none of them.
+dependency, ever), full 3-D CFD (a solved VOF free surface, Marangoni flow, recoil
+pressure and plume attenuation as *solved fields* are out of scope - the 2-D step
+below carries them as labelled phenomenological coefficients instead), and measured
+calibration (there is nothing to calibrate against). Citing these projects does not
+make WeldScope validated, and WeldScope validates none of them.
+
+### 2-D axisymmetric modelling: recoil, Marangoni, plume
+
+The second physical step (`docs/plan-multiphysics2d.md`) moves the thermal
+field from one depth column to a **2-D axisymmetric** field — depth `z` ×
+radius `r` — and adds four phenomenological terms to it: temperature-dependent
+conductivity and specific heat, recoil pressure at the keyhole, a radial
+Marangoni-like melt spread and a Beer-Lambert attenuation of the beam by the
+vapour plume. The plan states what that is and is not: still model-level, no
+OpenFOAM/FEniCS/MOOSE, no 3-D VOF free surface, no measured cross-section, and
+the empirical map stays the default. This subsection records the *provenance of
+the terms*; the implementation (`field2d`, `StationModel2D`, the `--physical2d`
+comparison mode) is built by the follow-on tasks of that plan, on top of these
+ledger entries.
+
+**What is adopted is the physics structure, not a CFD solver.** Each term
+exists in the open-source weld-pool solvers as a *solved field* with its own
+property functions; WeldScope carries each as *one labelled coefficient*:
+
+| Term | In a full CFD solver (LaserbeamFoam / beamWeldFoam / OptiPuls) | In WeldScope's 2-D model | Ledger entry | Kind |
+|---|---|---|---|---|
+| temperature-dependent `k`, `cp` | tabulated `k(T)`, `cp(T)` of the alloy, re-evaluated every step | `k(T) = k0 (1 + c_k (T - 20 degC))`, `cp(T) = cp0 (1 + c_cp (T - 20 degC))`, two coefficients per partner, clamped at a positive floor | `material.al.k_temp_coeff`, `material.al.cp_temp_coeff`, `material.cu.k_temp_coeff`, `material.cu.cp_temp_coeff` | assumption |
+| recoil pressure | evaporative recoil from the free surface (Hertz-Knudsen), driving the keyhole | one dimensionless fraction of the recoil scale at the boiling isotherm, applied as a keyhole-deepening drive | `recoil.pressure_ratio` | assumption |
+| Marangoni flow | surface-tension-driven flow solved on the free surface with a property database | a radial spread term driven by one gradient magnitude; it widens the pool and never drives the depth | `marangoni.gradient` | assumption |
+| plume attenuation | ray tracing through a resolved vapour plume | `exp(-coeff * L_plume)` on the beam path above the keyhole | `plume.absorption_coeff_m_inv` | assumption |
+| grid and time step | body-fitted or adaptive mesh, its own time step | 64 depth cells × 32 radius cells, 1 ms step, backward Euler (implicit, so no CFL limit) | `field2d.cells`, `field2d.radius_cells`, `field2d.step_s` | assumption |
+
+**Where the term names come from.** LaserbeamFoam and beamWeldFoam (both
+OpenFOAM) carry recoil pressure, Marangoni-driven melt-pool flow and a keyhole
+free surface as solved fields, and OptiPuls (FEniCS) carries the conduction +
+phase-change structure WeldScope already adopted in 1-D. WeldScope takes the
+checklist — *these terms belong in a weld-pool model* — and deliberately leaves
+the machinery that solves them alone: no code, no property function and no number
+is taken from any of the four.
+
+**Schmoeller et al. 2020** (*J. Laser Appl.* 32, 022036,
+doi:10.2351/7.0000072 — real, resolved, and outside the embedded 60-paper
+snapshot, so it contributes no `sourced` number) is the reason the model keeps
+**two depths apart, and in 2-D two radii apart**: their numerical weld-pool
+simulation, built to improve the accuracy of inline OCT weld-depth measurement,
+shows that the OCT keyhole depth and the melt-pool depth differ by a melt film
+below the keyhole. In an axisymmetric field the same distinction becomes
+radial — a **keyhole radius** (the vapour cavity the A-scan looks down) and a
+**melt-pool radius** (the melting isotherm) — and the model never reports one
+as the other.
+
+**None of these coefficients is a measurement, and none of them is validated.**
+The embedded corpus contains no recoil-pressure, no Marangoni and no plume
+paper: no abstract in `docs/oct-research/papers.json` mentions recoil, vapour
+pressure, surface tension or attenuation, and the only keyhole-dynamics paper
+in the ledger (Semak 1994, doi:10.2351/1.5058872, outside the snapshot) states a
+growth law and no pressure. Every coefficient and every grid choice is
+therefore an `assumption` entry with a written why — a **model choice, not a
+measured value**:
+
+| ledger key | value | status |
+|---|---|---|
+| `material.al.k_temp_coeff` | -5e-4 1/K | linear `k(T)` slope of the Al partner — assumption |
+| `material.al.cp_temp_coeff` | 2e-4 1/K | linear `cp(T)` slope of the Al partner — assumption |
+| `material.cu.k_temp_coeff` | -1e-4 1/K | linear `k(T)` slope of the Cu partner — assumption |
+| `material.cu.cp_temp_coeff` | 2e-4 1/K | linear `cp(T)` slope of the Cu partner — assumption |
+| `recoil.pressure_ratio` | 0.55 | fraction of the boiling-isotherm recoil scale applied as a deepening drive — assumption |
+| `marangoni.gradient` | 1e-4 N/(m K) | magnitude of the surface-tension temperature gradient driving the radial spread — assumption |
+| `plume.absorption_coeff_m_inv` | 100 1/m | Beer-Lambert coefficient of the plume over the beam path — assumption |
+| `field2d.cells` | 64 cells | depth cells of the axisymmetric grid — assumption |
+| `field2d.radius_cells` | 32 cells | radial cells of the axisymmetric grid — assumption |
+| `field2d.step_s` | 1e-3 s | time step of the 2-D field — assumption |
+
+A full CFD solution of the same seam would produce different numbers, and this
+document claims nothing about which of the two is closer to a real weld: there
+is no cross-section, no measured material data and no calibrated coefficient to
+compare either against. What the 2-D model may say is the shape of one energy
+balance — more power deepens and widens, more speed shallows and narrows, the
+fields stay finite, the keyhole radius stays inside the melt-pool radius — and
+nothing about a weld.
 
 ## Product reference: a coaxial-OCT weld-depth sensor class
 
@@ -305,7 +381,7 @@ Each entry carries a `value`, a `unit`, a `kind` and its provenance:
 |---|---|---|
 | `sourced` | a number printed by a paper **inside** `docs/oct-research/` (DOI + evidence quoted) | Al 1050 450 um / Ni-plated Cu 300 um, 175 mm/s, 650 W minimum core, 800 W → 0.68 ± 0.03 mm, 650 W + 900 W ring → 0.78 ± 0.02 mm, OCT error 0.22 → 0.11 mm, OCT window 20 um (all Sokolov 2020, doi:10.2351/7.0000336); 40 kHz acquisition (Brežan 2023, doi:10.2351/7.0000803); OCT spot ≈50 um vs 55 um single-mode process spot (Schmoeller 2019, doi:10.2351/1.5096104); ICI 312 kHz line rate (Webster 2014, doi:10.1364/ol.39.006217); >80 % of ICI depth samples within ±14 um of X-ray (Fleming 2023, doi:10.1016/j.addma.2023.103798); <5 % mean depth error (Boley 2019, doi:10.1016/j.optlaseng.2019.03.014) |
 | `derived` | computed here, arithmetic shown | `keyhole.collapse_time_s` = sqrt(r0^3 rho / gamma) = 5.5e-5 s (Kroos 1993); `laser.power_step_limit_w` = 800 W − 650 W = 150 W (Sokolov 2020); `plant.depth_exponent_v` = −1 from d ~ v* · D_spot / v_feed with v* ~ P^(1/4) (Semak 1994) |
-| `assumption` | not verifiable against the snapshot: the paper is outside it, or the sources are silent | `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so; `material.al.*` / `material.cu.*` densities, conductivities, specific heats, melting points, latent heats and `laser.absorptivity_al` 0.10 / `_cu` 0.05 — **nominal pure-metal figures, the corpus is silent on material properties** (see "Material and thermal constants") |
+| `assumption` | not verifiable against the snapshot: the paper is outside it, or the sources are silent | `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so; `material.al.*` / `material.cu.*` densities, conductivities, specific heats, melting points, latent heats and `laser.absorptivity_al` 0.10 / `_cu` 0.05 — **nominal pure-metal figures, the corpus is silent on material properties** (see "Material and thermal constants"); the 2-D axisymmetric set `material.*.k_temp_coeff` -5e-4 / -1e-4 1/K, `material.*.cp_temp_coeff` 2e-4 1/K, `recoil.pressure_ratio` 0.55, `marangoni.gradient` 1e-4 N/(m K), `plume.absorption_coeff_m_inv` 100 1/m, `field2d.cells` 64, `field2d.radius_cells` 32, `field2d.step_s` 1e-3 s — **no recoil, Marangoni or plume paper exists in the corpus, and no paper prescribes a grid: model choices, not measured values** (see "2-D axisymmetric modelling") |
 
 The rule is enforced, not narrative: a `sourced` entry whose DOI is not in
 `docs/oct-research/papers.json` fails `python scripts/gates/gate_t20_kg.py`,
