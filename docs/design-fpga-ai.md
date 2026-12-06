@@ -3926,3 +3926,48 @@ What the audit adds to §21–§24 is a number that used to be avoided: the size
 the gap, stated once, with its source, its sign and its no-calibration caveat —
 and a gate (`python scripts/gates/gate_t41_validation.py`) that keeps it
 compiling and printing.
+
+### 25.2 The site publishes the gap: the simulation page's validation box
+
+The audit is not only a native example and a repository document — the Pages
+site publishes it. `web/simulation.html` carries a **validation box**
+(`section#validation`) between the 2-D axisymmetric chain and the stage list,
+and the box prints the audit's three numbers as a table with a source column
+beside each of them:
+
+* the **published anchor** — Sokolov et al. 2020, **0.68 ± 0.03 mm** penetration
+  depth at 800 W core only, 175 mm/s (doi:10.2351/7.0000336,
+  `joint.alcu.pwc_core_only_mm`, kind `sourced`);
+* the **2-D model prediction** — optical keyhole depth **~0.041 mm** at the same
+  operating point after 20 ms of simulated time (melt-pool depth 0.230 mm
+  there, so the model is shallow in both of its depths);
+* the **residual −0.639 mm**, model − published: 94 % of the anchor, 21 × the
+  published ±0.03 mm, the model ~16 × too shallow — and a fourth row that
+  says **not calibrated** in the value column, because that is a value too.
+
+The box's rules are the audit's rules (§25.1), printed in the box rather than
+in a footnote: **not calibrated**; a **model-vs-published audit and not a
+sensor measurement** — nothing in it was measured by WeldScope, and the
+±0.03 mm is Sokolov's spread, not an uncertainty of ours; the two numbers are
+not the same quantity, and the paper's own 0.22 mm OCT-vs-penetration error is
+an order of magnitude smaller than the residual, so the modality difference
+does not explain it; the empirical map's agreement with the same anchor is not
+evidence either, because its `k` is pinned to that anchor; and **no predicted
+weld penetration** — no depth in the box is a prediction of a real weld, and
+quoting a published number beside a model output makes no curve on the site a
+measurement. The page's banner, its "what this page is not" list and its
+"where to look next" links all point at the box, so a reader cannot reach the
+anchor without reaching the caveats.
+
+Two gates keep it that way. `python scripts/gates/gate_t42_validation_site.py`
+reads the page as text and requires the anchor, the residual, "not calibrated",
+the word validation and the page's synthetic / no-penetration wording.
+`web/e2e/simulation.spec.js` reads the box as *rendered* text in a browser: it
+asserts the four table rows (anchor, prediction, residual, calibration), the
+sign of the residual, the box's link to the audit document and the two gates,
+and that the box contains none of the wording that would turn the audit into a
+claim ("agrees with the published", "validated the model", a validation that
+"passed"). The existing simulation-map tests are unchanged, including the
+assertion that the page's local link set is exactly the eight site pages —
+which is why the box links the audit document as an external GitHub link and
+adds no local page.

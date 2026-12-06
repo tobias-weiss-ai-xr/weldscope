@@ -58,6 +58,30 @@
   .links a:hover { border-color: var(--acc); }
   .hint { color: #9fb2cc; font-size: .85rem; }
   code { color: var(--acc); }
+  /* the published-anchor audit box: one table, a rule beside every number */
+  section#validation { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+                       border-radius: 8px; background: #191008;
+                       border: 1px solid #5b430c; }
+  section#validation h2 { color: #fbbf24; }
+  section#validation p.where { margin: 0 0 .75rem; font-size: .8rem;
+                               color: #9fb2cc; }
+  table.audit { border-collapse: collapse; width: 100%; font-size: .88rem;
+                margin: .5rem 0 .25rem; }
+  table.audit caption { text-align: left; font-size: .78rem; color: #9fb2cc;
+                        padding: 0 0 .35rem; }
+  table.audit th { color: #9fb2cc; font-size: .72rem; text-transform: uppercase;
+                   letter-spacing: .07em; text-align: left;
+                   padding: .3rem .75rem .3rem 0;
+                   border-bottom: 1px solid #5b430c; }
+  table.audit td { padding: .4rem .75rem .4rem 0; vertical-align: top;
+                   border-bottom: 1px solid #33260c;
+                   font-variant-numeric: tabular-nums; }
+  table.audit td.num { white-space: nowrap; font-weight: 600; color: #fbbf24; }
+  table.audit td.src { color: #9fb2cc; font-size: .8rem; }
+  table.audit tr.gap td.num { color: #f87171; }
+  p.status { margin: .75rem 0 0; font-size: .88rem; color: #fbbf24; }
+  section#validation ul.plain { margin-top: .75rem; }
+  section#validation ul.plain b { color: #fbbf24; }
 </style>
 </head>
 <body>
@@ -111,7 +135,11 @@
      is <strong>not a validated CFD/FEA simulation either</strong>: no
      Navier-Stokes melt flow, no free surface, no resolved plume, no mesh
      study, and nothing measured in it. The station drawing on the playback
-     page is schematic and <strong>not to scale</strong>.</p>
+     page is schematic and <strong>not to scale</strong>. The
+     <strong>published-anchor audit</strong> further down compares the 2-D
+     model with one published number (Sokolov 2020, 0.68 mm) and
+     publishes the distance between them: <strong>not calibrated</strong>,
+     no predicted weld penetration, and no gap closed.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -852,6 +880,113 @@
     </ol>
   </section>
 
+  <section id="validation">
+    <h2>Published-anchor validation: the gap, published and not closed</h2>
+    <p class="where"><code>crates/multiphysics/examples/validate_anchors.rs</code>
+      (<code>cargo run -p multiphysics --example validate_anchors</code>) and
+      <code>docs/validation.md</code> — one audit, printed natively and
+      written down; this box repeats it and adds nothing to it</p>
+    <p>One chain on this page is compared with a number the repository does
+       not own: the <em>2-D axisymmetric chain above</em> against the weld
+       penetration depth Sokolov et al. 2020 report for the same joint at the
+       same operating point. That comparison is a <strong>validation
+       audit</strong> — one model against one <strong>published anchor</strong>
+       — and its finding is the size of the gap, not an agreement. It is
+       published here because the distance is the honest state of the model,
+       and it is printed with its sign, its source and its caveats rather than
+       rounded into a pass.</p>
+    <table class="audit">
+      <caption>Model vs published, one operating point: 800 W core only,
+        175 mm/s, 20 ms of simulated time (a model choice, not a weld dwell
+        time)</caption>
+      <thead>
+        <tr><th scope="col">Side</th><th scope="col">Value</th>
+            <th scope="col">Where it comes from</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Published anchor — weld penetration depth, 800 W core only,
+              175 mm/s</td>
+          <td class="num">0.68 ± 0.03 mm</td>
+          <td class="src">Sokolov et al. 2020, <em>J. Laser Appl.</em> 32,
+              doi:10.2351/7.0000336 — ledger
+              <code>joint.alcu.pwc_core_only_mm</code>, kind
+              <code>sourced</code></td>
+        </tr>
+        <tr>
+          <td>2-D model prediction — optical keyhole depth at 800 W, 175 mm/s,
+              after 20 ms</td>
+          <td class="num">~0.041 mm</td>
+          <td class="src"><code>multiphysics2d</code>
+              (<code>StationModel2D::alcu_tab()</code>), model output. The
+              melt-pool depth at the same point is 0.230 mm: the model is
+              shallow in both of its depths, so this is not a reporting
+              mix-up between them.</td>
+        </tr>
+        <tr class="gap">
+          <td>Residual, model − published</td>
+          <td class="num">−0.639 mm</td>
+          <td class="src">computed: 0.041 − 0.680 — a gap of 0.639 mm, 94 % of
+              the anchor and 21 × the published ±0.03 mm; the model is ~16 ×
+              too shallow</td>
+        </tr>
+        <tr>
+          <td>Calibration behind the two numbers</td>
+          <td class="num">not calibrated</td>
+          <td class="src">no cross-section, no sensor trace and no fitted
+              parameter — the residual is reported at the distance it has</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="status"><b>Model-vs-published audit — not calibrated, not a
+      sensor measurement, no predicted weld penetration.</b> Nothing in this
+      box was measured by WeldScope: no real sensor, no real weld and no
+      cross-section is behind any of it, and the ±0.03 mm is Sokolov's spread
+      on their cross-sections — not an uncertainty of ours, because there is
+      no measurement of ours here. The audit closes no gap and validates
+      nothing: not the model, not a weld, not a controller, not a recipe, not
+      any hardware.</p>
+    <ul class="plain">
+      <li><b>Not the same quantity — and that does not explain it.</b> The
+        anchor is a penetration depth read off a cross-section; the model's
+        number is the keyhole depth an OCT beam looks down. The paper's own
+        OCT-vs-penetration error with a single beam on the keyhole bottom is
+        0.22 mm (doi:10.2351/7.0000336,
+        <code>joint.alcu.wpd_error_core_mm</code>) — an order of magnitude
+        smaller than the residual, so the modality difference does not
+        account for the gap.</li>
+      <li><b>The gap is stated, not explained away.</b> The 2-D model has no
+        parameter that was ever fitted to a cross-section: its deposition
+        radius, its absorptivities and its recoil drive are labelled
+        <code>assumption</code> entries of <code>config/sources.json</code>,
+        and its mesh is not converged. The residual is a statement about
+        those assumptions, not about a fit that went wrong.</li>
+      <li><b>650 W is compared with nothing.</b> The example prints the 650 W
+        keyhole depth (0.029 mm) beside <em>no</em> anchor, because the ledger
+        carries no core-only anchor at that power; it does not borrow the
+        800 W number for it.</li>
+      <li><b>The empirical map's agreement is not evidence either.</b> The
+        plant of the chain at the top of this page sits on the same anchor by
+        construction — its constant <code>k</code> is pinned so that
+        <code>d_ss(800 W, 175 mm/s) = 680 µm</code>. One pinned map and one
+        uncalibrated model, an order of magnitude apart on the same seam: that
+        is the state of this repository, and the box publishes it rather than
+        averaging it away.</li>
+      <li><b>The demo data stays synthetic.</b> A published number printed
+        beside a model output does not make that output a measurement, and
+        nothing on this page becomes real data because the anchor is quoted.
+        No depth in this box — 0.041 mm, 0.230 mm or 0.68 mm — is a predicted
+        weld penetration.</li>
+    </ul>
+    <p class="see">The full audit, its uncertainty statement and the ledger
+      keys it reads: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/validation.md">docs/validation.md</a>.
+      The policy it follows: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md#25-policy-note-justified-dependencies-and-published-validation">docs/design-fpga-ai.md §25</a>.
+      The gate that keeps the audit printing:
+      <code>python scripts/gates/gate_t41_validation.py</code>; the gate that
+      keeps this box honest:
+      <code>python scripts/gates/gate_t42_validation_site.py</code>.</p>
+  </section>
+
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">
@@ -1080,6 +1215,14 @@
         anything — not a weld, not a controller, not a hardware design, and
         the second no more than the first: adding a dimension added labelled
         assumptions, not evidence.</li>
+      <li><b>Not validated by a published number either.</b> The
+        <a href="#validation">published-anchor audit</a> below the 2-D chain
+        prints the model's distance from one published depth — a 0.639 mm
+        residual, model vs published — and closes none of it: the model is
+        <strong>not calibrated</strong>, no cross-section and no sensor trace
+        entered it, and a residual is not an accuracy figure, not an error bar
+        and not a pass. Quoting a published anchor on this page makes no
+        curve on it a measurement.</li>
       <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
         control stages are models and counts — not synthesis, not
         place-and-route, not timing closure, and no hardware is driven.</li>
@@ -1097,6 +1240,7 @@
       <a href="docs-detect.html">pre-weld geometry check</a>
       <a href="docs-defects.html">weld defects</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/validation.md">docs/validation.md: the published-anchor audit and its 0.639 mm residual</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order 1-D physical model</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md#23-the-2-d-axisymmetric-step-provenance-first-and-what-it-still-is-not">design note §23: the 2-D axisymmetric step</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the 1-D multiphysics plan</a>
