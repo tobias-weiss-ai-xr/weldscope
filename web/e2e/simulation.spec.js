@@ -267,3 +267,89 @@ test('simulation map: the validation box publishes the gap and closes none of it
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The 2025-2026 frontier box (FRONTIER-SITE): the simulation page publishes
+// the frontier reading - adaptive maximum intensity projection, autonomous
+// calibration, seam localization and TRUMPF as provenance - and never lets a
+// published method become a feature or a measurement.
+const TERMS_FRONTIER = [
+  '2025', '2026', 'frontier', 'adaptive maximum intensity projection',
+  'autonomous calibration', 'seam localization', 'trumpf', 'not a measurement',
+];
+
+test('simulation map: the frontier box talks about 2025-2026 methods, none implemented, none measured', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#frontier');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/2025\u20132026|2025-2026/);
+  await expect(box.locator('h2')).toContainText(/frontier/i);
+
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_FRONTIER) {
+    expect(text, `the frontier box must say '${term}'`).toContain(term);
+  }
+  // reading is not implementing, and quoting is not measuring
+  expect(text).toContain('not implemented');
+  await expect(page.locator('.banner')).toContainText('2025');
+  await expect(page.locator('.banner a[href="#frontier"]')).toHaveCount(1);
+
+  // the full reading is one click away, as a document of this repository
+  const frontierLinks = await page.$$eval('a[href*="docs/frontier-welding.md"]',
+    (as) => as.map((a) => a.href));
+  expect(frontierLinks.length).toBeGreaterThan(0);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
+
+// The modality box (MODALITY-SITE): OCT stays the direct-depth signal, ML
+// augments it, and every published number next to the model keeps its source
+// and its level - none of them a measurement of WeldScope, none of them a
+// predicted weld penetration.
+const TERMS_MODALITY = [
+  'not superseded', 'direct depth', 'ml augments', 'modality',
+  '0.041', '0.1136', '1.79', '0.049', '106.548',
+  'not a measurement', 'no predicted weld penetration',
+];
+const FORBIDDEN_MODALITY = [
+  'agrees with the published', 'matches the published',
+  'validated the model', 'accuracy of weldscope', 'measurement by weldscope',
+];
+
+test('simulation map: the modality box keeps OCT as the direct depth and ML as its augmenter', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#modality');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/not superseded/i);
+
+  // quoted numbers sit in a table with a level-and-meaning column
+  const rows = box.locator('table.audit tbody tr');
+  await expect(rows).toHaveCount(5);
+
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_MODALITY) {
+    expect(text, `the modality box must say '${term}'`).toContain(term);
+  }
+
+  // the whole page must not claim an agreement, a validation or an accuracy
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const claim of FORBIDDEN_MODALITY) {
+    expect(body, `the page must not claim '${claim}'`).not.toContain(claim);
+  }
+
+  // the audit document is linked, and the box cross-references the frontier box
+  const auditLinks = await page.$$eval('a[href*="docs/modality-audit.md"]',
+    (as) => as.map((a) => a.href));
+  expect(auditLinks.length).toBeGreaterThan(0);
+  await expect(page.locator('.banner a[href="#modality"]')).toHaveCount(1);
+  await expect(box.locator('a[href="#frontier"]')).toHaveCount(1);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});

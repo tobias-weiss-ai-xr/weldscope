@@ -82,6 +82,19 @@
   p.status { margin: .75rem 0 0; font-size: .88rem; color: #fbbf24; }
   section#validation ul.plain { margin-top: .75rem; }
   section#validation ul.plain b { color: #fbbf24; }
+  /* the frontier and the modality box: readings of the literature, drawn like
+     the audit box above them — amber, because nothing in them is ours */
+  section#frontier, section#modality { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+                       border-radius: 8px; background: #191008;
+                       border: 1px solid #5b430c; }
+  section#frontier h2, section#modality h2 { color: #fbbf24; }
+  section#frontier p.where, section#modality p.where { margin: 0 0 .75rem;
+                               font-size: .8rem; color: #9fb2cc; }
+  section#frontier p.status, section#modality p.status { margin: .75rem 0 0;
+                               font-size: .88rem; color: #fbbf24; }
+  section#frontier ul.plain, section#modality ul.plain { margin-top: .75rem; }
+  section#frontier ul.plain b, section#modality ul.plain b { color: #fbbf24; }
+  section#frontier p.see, section#modality p.see { margin: .75rem 0 0; }
 </style>
 </head>
 <body>
@@ -139,7 +152,7 @@
      <strong>published-anchor audit</strong> further down compares the 2-D
      model with one published number (Sokolov 2020, 0.68 mm) and
      publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed.</p>
+     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025\u20132026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature \u2014 published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -987,6 +1000,234 @@
       <code>python scripts/gates/gate_t42_validation_site.py</code>.</p>
   </section>
 
+  <section id="frontier">
+    <h2>The 2025–2026 frontier: published methods, not features of this model</h2>
+    <p class="where"><code>docs/frontier-welding.md</code> — a reading of 22
+      papers of 2025–2026 out of the embedded <code>docs/oct-research/</code>
+      snapshot; this box repeats that orientation and adds nothing to it</p>
+    <p>Three things moved in 2025 and 2026, and none of them replaces the
+       sensor. The OCT signal is being <em>read better</em>: adaptive maximum
+       intensity projection, axial-evidence retrieval and paired
+       OCT/metallography supervision all post-process OCT A-lines and B-scans
+       that a beam still had to collect. The measurement geometry is being
+       <em>automated</em>: autonomous calibration of the OCT lag distance inside
+       the keyhole replaces a manual, expert, repetitive alignment procedure.
+       And the neighbouring modalities are being <em>fused</em> — SWIR
+       imaging, audio, IR thermography and high-speed cameras sit beside OCT or
+       beside each other, and the machine learning on them is trained against
+       cross-sections or against OCT-derived labels. What that adds up to is
+       written out in the <a href="#modality">modality box below</a>: OCT is
+       not superseded, and ML augments it.</p>
+    <table class="audit">
+      <caption>The frontier, term by term: what is published, and what this
+        repository does with it — which is read it, and implement none of
+        it</caption>
+      <thead>
+        <tr><th scope="col">Frontier term</th>
+            <th scope="col">What is published</th>
+            <th scope="col">What WeldScope does with it</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Adaptive maximum intensity projection</td>
+          <td class="src">a closed-form window rule over OCT A-lines that
+              trades SNR against temporal responsiveness and updates online
+              — Yao et al., SPIE High-Power Laser Materials Processing XV,
+              2026-03, doi:10.1117/12.3079846</td>
+          <td class="src">read, not implemented: the demo's depth extractor is
+              a gated peak search on a background-subtracted,
+              percentile-style profile</td>
+        </tr>
+        <tr>
+          <td>Autonomous calibration of the OCT lag distance</td>
+          <td class="src">focal-distance recognition, scanner-head/OCT
+              synchronisation and lag-distance extraction run iteratively with
+              no manual intervention, and faster than human process development
+              — Dib et al., Procedia CIRP, 2026-08,
+              doi:10.1016/j.procir.2026.07.100</td>
+          <td class="src">read, not implemented: the model has no alignment
+              stage, and the ledger's 15 µm tolerance for one is an
+              <code>assumption</code> entry, because the snapshot's abstract
+              prints no tolerance</td>
+        </tr>
+        <tr>
+          <td>Seam localization on industrial edge hardware</td>
+          <td class="src">STDC-Net segmentation plus stateful sub-pixel
+              tracking: 22.2 µm RMS seam error inside a 5.00 ms
+              inter-frame budget at 200 frames/s, by offline replay — no
+              closed loop. Klaiber et al., <em>Optics &amp; Laser
+              Technology</em>, 2026-10, doi:10.1016/j.optlastec.2026.116735</td>
+          <td class="src">read, not implemented: the two figures sit in the
+              ledger as <code>edge.seam_localization_ms</code> and
+              <code>edge.seam_rms_error_um</code>, kind
+              <code>sourced</code> — someone else's numbers beside
+              <a href="docs-detect.html">the modelled pre-weld geometry
+              check</a>, not a measurement of ours</td>
+        </tr>
+        <tr>
+          <td>TRUMPF — authors and patent publications</td>
+          <td class="src">the industrial side of the same frontier: the
+              line-scan/histogram geometry and the vapour-capillary measurement
+              are published as patent literature (WO2025088106A1,
+              WO2026052430A1, WO2026052460A1, WO2026087268A1,
+              US20260316180A1), and TRUMPF authors appear on the two Klaiber
+              papers above</td>
+          <td class="src">provenance only: a patent publication has no DOI and
+              no peer review, so it can never be a <code>sourced</code> ledger
+              entry; the presets name a sensor <em>class</em> and never a
+              brand, and no patent is implemented</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="status"><b>Frontier orientation — not a measurement.</b>
+      Every number above was printed by someone else's paper. Nothing in this
+      box was measured by WeldScope, nothing in it is a real sensor trace, and
+      no depth on this page becomes one because a 2026 paper is quoted beside
+      it. The frontier supplies anchors, operating regimes and method ideas to
+      a synthetic model — and no predicted weld penetration.</p>
+    <ul class="plain">
+      <li><b>Reading is not implementing.</b> Adaptive maximum intensity
+        projection, autonomous lag calibration, axial-evidence retrieval,
+        needle-beam optics and OCT/metallography registration are published
+        methods. WeldScope's chain is the peak search, the FFT and the
+        classifier drawn at the top of this page, and it stays that way: the
+        frontier methods are candidates, not features.</li>
+      <li><b>Quoting is not calibrating.</b> A published 106.548 µm MAE
+        beside a simulated trace does not give that trace an error of its own.
+        The model is not calibrated against any cross-section, and the
+        <a href="#validation">published-anchor audit above</a> prints its
+        distance from the one anchor it has rather than closing it.</li>
+      <li><b>What is defensible is a small ledger.</b> The frontier numbers
+        this repository does carry sit in <code>config/sources.json</code> with
+        a <code>kind</code> — <code>sourced</code> where the snapshot
+        prints the figure, <code>assumption</code> where it does not — and
+        an assumption stays labelled as one instead of being promoted to a
+        constant.</li>
+      <li><b>The demo stays synthetic.</b> No frontier method was run to make
+        one A-scan on this site: the seam is simulated by
+        <code>crates/sim</code>, exactly as it was before this box
+        existed.</li>
+    </ul>
+    <p class="see">The reading itself, paper by paper, with every DOI:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/frontier-welding.md">docs/frontier-welding.md</a>.
+      The plan it answers: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-frontier.md">docs/plan-frontier.md</a>.
+      The gates that keep it honest:
+      <code>python scripts/gates/gate_t43_oct_frontier.py</code> and
+      <code>python scripts/gates/gate_t44_frontier_site.py</code>.</p>
+  </section>
+
+  <section id="modality">
+    <h2>Modality audit: OCT is not superseded, ML augments it</h2>
+    <p class="where"><code>docs/modality-audit.md</code> — the verdict and
+      the published numbers it rests on; this box repeats both and adds
+      nothing to them</p>
+    <p>The question the audit answers is whether cutting-edge machine learning
+       has made OCT obsolete for weld-depth monitoring. It has not. OCT stays
+       the <strong>direct depth</strong> signal: one number per A-scan, in
+       µm, from inside the cavity, off the time-of-flight of the
+       back-scattered light. Machine learning sits <em>on</em> that signal
+       (level 2: denoised, windowed, regularised, supervised against
+       cross-sections) or <em>beside</em> it (level 3: cameras, IR
+       thermography, audio, photodiodes — correlates of penetration), or
+       tries to <em>replace</em> it (level 4: ML-only models trained on
+       cross-sections). Levels 2–4 estimate the quantity; level 1 measures
+       it. So the verdict of the 2025–2026 literature is that OCT is not
+       superseded, and that ML augments it rather than substituting for
+       it.</p>
+    <table class="audit">
+      <caption>The published numbers, side by side — each one someone
+        else's figure on someone else's labelled dataset</caption>
+      <thead>
+        <tr><th scope="col">Method (year)</th>
+            <th scope="col">Published figure</th>
+            <th scope="col">Level, and what it is</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Multi-camera + VMamba-BiFPN (2026)</td>
+          <td class="num">MAE 0.041 mm</td>
+          <td class="src">level 4 — ML-only penetration from cameras, on
+              one labelled dataset; accurate inside its envelope, not an axial
+              measurement of the cavity</td>
+        </tr>
+        <tr>
+          <td>Physics-informed CNN-LSTM (2026)</td>
+          <td class="num">MAE ≤ 0.1136 mm</td>
+          <td class="src">level 4 — ML-only with physical priors, trained
+              on cross-sections</td>
+        </tr>
+        <tr class="gap">
+          <td>Multi-task spatiotemporal CNN (2026)</td>
+          <td class="num">error 1.79 mm</td>
+          <td class="src">level 4 from top-surface images — an order of
+              magnitude coarser: the gap the indirect modalities have not
+              closed, and the reason the verdict is what it is</td>
+        </tr>
+        <tr>
+          <td>Transfer learning, multi-sensor (2025)</td>
+          <td class="num">MAE 0.049 mm</td>
+          <td class="src">level 2/4 — ML predicting depth <em>from
+              OCT-labelled data</em> on 780DP steel: OCT is the reference the
+              model is trained on, so the model extends OCT's labels instead of
+              superseding the sensor</td>
+        </tr>
+        <tr>
+          <td>Robust OCT depth from degraded B-scans (2026),
+              doi:10.1364/oe.618704</td>
+          <td class="num">MAE 106.548 µm</td>
+          <td class="src">level 2 — ML <em>on</em> OCT with
+              spatial-temporal context: RMSE 141.168 µm, R² 0.9738 on
+              21 labelled B-scans, a depth trajectory out of degraded input and
+              measured in the keyhole</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="status"><b>Modality audit — not a measurement, and no
+      predicted weld penetration.</b> No number in this box was measured by
+      WeldScope: they are quoted from the publications named beside them, next
+      to a synthetic, uncalibrated model. The four ML-side figures are
+      <code>assumption</code> entries of <code>config/sources.json</code>
+      — adjacent work with no DOI in the embedded corpus — and the
+      OCT-side figure is <code>sourced</code> where the snapshot prints it.
+      None of them is an error of this model, because this model has no
+      measurement and therefore no measurement error.</p>
+    <ul class="plain">
+      <li><b>The camera numbers are smaller than the OCT number, and that is
+        not a contradiction.</b> 0.041 mm and 0.049 mm are penetration depths
+        against cross-sections on one narrow, labelled dataset each; 106.548
+        µm is a depth trajectory out of <em>degraded</em> B-scans. Different
+        quantities, different data, different difficulty — and none of the
+        five is this repository's error.</li>
+      <li><b>Every frontier paper with a good number keeps OCT or a
+        cross-section in the loop.</b> Adaptive maximum intensity projection
+        windows OCT A-lines; axial-evidence retrieval reconstructs depth from
+        OCT B-scans; paired OCT/metallography supervision labels an OCT reader
+        with cross-sections; coherent-optics feedback control closes the loop
+        on a direct optical depth trace at 0.2–0.4 s of latency. The
+        learned readers sit around the sensor, not in place of it — the
+        <a href="#frontier">frontier box above</a> lists them.</li>
+      <li><b>What the model does with that.</b> The simulated A-scan, its FFT
+        depth profile and the depth trace stay the model's measurement path; no
+        camera or audio surrogate stands in for them. <code>crates/ai</code>
+        reads depth-trace features and returns a verdict — a
+        post-processing and classification layer, not a modality, and not a
+        source of depth. The degraded-signal behaviour the frontier ML papers
+        work on (the dark fraction, unstable scans) is reproduced in the model
+        as the <em>problem</em>, and the model does not claim that a learned
+        reader recovers depth that was never measured.</li>
+      <li><b>No ML modality is implemented.</b> This verdict is a reading of the
+        literature, not a feature list: <code>crates/ai</code> ships a linear
+        baseline, no cross-section was consulted, and nothing here predicts how
+        deep a weld will go.</li>
+    </ul>
+    <p class="see">The audit in full, with the ledger key behind every figure:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/modality-audit.md">docs/modality-audit.md</a>.
+      The plan behind it: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-modality.md">docs/plan-modality.md</a>.
+      The gates that keep it honest:
+      <code>python scripts/gates/gate_t45_modality_audit.py</code> and
+      <code>python scripts/gates/gate_t46_modality_site.py</code>.</p>
+  </section>
+
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">
@@ -1241,6 +1482,8 @@
       <a href="docs-defects.html">weld defects</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/validation.md">docs/validation.md: the published-anchor audit and its 0.639 mm residual</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/frontier-welding.md">docs/frontier-welding.md: the 2025\u20132026 frontier reading</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/modality-audit.md">docs/modality-audit.md: the modality audit \u2014 OCT is not superseded, ML augments it</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order 1-D physical model</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md#23-the-2-d-axisymmetric-step-provenance-first-and-what-it-still-is-not">design note §23: the 2-D axisymmetric step</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the 1-D multiphysics plan</a>
