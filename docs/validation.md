@@ -96,11 +96,37 @@ Three things the table is careful about:
   and no mesh study is claimed; `k(T)` is a clamped linear slope and not a
   property table; the recoil term is a ratio of one atmosphere and not a
   vapour-pressure law; the Marangoni term is an inertial stress balance because
-  the ledger carries no viscosity. A sensitivity sweep would be needed to turn
-  any of that into a band, and none is claimed here.
+  the ledger carries no viscosity. A sensitivity band is now computed
+  (`crates/multiphysics/examples/validate_band.rs`), but it is a band of
+  **labelled model choices**, not a measurement uncertainty and not a calibration.
 * **Nothing here validates, calibrates or verifies** the model, a weld recipe or
   any hardware. Nothing here is a real sensor trace, and none of it is a
   predicted weld penetration.
+
+## Sensitivity band (a diagnostic, not a calibration)
+
+`crates/multiphysics/examples/validate_band.rs` varies the effective
+absorptivity of both foils from `0.5x` to `8x` of the ledger's `assumption`
+values, at the same 800 W / 175 mm/s / 20 ms operating point. It does **not**
+change the default model, fit a parameter, or claim a measurement.
+
+```text
+factor   keyhole depth   residual (model - published)
+0.50         0.000 mm       -0.680 mm
+0.75         0.029 mm       -0.651 mm
+1.00         0.041 mm       -0.639 mm
+1.25         0.064 mm       -0.616 mm
+1.50         0.088 mm       -0.592 mm
+2.00         0.135 mm       -0.545 mm
+3.00         0.229 mm       -0.451 mm
+4.00         0.311 mm       -0.369 mm
+8.00         0.416 mm       -0.264 mm
+```
+
+The residual band is **−0.680 .. −0.264 mm**, and even at `8x` absorptivity the
+model remains **0.264 mm shallow**. That is the diagnostic finding: no
+absorptivity factor in this band closes the gap. It is **not calibrated** and it
+is **not** a predicted weld penetration.
 
 ## Roadmap decision
 
