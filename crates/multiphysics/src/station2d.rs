@@ -106,6 +106,16 @@ pub const MODELLED_RADIUS_UM: f64 = 600.0;
 /// for. The depth it produces is **not** a predicted weld penetration.
 pub const EFFECTIVE_DEPOSITION_RADIUS_UM_2D: f64 = 40.0;
 
+/// Linear growth of the effective deposition radius with cavity depth, in
+/// metres per metre.
+///
+/// **A labelled in-crate model choice.** A focused beam widens with depth; the
+/// model carries that as a linear slope because it resolves no Gaussian beam
+/// propagation and the ledger carries no beam divergence. `0.05` means the
+/// effective source radius grows by 5 % of the keyhole depth — a small
+/// schematic widening, not a measured beam divergence, not a calibration.
+pub const BEAM_DIVERGENCE_M_PER_M_2D: f64 = 0.05;
+
 /// Depth-to-radius aspect ratio at which the model starts calling a keyhole
 /// unstable.
 ///
@@ -144,6 +154,8 @@ pub struct Station2DConfig {
     pub substep_s: f64,
     /// Effective radius of the Gaussian deposition, in metres.
     pub deposition_radius_m: f64,
+    /// Growth of that effective radius with cavity depth, in metres per metre.
+    pub beam_divergence_m_per_m: f64,
     /// The beam's extent along the scan, in metres: the lateral refresh of the
     /// moving source is `v / advection_length_m`.
     pub advection_length_m: f64,
@@ -196,6 +208,7 @@ impl Station2DConfig {
             step_s: sources.value("field2d.step_s"),
             substep_s: 25.0e-6,
             deposition_radius_m: EFFECTIVE_DEPOSITION_RADIUS_UM_2D * 1.0e-6,
+            beam_divergence_m_per_m: BEAM_DIVERGENCE_M_PER_M_2D,
             advection_length_m: sources.value("sensor.laser_spot_multimode_um") * 1.0e-6,
             growth_speed_m_s: sources.value("keyhole.growth_speed_min_m_s"),
             collapse_time_s: sources.value("keyhole.collapse_time_s"),
@@ -755,6 +768,8 @@ impl StationModel2D {
     fn substep(&mut self, dt_s: f64, power_w: f64, speed_mm_s: f64) {
         let (nz, nr) = (self.cfg.cells_z, self.cfg.cells_r);
         let deposition_radius_m = self.cfg.deposition_radius_m;
+        let local_deposition_radius_m =
+            deposition_radius_m + self.cfg.beam_divergence_m_per_m * self.keyhole_m;
         let advection_length_m = self.cfg.advection_length_m;
         let growth_speed_m_s = self.cfg.growth_speed_m_s;
         let collapse_time_s = self.cfg.collapse_time_s;
@@ -765,7 +780,7 @@ impl StationModel2D {
         // The keyhole deepens the deposition as it opens: the absorbed power is
         // spread over max(current depth, deposition radius), which is why the
         // source follows the cavity instead of heating the surface alone.
-        let scale_m = self.keyhole_m.max(deposition_radius_m);
+        let scale_m = self.keyhole_m.max(local_deposition_radius_m);
         // The plume's path-length taper: the deeper the cavity the beam has
         // traversed, the less of the delivered power reaches the workpiece. A
         // taper on the path only — never on top of an absorptivity that already
@@ -773,7 +788,7 @@ impl StationModel2D {
         let attenuation = (-plume_coeff_1_m * self.keyhole_m).exp();
         let source = deposition_w_m3_2d(
             power_w * attenuation,
-            deposition_radius_m,
+            local_deposition_radius_m,
             scale_m,
             self.field.cell_m(),
             self.field.radial_cell_m(),
@@ -820,5 +835,25 @@ impl StationModel2D {
         let aspect = self.aspect_ratio();
         let unstable = (aspect / KEYHOLE_ASPECT_STABLE - 1.0).clamp(0.0, 1.0);
         self.spatter = (unstable * self.recoil_pa / ATMOSPHERIC_PRESSURE_PA).clamp(0.0, 1.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn beam_divergence_changes_the_modelled_source_footprint() {
+        let sources = Sources::load();
+        let mut cfg = Station2DConfig::alcu_tab(&sources);
+        let mut divergent = StationModel2D::new(cfg.clone());
+        divergent.advance_for_s(800.0, 175.0, 0.020);
+        cfg.beam_divergence_m_per_m = 0.0;
+        let mut focused = StationModel2D::new(cfg);
+        focused.advance_for_s(800.0, 175.0, 0.020);
+        assert!(
+            divergent.melt_pool_depth_um() != focused.melt_pool_depth_um(),
+            "the divergence term must change the modelled melt-pool depth"
+        );
     }
 }

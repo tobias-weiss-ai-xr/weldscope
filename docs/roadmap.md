@@ -21,7 +21,7 @@ a published comparison; no claim is a measurement.
 | **4. FPGA production path** | Turn the FPGA model into a cycle-accurate, resource-bounded design. | Area/timing/power estimates are model-level; exact DSP/BRAM/LUT/FF; no synthesis claim. | `t9_fpga_sim`, `t10_lean`, `t19_pipeline` |
 | **5. Multiphysics** | Keep the 1-D/2-D reduced-order physics as a comparison mode, not CFD. | `--physical`/`--physical2d` remain optional; no OpenFOAM/FEniCS/MOOSE; no predicted penetration. | `t32`–`t39` |
 | **6. ML modality** | Add OCT post-processing/classification, not ML-only depth sensing. | ML augments OCT; degraded-signal and dark-A-scan behaviour remain explicit; published numbers are not WeldScope measurements. | `t45_modality_audit`, `t46_modality_site` |
-| **7. Hardware** | Only after a camera, bitstream, transport and measured cross-sections exist. | Measured calibration, timing and thermal data replace model assumptions. | not possible in this repo |
+| **7. Hardware** | Only after a camera, bitstream, transport and measured cross-sections exist. | Measured calibration, timing and thermal data replace model assumptions; the repo only ships a calibration protocol and a `with_grid` hook. | `t50_calibration` |
 
 ## What to do next, concretely
 

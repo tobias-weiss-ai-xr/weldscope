@@ -932,7 +932,7 @@
           <td class="num">~0.041 mm</td>
           <td class="src"><code>multiphysics2d</code>
               (<code>StationModel2D::alcu_tab()</code>), model output. The
-              melt-pool depth at the same point is 0.230 mm: the model is
+              melt-pool depth at the same point is 0.229 mm: the model is
               shallow in both of its depths, so this is not a reporting
               mix-up between them.</td>
         </tr>
@@ -951,10 +951,10 @@
         </tr>
         <tr>
           <td>Sensitivity band — absorptivity 0.5× to 8× of the labelled assumptions</td>
-          <td class="num">−0.680 .. −0.264 mm</td>
+          <td class="num">−0.680 .. −0.311 mm</td>
           <td class="src"><code>validate_band.rs</code>: a diagnostic, not an
               uncertainty and not a calibration; even at 8× the model is
-              0.264 mm shallow</td>
+              0.311 mm shallow</td>
         </tr>
       </tbody>
     </table>
@@ -994,14 +994,14 @@
         averaging it away.</li>
       <li><b>The sensitivity band does not close the gap.</b> Varying the
         effective absorptivity from 0.5× to 8× moves the model's keyhole depth
-        from 0.000 mm to 0.416 mm, so the residual band is −0.680 .. −0.264 mm.
+        from 0.000 mm to 0.369 mm, so the residual band is −0.680 .. −0.311 mm.
         That is a diagnostic of labelled model choices, not a measurement
         uncertainty and not a calibration; even the top of the band remains
         shallow.</li>
       <li><b>The demo data stays synthetic.</b> A published number printed
         beside a model output does not make that output a measurement, and
         nothing on this page becomes real data because the anchor is quoted.
-        No depth in this box — 0.041 mm, 0.230 mm or 0.68 mm — is a predicted
+        No depth in this box — 0.041 mm, 0.229 mm or 0.68 mm — is a predicted
         weld penetration.</li>
     </ul>
     <p class="see">The full audit, its uncertainty statement and the ledger

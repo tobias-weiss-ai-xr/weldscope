@@ -33,6 +33,22 @@ mod tests {
     }
 
     #[test]
+    fn explicit_grid_is_accepted_and_deterministic() {
+        let grid: Vec<f32> = (0..SPEC_BINS).map(|i| i as f32 * 0.999).collect();
+        let mut a = SdOct::with_grid(SPEC_BINS, PAD_LEN, vec![0.0; SPEC_BINS], grid.clone());
+        let mut b = SdOct::with_grid(SPEC_BINS, PAD_LEN, vec![0.0; SPEC_BINS], grid);
+        let spec: Vec<f32> = (0..SPEC_BINS)
+            .map(|i| 100.0 + 80.0 * (2.0 * std::f32::consts::PI * 300.0 / SPEC_BINS as f32 * i as f32).cos())
+            .collect();
+        let mut pa = vec![0.0; a.depth_bins];
+        let mut pb = vec![0.0; b.depth_bins];
+        a.process(&spec, &mut pa);
+        b.process(&spec, &mut pb);
+        assert_eq!(pa, pb);
+        assert!(a.peak_depth(&pa, 250, 350).is_some());
+    }
+
+    #[test]
     fn no_peak_returns_none() {
         let spec = vec![0.0; SPEC_BINS];
         let mut oct = oct();
@@ -113,8 +129,25 @@ pub struct SdOct {
 
 impl SdOct {
     pub fn new(spec_bins: usize, pad_len: usize, bg: Vec<f32>) -> Self {
-        // k-grid: linear for v1 (real systems use a calibration curve here)
+        // Default is the linear k-grid the model uses; a real spectrometer's
+        // measured calibration curve is supplied through `with_grid`.
         let grid: Vec<f32> = (0..spec_bins).map(|i| i as f32).collect();
+        Self::with_grid(spec_bins, pad_len, bg, grid)
+    }
+
+    /// Build the same SD-OCT processor with an explicit k-resampling grid.
+    ///
+    /// **Hardware-calibration hook, not a calibration performed here.** The
+    /// grid is the fractional source-index mapping a measured spectrometer
+    /// calibration would supply; this crate validates it and processes it, but
+    /// ships no measured grid and makes no calibration claim.
+    pub fn with_grid(spec_bins: usize, pad_len: usize, bg: Vec<f32>, grid: Vec<f32>) -> Self {
+        assert!(spec_bins > 1, "spec_bins must be > 1");
+        assert_eq!(grid.len(), spec_bins, "grid must have exactly spec_bins entries");
+        assert!(
+            grid.iter().all(|g| g.is_finite() && *g >= 0.0 && *g <= spec_bins as f32 - 1.0),
+            "grid entries must lie in [0, spec_bins - 1]"
+        );
         let window: Vec<f32> = (0..spec_bins)
             .map(|i| 0.5 * (1.0 - (2.0 * std::f32::consts::PI * i as f32 / spec_bins as f32).cos()))
             .collect();
