@@ -31,7 +31,7 @@ need(isinstance(papers, list) and len(papers) >= 60, f"{SNAP}/papers.json must b
 
 
 def doi_of(url):
-    return url.lower().replace("https://doi.org/", "").rstrip(".,;)")
+    return url.lower().replace("https://doi.org/", "").replace("http://doi.org/", "").replace("https://dx.doi.org/", "").replace("http://dx.doi.org/", "").rstrip(".,;)")
 
 
 corpus = {doi_of(p.get("url", "")) for p in papers}
@@ -70,12 +70,12 @@ for n in REQUIRED:
 
 # Every DOI the KG surface cites (README, the literature and KG docs, the site)
 # must be either in the embedded corpus or in the provenance ledger
-# config/sources.json. The ledger is where a real paper outside the 60-paper
+# config/sources.json. The ledger is where a real paper outside the embedded corpus
 # snapshot is allowed to appear — with kind derived/assumption and an explicit
 # evidence line, never as a corpus-verified `sourced` entry. Other design docs
 # (the FPGA hardware studies) are owned by other tasks and cite OCT-hardware
 # literature deliberately outside this welding corpus; they are reported, not gated.
-DOI_RE = r'10\.\d{4,9}/[^\s)\]>"\'`<]+'
+DOI_RE = r'10\.\d{4,9}/[^\s>"\'`<]+'
 
 
 def cited_in(files):
@@ -99,7 +99,7 @@ need(not missing, f"DOIs cited in README/literature/kg docs/web that are neither
 stray = sorted(d for d in cited_in([f for f in sorted((REPO / "docs").glob("*.md"))
                                     if f not in kg_surface]) if d not in corpus)
 if stray:
-    print(f"note: {len(stray)} DOI(s) cited in other design docs sit outside the 60-paper corpus "
+    print(f"note: {len(stray)} DOI(s) cited in other design docs sit outside the embedded corpus "
           f"(owned by other tasks, not gated here): {stray}")
 
 need(exists("docs/kg/concepts.md"), "docs/kg/concepts.md missing (run python scripts/kg/extract.py)")

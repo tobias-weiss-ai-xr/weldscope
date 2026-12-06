@@ -8,7 +8,7 @@
 > This is **not a measurement**.
 
 * Corpus: `docs/oct-research/` — the embedded `oct-research` snapshot
-  (82 curated papers, MIT License, `docs/oct-research/SNAPSHOT.md` for the
+  (1593 curated papers, MIT License, `docs/oct-research/SNAPSHOT.md` for the
   upstream commit). Every DOI below resolves inside
   `docs/oct-research/papers.json`; the OCT-KG gate checks that.
 * Ledger: `config/sources.json` — the numbers that are defensible enough to

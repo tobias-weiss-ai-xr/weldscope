@@ -10,9 +10,9 @@ corpus lives in the sibling repo
 concept knowledge graph used for the mappings in this document.
 
 **Embedded corpus: `docs/oct-research/`** — a byte-exact snapshot of
-`oct-research` at commit `feafc89ff6974df19fb0d747004ddee0dc56d0ee`, MIT
-License (the `LICENSE` and an attribution line travel with it); 82 curated
-papers + 59 concepts — 60 of them before the 2025–2026 frontier refresh below;
+`oct-research` at commit `ccea559bb53e87d36716f49f70aba3f8e1d5ea15`, MIT
+License (the `LICENSE` and an attribution line travel with it); 1593 curated
+papers + 59 concepts, including the 2025–2026 frontier refresh below;
 the generated files are read-only
 (`python scripts/kg/snapshot.py --check` exits 1 when the snapshot is stale,
 `python scripts/kg/extract.py` writes the concept table into
@@ -114,7 +114,7 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
 
 ### Process physics, control and cell safety (grounding the e2e model)
 The papers below are real and resolved (Crossref), but — with the single
-exception of Dib et al. 2026, which the 82-paper snapshot now carries — they
+exception of Dib et al. 2026, which the embedded snapshot now carries — they
 are **not** part of the embedded snapshot, so their DOIs live in `config/sources.json`
 and are quoted here as well. The OCT-KG gate accepts a DOI that is either in
 the corpus or in the ledger; in the ledger these papers are carried as
@@ -166,7 +166,7 @@ so no corpus-verification claim is made for them. Each entry states the one numb
 
 ## 2025-2026 frontier
 
-The 82-paper snapshot carries a second wave of welding papers: 2025–2026 work on
+The embedded snapshot carries a second wave of welding papers: 2025–2026 work on
 OCT depth extraction, on the measurement geometry, and on the neighbouring
 modalities. Full tables, the TRUMPF author/patent side and the reading rules live
 in `docs/frontier-welding.md`; the modality verdict (OCT is not superseded, ML
@@ -312,7 +312,7 @@ these are other groups' published numbers, quoted with their DOI.
 ## Material and thermal constants
 
 The reduced-order thermal/melt model behind the physical mode
-(`docs/design-fpga-ai.md` §21) needs material data, and **the embedded 82-paper
+(`docs/design-fpga-ai.md` §21) needs material data, and **the embedded corpus
 snapshot prints no material property value**: no abstract in
 `docs/oct-research/papers.json` gives a number for a density, a thermal
 conductivity, a specific heat, a melting point, a latent heat or an absorptivity
@@ -427,7 +427,7 @@ is taken from any of the four.
 
 **Schmoeller et al. 2020** (*J. Laser Appl.* 32, 022036,
 doi:10.2351/7.0000072 — real, resolved, and outside the embedded snapshot
-(82 papers, and still not one of them), so it contributes no `sourced` number) is the reason the model keeps
+(the embedded corpus, and still not one of them), so it contributes no `sourced` number) is the reason the model keeps
 **two depths apart, and in 2-D two radii apart**: their numerical weld-pool
 simulation, built to improve the accuracy of inline OCT weld-depth measurement,
 shows that the OCT keyhole depth and the melt-pool depth differ by a melt film

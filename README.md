@@ -59,7 +59,7 @@ crates/weldscope # orchestrator (offline / run / kill) + latency stats
 crates/webcore   # wasm-bindgen shim (in-browser FFT, presets, detect, report)
 config/presets/  # sensor presets + scenarios: recipes with a `physics` block
 config/sources.json # provenance ledger: every model constant, sourced or a labelled assumption
-docs/oct-research/ # embedded oct-research corpus snapshot (MIT, read-only): 60 papers + 59 concepts
+docs/oct-research/ # embedded oct-research corpus snapshot (MIT, read-only): 1593 papers + 59 concepts
 docs/kg/concepts.md # generated: concept -> papers -> WeldScope component + what the corpus lacks
 scripts/kg/      # snapshot.py (embed the corpus) + extract.py (write docs/kg/concepts.md)
 scripts/gates/   # acceptance gates (python scripts/gates/<name>.py)

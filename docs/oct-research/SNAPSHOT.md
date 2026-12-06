@@ -8,9 +8,9 @@ and verify it with `--check`.
 | Field | Value |
 |---|---|
 | Upstream repository | https://github.com/tobias-weiss-ai-xr/oct-research |
-| Upstream commit (40 hex) | `feafc89ff6974df19fb0d747004ddee0dc56d0ee` |
-| Upstream commit date | 2026-12-06T06:17:27+01:00 |
-| Corpus size | 82 curated papers, 59 concepts |
+| Upstream commit (40 hex) | `ccea559bb53e87d36716f49f70aba3f8e1d5ea15` |
+| Upstream commit date | 2026-12-06T07:56:39+01:00 |
+| Corpus size | 1593 curated papers, 59 concepts |
 | License | MIT License — see `LICENSE` in this directory |
 | Taken with | `git -C <oct-research> archive HEAD -- <tracked files>`, stdlib only, offline |
 | Taken by | `scripts/kg/snapshot.py` |

@@ -101,8 +101,7 @@ GAPS = [
      "law d(P, v). Any d ~ P^a * v^b the model uses is a labelled assumption in "
      "`config/sources.json`, not a result of this corpus."),
     ("No published d_ss(P,v) map.",
-     "There is no steady-state depth map over power and speed anywhere in the 60 "
-     "papers — only points and windows (e.g. 800 W core -> 0.68 +- 0.03 mm at "
+     "There is no steady-state depth map over power and speed anywhere in the corpus — only points and windows (e.g. 800 W core -> 0.68 +- 0.03 mm at "
      "175 mm/s). The model interpolates between sourced points and says so."),
     ("No thermal time constant, no cell-death kinetics.",
      "The corpus is silent on the thermal tau of the melt pool and on the "
