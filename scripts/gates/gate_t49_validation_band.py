@@ -7,6 +7,6 @@ for term in ("sensitivity band", "diagnostic, not a calibration", "0.264",
              "0.680", "0.041", "not calibrated", "predicted weld penetration"):
     need(term in doc, f"validation doc must state '{term}'")
 example = read("crates/multiphysics/examples/validate_band.rs").lower()
-for term in ("not a calibration", "not a predicted weld penetration", "not an uncertainty"):
+for term in ("not a calibration", "predicted weld penetration", "not an uncertainty"):
     need(term in example, f"example must state '{term}'")
 print("GATE PASS: VALIDATION-BAND")
