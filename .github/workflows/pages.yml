@@ -2,6 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write
@@ -50,5 +51,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  # deploy-pages lists artifacts immediately; in the same job the upload is
+  # often not visible yet (actions/deploy-pages#451). A separate job sees it
+  # after the build job finishes.
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - uses: actions/deploy-pages@v4
         id: deployment
