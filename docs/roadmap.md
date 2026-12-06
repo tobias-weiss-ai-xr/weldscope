@@ -21,7 +21,7 @@ a published comparison; no claim is a measurement.
 | **4. FPGA production path** | Turn the FPGA model into a cycle-accurate, resource-bounded design. | Area/timing/power estimates are model-level; exact DSP/BRAM/LUT/FF; no synthesis claim. | `t9_fpga_sim`, `t10_lean`, `t19_pipeline` |
 | **5. Multiphysics** | Keep the 1-D/2-D reduced-order physics as a comparison mode, not CFD. | `--physical`/`--physical2d` remain optional; no OpenFOAM/FEniCS/MOOSE; no predicted penetration. | `t32`–`t39` |
 | **6. ML modality** | Add OCT post-processing/classification, not ML-only depth sensing. | ML augments OCT; degraded-signal and dark-A-scan behaviour remain explicit; published numbers are not WeldScope measurements. | `t45_modality_audit`, `t46_modality_site` |
-| **7. Hardware** | Only after a camera, bitstream, transport and measured cross-sections exist. | Measured calibration, timing and thermal data replace model assumptions; the repo only ships a calibration protocol and a `with_grid` hook. | `t50_calibration` |
+| **7. Hardware** | Only after a camera, bitstream, transport and measured cross-sections exist. **Blocked: the repo has no hardware — no camera/bitstream, no measured spectrometer k-grid, no reference target, no measured A-scan — so real hardware calibration is not done and cannot be done here** (see `docs/calibration.md`, "Hardware prerequisites"). | Measured calibration, timing and thermal data replace model assumptions; the repo ships a calibration protocol, a `with_grid` hook and a synthetic self-check, not a calibration. Hardware calibration is **not done**. | `t50_calibration`, `t51_calibration`, `t52_calibration_gap` |
 
 ## What to do next, concretely
 

@@ -4,6 +4,37 @@
 > no measured A-scan exists in this repository. Nothing here is a calibration,
 > a measurement or a predicted weld penetration.
 
+## Hardware prerequisites
+
+Real hardware calibration is **blocked**: it cannot be performed without
+hardware, and none of the following exists in this repository. A real depth
+calibration requires, at minimum:
+
+- **Two reference targets.** Two reflectors at known axial positions `z1`, `z2`
+  in the sample arm, whose reflection peaks `b1`, `b2` define the first-order
+  depth scale `depth_bin_um = (z2 - z1) / (b2 - b1)`.
+- **A spectrometer k-grid.** A measured source-index-to-wavenumber mapping to
+  supply as the `grid` to `core::SdOct::with_grid`. The default linear grid is
+  a model default, not a measured calibration curve.
+- **A camera and a bitstream.** A real OCT camera with a frame-grabber / FPGA
+  bitstream that returns A-scans to the host; without it there are no spectra
+  to calibrate.
+- **Sample-arm refractive index.** The refractive index of the sample-arm
+  medium, stated explicitly, so the depth scale and the axial resolution stay
+  separate from any penetration-depth claim.
+- **Three held-out targets.** After fitting the two reference targets, the
+  scale must be checked against at least three targets that were **not** used
+  in the fit; the residuals are the check, not the fit.
+- **Measured uncertainty.** A hardware uncertainty for the fit and for each
+  held-out residual, reported as hardware uncertainty — not as a model error
+  and not as a weld-tolerance claim.
+
+Because none of these items exists here, hardware calibration is not done and
+cannot be done in this repository: there is no camera/bitstream, no measured
+spectrometer k-grid, no reference target and no measured A-scan. The synthetic
+self-check below exercises the processing chain only; it is not hardware
+calibration. See `docs/roadmap.md` phase 7.
+
 ## What a real OCT depth calibration would do
 
 1. **Two known targets.** Put two reflectors at known axial positions `z1` and
