@@ -3436,7 +3436,7 @@ validated CFD/FEA simulation, or that anything here validates hardware.
 Because the reduced-order model is anchored on **no measured penetration**, and
 that shows the moment the two are compared on the same seam.
 
-The empirical map's steady depth is pinned to the anchor's published pairs — 650 W
+The empirical map's steady depth is pinned to the anchor's published pairs — 800 W
 core-only gives 0.68 mm, 650 W core + 900 W ring gives 0.78 mm
 (doi:10.2351/7.0000336) — so on the `alcu-foil` joint its keyhole sits near
 638 µm at the nominal power, inside the acceptance window `[450, 750) µm`, and G1
@@ -3752,7 +3752,7 @@ laser delivers at the nominal command, offset included):
 | keyhole radius | not a quantity the column has | 9 µm |
 
 Both are far from the published anchor the empirical map is pinned to (0.68 mm
-core-only at 650 W, doi:10.2351/7.0000336), and they are far from *each other*:
+core-only at 800 W, doi:10.2351/7.0000336), and they are far from *each other*:
 the column puts every absorbed watt into one dimension, the disc spreads the same
 watts over a Gaussian footprint in radius, and neither deposition geometry is
 fitted to a cross-section. A model that had been validated would agree with the
@@ -3894,3 +3894,35 @@ a predicted weld penetration.
 | Real measured data | none | none — only where real data exists, never fabricated |
 | Synthetic demo data | labelled | labelled, unchanged |
 | Source ledger, no-penetration claim | kept | kept |
+
+### 25.1 Validation is a published-anchor audit, not a sensor calibration
+
+The first audit under that policy exists and it is a **published-anchor
+comparison**, nothing more: `crates/multiphysics/examples/validate_anchors.rs`
+prints the 2-D model's keyhole depth next to the depth Sokolov et al. 2020
+(doi:10.2351/7.0000336) report for the same joint at the same operating point,
+and `docs/validation.md` writes the result down. Both carry the same rule:
+
+* It is **model vs published** — one reduced-order model against one number a
+  paper prints. It is not a sensor calibration: no cross-section was measured,
+  no OCT trace was taken, and no parameter was fitted to make the two meet. The
+  model is **not calibrated** and the audit says so in the same breath as the
+  residual.
+* The residual is reported, not closed. At 800 W core only, 175 mm/s, 20 ms of
+  simulated time the model's keyhole is **0.041 mm against a published
+  0.68 ± 0.03 mm: residual −0.639 mm**, about 16× too shallow. The audit's
+  content is that gap and the labelled assumptions behind it (§23.3, §24.3), not
+  an agreement.
+* The two numbers are not even the same quantity — the paper's is a
+  penetration depth from a cross-section, the model's is the keyhole depth an
+  OCT beam sees — and the paper's own OCT-vs-penetration error (0.22 mm) is an
+  order of magnitude smaller than the residual, so the modality difference does
+  not explain it away.
+* The empirical map's agreement with the same anchor is not evidence either: its
+  `k` is pinned to the anchor by construction (§19.1, §22.4), which is exactly why a
+  pinned map and an uncalibrated model can sit an order of magnitude apart.
+
+What the audit adds to §21–§24 is a number that used to be avoided: the size of
+the gap, stated once, with its source, its sign and its no-calibration caveat —
+and a gate (`python scripts/gates/gate_t41_validation.py`) that keeps it
+compiling and printing.
