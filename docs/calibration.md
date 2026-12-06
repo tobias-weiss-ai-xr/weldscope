@@ -32,6 +32,21 @@
 - `crates/multiphysics/examples/validate_band.rs` is a sensitivity diagnostic,
   not a calibration.
 
+## Synthetic self-check (not hardware calibration)
+
+- `crates/core/examples/calibrate_synthetic.rs` is a **synthetic** two-target
+  calibration self-check. It is **not hardware calibration**: no camera, no
+  spectrometer, no measured grid and no reference artefact is used.
+- It generates two synthetic spectra at two known depths, runs them through
+  `SdOct::process` + `SdOct::peak_depth`, and derives
+  `depth_bin_um = (z2 - z1) / (b2 - b1)` on the **default linear grid**
+  (a measured grid is deliberately not used).
+- A **third target is held out**: the two-point scale predicts its depth and
+  the example reports the **residual** and an **uncertainty** as a synthetic
+  self-check. The ground-truth depth scale is a stated model choice, and the
+  numbers are a self-check of the processing chain — not a hardware
+  calibration and not a weld-tolerance claim.
+
 ## Claim boundary
 
 - **No hardware calibration was performed.**
