@@ -2,29 +2,10 @@
   "count": 59,
   "concepts": [
     {
-      "term": "optical coherence tomography",
-      "kind": "curated",
-      "seed": true,
-      "df": 34,
-      "match": {
-        "type": "text",
-        "forms": [
-          "optical coherence tomography"
-        ]
-      },
-      "papers": 34,
-      "top_cells": [
-        "application/other",
-        "survey/review",
-        "method/fundamentals",
-        "method/dl"
-      ]
-    },
-    {
       "term": "Klinische & technische Anwendungen",
       "kind": "taxonomy",
       "seed": true,
-      "df": 33,
+      "df": 55,
       "match": {
         "type": "field",
         "field": "category",
@@ -36,7 +17,42 @@
         "application/cardio",
         "application/derm"
       ],
-      "papers": 33
+      "papers": 55
+    },
+    {
+      "term": "optical coherence tomography",
+      "kind": "curated",
+      "seed": true,
+      "df": 43,
+      "match": {
+        "type": "text",
+        "forms": [
+          "optical coherence tomography"
+        ]
+      },
+      "papers": 43,
+      "top_cells": [
+        "application/other",
+        "survey/review",
+        "method/fundamentals",
+        "method/dl"
+      ]
+    },
+    {
+      "term": "keyhole",
+      "kind": "curated",
+      "seed": true,
+      "df": 25,
+      "match": {
+        "type": "text",
+        "forms": [
+          "keyhole"
+        ]
+      },
+      "papers": 25,
+      "top_cells": [
+        "application/other"
+      ]
     },
     {
       "term": "Methoden & Technikvarianten",
@@ -60,19 +76,35 @@
       "term": "deep learning",
       "kind": "curated",
       "seed": true,
-      "df": 16,
+      "df": 19,
       "match": {
         "type": "text",
         "forms": [
           "deep learning"
         ]
       },
-      "papers": 16,
+      "papers": 19,
       "top_cells": [
+        "application/other",
         "method/dl",
         "application/ophthal",
-        "application/cardio",
-        "evaluation/dataset"
+        "application/cardio"
+      ]
+    },
+    {
+      "term": "weld depth",
+      "kind": "curated",
+      "seed": true,
+      "df": 15,
+      "match": {
+        "type": "text",
+        "forms": [
+          "weld depth"
+        ]
+      },
+      "papers": 15,
+      "top_cells": [
+        "application/other"
       ]
     },
     {
@@ -95,52 +127,52 @@
       ]
     },
     {
+      "term": "aluminum",
+      "kind": "curated",
+      "seed": true,
+      "df": 13,
+      "match": {
+        "type": "text",
+        "forms": [
+          "aluminum"
+        ]
+      },
+      "papers": 13,
+      "top_cells": [
+        "application/other"
+      ]
+    },
+    {
       "term": "segmentation",
       "kind": "curated",
       "seed": true,
-      "df": 11,
+      "df": 12,
       "match": {
         "type": "text",
         "forms": [
           "segmentation"
         ]
       },
-      "papers": 11,
+      "papers": 12,
       "top_cells": [
         "method/dl",
         "method/octa",
         "application/derm",
-        "application/cardio"
-      ]
-    },
-    {
-      "term": "keyhole",
-      "kind": "curated",
-      "seed": true,
-      "df": 10,
-      "match": {
-        "type": "text",
-        "forms": [
-          "keyhole"
-        ]
-      },
-      "papers": 10,
-      "top_cells": [
         "application/other"
       ]
     },
     {
-      "term": "weld depth",
+      "term": "penetration depth",
       "kind": "curated",
       "seed": true,
-      "df": 9,
+      "df": 11,
       "match": {
         "type": "text",
         "forms": [
-          "weld depth"
+          "penetration depth"
         ]
       },
-      "papers": 9,
+      "papers": 11,
       "top_cells": [
         "application/other"
       ]
@@ -149,14 +181,14 @@
       "term": "classification",
       "kind": "curated",
       "seed": true,
-      "df": 7,
+      "df": 9,
       "match": {
         "type": "text",
         "forms": [
           "classification"
         ]
       },
-      "papers": 7,
+      "papers": 9,
       "top_cells": [
         "application/other",
         "application/cardio",
@@ -165,33 +197,17 @@
       ]
     },
     {
-      "term": "copper",
+      "term": "keyhole depth",
       "kind": "curated",
       "seed": true,
-      "df": 7,
+      "df": 9,
       "match": {
         "type": "text",
         "forms": [
-          "copper"
+          "keyhole depth"
         ]
       },
-      "papers": 7,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "penetration depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 6,
-      "match": {
-        "type": "text",
-        "forms": [
-          "penetration depth"
-        ]
-      },
-      "papers": 6,
+      "papers": 9,
       "top_cells": [
         "application/other"
       ]
@@ -200,30 +216,46 @@
       "term": "process monitoring",
       "kind": "curated",
       "seed": true,
-      "df": 6,
+      "df": 8,
       "match": {
         "type": "text",
         "forms": [
           "process monitoring"
         ]
       },
-      "papers": 6,
+      "papers": 8,
       "top_cells": [
         "application/other"
       ]
     },
     {
-      "term": "aluminum",
+      "term": "copper",
       "kind": "curated",
       "seed": true,
-      "df": 6,
+      "df": 8,
       "match": {
         "type": "text",
         "forms": [
-          "aluminum"
+          "copper"
         ]
       },
-      "papers": 6,
+      "papers": 8,
+      "top_cells": [
+        "application/other"
+      ]
+    },
+    {
+      "term": "laser beam welding",
+      "kind": "curated",
+      "seed": true,
+      "df": 7,
+      "match": {
+        "type": "text",
+        "forms": [
+          "laser beam welding"
+        ]
+      },
+      "papers": 7,
       "top_cells": [
         "application/other"
       ]
@@ -232,11 +264,76 @@
       "term": "deep penetration welding",
       "kind": "curated",
       "seed": true,
-      "df": 5,
+      "df": 6,
       "match": {
         "type": "text",
         "forms": [
           "deep penetration welding"
+        ]
+      },
+      "papers": 6,
+      "top_cells": [
+        "application/other"
+      ]
+    },
+    {
+      "term": "spatter",
+      "kind": "curated",
+      "seed": true,
+      "df": 6,
+      "match": {
+        "type": "text",
+        "forms": [
+          "spatter"
+        ]
+      },
+      "papers": 6,
+      "top_cells": [
+        "application/other"
+      ]
+    },
+    {
+      "term": "machine learning",
+      "kind": "curated",
+      "seed": true,
+      "df": 5,
+      "match": {
+        "type": "text",
+        "forms": [
+          "machine learning"
+        ]
+      },
+      "papers": 5,
+      "top_cells": [
+        "application/other",
+        "application/cardio"
+      ]
+    },
+    {
+      "term": "melt pool",
+      "kind": "curated",
+      "seed": true,
+      "df": 5,
+      "match": {
+        "type": "text",
+        "forms": [
+          "melt pool"
+        ]
+      },
+      "papers": 5,
+      "top_cells": [
+        "application/other"
+      ]
+    },
+    {
+      "term": "porosity",
+      "kind": "curated",
+      "seed": true,
+      "df": 5,
+      "match": {
+        "type": "text",
+        "forms": [
+          "porosity"
         ]
       },
       "papers": 5,
@@ -260,14 +357,49 @@
       "papers": 4
     },
     {
-      "term": "laser beam welding",
+      "term": "capillary",
       "kind": "curated",
       "seed": true,
       "df": 4,
       "match": {
         "type": "text",
         "forms": [
-          "laser beam welding"
+          "capillary"
+        ]
+      },
+      "papers": 4,
+      "top_cells": [
+        "application/other",
+        "method/octa"
+      ]
+    },
+    {
+      "term": "dataset",
+      "kind": "curated",
+      "seed": true,
+      "df": 4,
+      "match": {
+        "type": "text",
+        "forms": [
+          "dataset"
+        ]
+      },
+      "papers": 4,
+      "top_cells": [
+        "method/octa",
+        "evaluation/dataset",
+        "application/other"
+      ]
+    },
+    {
+      "term": "welding depth",
+      "kind": "curated",
+      "seed": true,
+      "df": 4,
+      "match": {
+        "type": "text",
+        "forms": [
+          "welding depth"
         ]
       },
       "papers": 4,
@@ -276,20 +408,19 @@
       ]
     },
     {
-      "term": "capillary",
+      "term": "quality assurance",
       "kind": "curated",
       "seed": true,
-      "df": 3,
+      "df": 4,
       "match": {
         "type": "text",
         "forms": [
-          "capillary"
+          "quality assurance"
         ]
       },
-      "papers": 3,
+      "papers": 4,
       "top_cells": [
-        "application/other",
-        "method/octa"
+        "application/other"
       ]
     },
     {
@@ -311,23 +442,6 @@
       ]
     },
     {
-      "term": "dataset",
-      "kind": "curated",
-      "seed": true,
-      "df": 3,
-      "match": {
-        "type": "text",
-        "forms": [
-          "dataset"
-        ]
-      },
-      "papers": 3,
-      "top_cells": [
-        "method/octa",
-        "evaluation/dataset"
-      ]
-    },
-    {
       "term": "remote laser welding",
       "kind": "curated",
       "seed": true,
@@ -336,38 +450,6 @@
         "type": "text",
         "forms": [
           "remote laser welding"
-        ]
-      },
-      "papers": 3,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "welding depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 3,
-      "match": {
-        "type": "text",
-        "forms": [
-          "welding depth"
-        ]
-      },
-      "papers": 3,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "quality assurance",
-      "kind": "curated",
-      "seed": true,
-      "df": 3,
-      "match": {
-        "type": "text",
-        "forms": [
-          "quality assurance"
         ]
       },
       "papers": 3,
@@ -425,19 +507,19 @@
       ]
     },
     {
-      "term": "machine learning",
+      "term": "neural network",
       "kind": "curated",
       "seed": true,
       "df": 2,
       "match": {
         "type": "text",
         "forms": [
-          "machine learning"
+          "neural network"
         ]
       },
       "papers": 2,
       "top_cells": [
-        "application/cardio",
+        "method/ss-oct",
         "application/other"
       ]
     },
@@ -521,38 +603,6 @@
       "papers": 2,
       "top_cells": [
         "application/derm"
-      ]
-    },
-    {
-      "term": "keyhole depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "keyhole depth"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "melt pool",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "melt pool"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
       ]
     },
     {
@@ -764,22 +814,6 @@
       ]
     },
     {
-      "term": "neural network",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "neural network"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "method/ss-oct"
-      ]
-    },
-    {
       "term": "explainable ai",
       "kind": "curated",
       "seed": true,
@@ -932,38 +966,6 @@
         "type": "text",
         "forms": [
           "battery tab"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "porosity",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "porosity"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "spatter",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "spatter"
         ]
       },
       "papers": 1,
