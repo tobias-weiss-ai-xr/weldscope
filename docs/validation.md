@@ -102,6 +102,31 @@ Three things the table is careful about:
   any hardware. Nothing here is a real sensor trace, and none of it is a
   predicted weld penetration.
 
+## Roadmap decision
+
+The roadmap's phase 2 posed an either/or: recalibrate the empirical map from
+published anchors, or keep the reduced-order model and say plainly that it is
+not calibrated. **Decision: keep the reduced-order model; do not fit `d_ss` to
+all three Sokolov anchors.** The calibration gap is reported, not closed.
+
+| Number | What it is |
+|---|---|
+| predicted 0.041 mm | model keyhole depth at 800 W, 175 mm/s, 20 ms (model output) |
+| published 0.68 ± 0.03 mm | Sokolov et al. 2020 penetration depth (`joint.alcu.pwc_core_only_mm`, `sourced`, doi:10.2351/7.0000336) |
+| residual −0.639 mm | computed: 0.041 − 0.680 (model − published) |
+| 16.6× too shallow | computed: 0.68 / 0.041 |
+
+* **Not calibrated.** No fit, no cross-section and no sensor trace was used to
+  close the gap; `d_ss` is not fitted to the Sokolov anchors.
+* **Not a sensor measurement.** Nothing on this page was measured by WeldScope.
+* **No predicted weld penetration.** The model reports optical keyhole depth;
+  it predicts no weld penetration.
+* **The model remains a comparison, not a validated simulator.** These numbers
+  keep their model-level meaning; the residual is the finding.
+
+This decision supersedes the "recalibrate" branch of the roadmap's phase 2. See
+`docs/roadmap.md` for the phase-2 pointer.
+
 ## Why the gap is this large (stated, not explained away)
 
 The 2-D model has no free parameter that was ever fitted to a cross-section, so
