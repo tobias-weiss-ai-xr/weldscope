@@ -130,6 +130,33 @@ physically consistent (spectrum = IFFT of designed reflectivity) so the FFT
 chain is exercised with realistic signals. A real sensor plugs in behind the
 `acq` frame producer without touching the core.
 
+## Dependencies and validation policy
+
+The project used to forbid every new third-party crate and to keep the model
+free of any comparison. Both blanket rules are relaxed; the discipline they
+protected is not:
+
+- **Justified dependencies are permitted.** A crate may be added when it does
+  real work in the pipeline — a numerics kernel, a solver, a codec that should
+  not be hand-rolled — provided it is declared in
+  `[workspace.dependencies]`, committed in `Cargo.lock`, and documented next to
+  the code that needs it. Nothing is added "for later", and every constant such
+  a dependency brings in still lands in the `config/sources.json` ledger.
+- **Published-anchor validation is permitted.** The model may be compared
+  against published anchors (a keyhole depth a paper reports for a comparable
+  joint, a validation case another group published). The comparison prints the
+  model value, the published value, the residual and the calibration gap it does
+  *not* close. It is a model-vs-literature statement, **not** a real sensor
+  measurement, not a calibration against a cross-section and not a validated
+  weld.
+- **The demo data stays synthetic.** No number on the demo site comes from a
+  real sensor, and no validation anchor changes that: the model predicts no
+  weld penetration and is not silicon.
+
+The full policy and its task list live in
+[`docs/plan-relax-constraints.md`](docs/plan-relax-constraints.md); the
+repository invariants are in [`AGENTS.md`](AGENTS.md).
+
 ## Provenance of the numbers
 
 | Where | What it holds |

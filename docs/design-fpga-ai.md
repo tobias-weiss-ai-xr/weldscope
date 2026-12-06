@@ -3177,9 +3177,10 @@ the energy balance and the phase change — nothing more.
 
 URLs for the four solvers and the full discussion are in
 `docs/literature.md`. Citing them does not make WeldScope validated, and
-WeldScope validates none of them. No code is taken from any of them: the
-workspace keeps its no-new-dependency invariant, so OpenFOAM, FEniCS and MOOSE
-never appear in the build.
+WeldScope validates none of them. No code is taken from any of them. The reason
+OpenFOAM, FEniCS and MOOSE stay out of the build is an engineering one and not
+the old blanket rule (§25 relaxes it): a 3-D CFD stack cannot run inside a
+250 kHz control loop, and that does not change with the policy.
 
 ### 21.2 Where every constant comes from
 
@@ -3850,3 +3851,46 @@ The tests assert what the mode owes and nothing more:
 model's own output on one seam; the KPI it reports is a relative statement about a
 controller on that model; and no number in any of the three modes is a predicted
 weld penetration.
+
+## 25. Policy note: justified dependencies and published validation
+
+Sections 1–24 were written under two blanket rules — no new third-party
+dependency, and no comparison of the model with anything outside the
+repository. Both rules are relaxed by `docs/plan-relax-constraints.md`. What
+they protected is kept, and this section says which is which.
+
+**Dependencies are allowed when they do real work.** A crate may enter the
+build when it does work the project would otherwise hand-roll badly — a
+numerics kernel, a linear-algebra or ODE solver, a codec — provided that it is
+declared in `[workspace.dependencies]`, committed in `Cargo.lock`, and
+documented where it is used (what it does, why it is the right tool, what it
+costs in build time and binary size). Nothing is added "for later", no vendor
+lock-in, and every constant such a dependency brings into a model still lands
+in the `config/sources.json` ledger. No statement above is retracted by this:
+the crates of §10–§24 were built without such a dependency, `crates/multiphysics`
+still pulls in no solver, and where a section says "no dependency was added" it
+stays true as a statement about what that step did.
+
+**Published validation is allowed.** The model may be compared against
+published anchors — a depth a paper reports for a comparable joint (Sokolov
+2020, doi:10.2351/7.0000336; Schmoeller et al. 2020, doi:10.2351/7.0000072), a
+validation case another group published (LaserbeamFoam, beamWeldFoam). The
+comparison prints the model value, the published value, the residual and the
+calibration gap it does not close. It is a model-vs-literature statement and
+nothing more: **not** a real sensor measurement, not a calibration against a
+cross-section, not a validated weld. Every "not validated" sentence in §21–§24
+keeps its meaning; what changes is that a residual against a published number
+may now be printed instead of avoided, and with it the honest size of the gap.
+
+**Unchanged by the relaxation:** the demo data is synthetic; the source ledger
+(`sourced` / `derived` / `assumption` in `config/sources.json`) remains the
+provenance of every constant; and no number in any mode — map, 1-D or 2-D — is
+a predicted weld penetration.
+
+| Policy | Before | Now |
+|---|---|---|
+| Third-party crate | forbidden unless already in `[workspace.dependencies]` | allowed when justified: listed in `[workspace.dependencies]`, locked in `Cargo.lock`, documented; never added "for later" |
+| Comparing the model with a published number | avoided | allowed; reported as model value, published value, residual and calibration gap |
+| Real measured data | none | none — only where real data exists, never fabricated |
+| Synthetic demo data | labelled | labelled, unchanged |
+| Source ledger, no-penetration claim | kept | kept |
