@@ -57,3 +57,7 @@
 
 - `gate_t43_oct_frontier.py`: snapshot contains the new OCT DOIs; `docs/frontier-welding.md` lists them; `docs/literature.md` cites them.
 - `gate_t44_frontier_site.py`: simulation page publishes the frontier box and terms.
+
+## Modality note
+
+OCT is not superseded by ML; the frontier papers use ML to extract depth from degraded OCT signals, to fuse OCT with cameras, or to infer penetration indirectly. See `docs/plan-modality.md`.
