@@ -27,15 +27,30 @@ grounding.
   it the legacy behaviour (80 kHz, bins) holds.
 - The demo shows 256 A-scans. Defect windows of a recipe must lie inside
   `256 / ascan_rate_hz` seconds, otherwise the demo cannot show them.
-- No new third-party dependencies unless they are already listed in
-  `[workspace.dependencies]`. Nothing is added "for later".
+- Third-party dependencies are allowed when they do real work. Every one of
+  them is declared in `[workspace.dependencies]`, locked in `Cargo.lock`, and
+  documented where it is used (what it does, why it is the right tool, what it
+  costs in build time and binary size). Nothing is added "for later", and
+  nothing is vendored or copied in by hand. The policy lives in
+  `docs/plan-relax-constraints.md`.
+- Published validation is allowed: the model may be compared against published
+  anchors (papers, datasheets, other groups' validation cases). A validation
+  result is a model-vs-published comparison, never a real sensor measurement
+  and never a calibration against a cross-section; residuals, calibration gaps
+  and uncertainty are printed next to it.
 - The demo's status line `WASM fft computed <n> ascans` is asserted by
   `web/e2e/demo.spec.js`: keep that wording.
 - Every number attributed to a paper or a product datasheet carries its
-  source (`docs/literature.md` DOI or vendor URL). Nothing is invented; where
-  the sources are silent, the text says so.
+  source (`docs/literature.md` DOI or vendor URL, and a `config/sources.json`
+  entry with a `kind` for every model constant: `sourced`, `derived` or
+  `assumption`). Nothing is invented; where the sources are silent, the text
+  says so. This ledger rule is unchanged by the relaxed dependency and
+  validation policy.
 - The demo data is synthetic. UI text says so; nothing implies real sensor
-  measurements.
+  measurements, and a published anchor shown next to a model curve does not
+  turn that curve into one.
+- The model stays model-level: it is not silicon, not a weld recipe and not a
+  hardware claim, and it predicts no weld penetration.
 - UI and docs are in English, like the rest of the site.
 - Commits follow conventional commits (`feat:`, `fix:`, `test:`, `docs:`,
   `chore:`), one topic per commit.
