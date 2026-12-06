@@ -47,3 +47,4 @@ a published comparison; no claim is a measurement.
 - No full 3-D CFD stack.
 - No HTTP in the real-time weld loop.
 - No feature added before its gate and its evidence entry.
+- No dependency added "for later"; a dependency must do real work, be locked, documented and gated.

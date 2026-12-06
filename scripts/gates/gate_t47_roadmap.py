@@ -2,7 +2,7 @@
 from _common import *
 
 need(exists("docs/roadmap.md"), "docs/roadmap.md missing")
-doc = read("docs/roadmap.md").lower()
+doc = " ".join(read("docs/roadmap.md").lower().split())
 for term in ("north star", "priority order", "baseline", "evidence ledger",
              "validation gap", "transport/control", "fpga production path",
              "multiphysics", "ml modality", "hardware", "negative constraints",

@@ -2,21 +2,21 @@
 from _common import *
 
 need(exists("docs/design-station.md"), "docs/design-station.md missing")
-station = read("docs/design-station.md").lower()
+station = " ".join(read("docs/design-station.md").lower().split())
 for term in ("fpga/soc at the head", "250 khz", "ethercat", "fibre", "http",
              "not in the real-time loop", "20–50 ms", "not a cited measurement"):
     need(term in station, f"station design must state '{term}'")
 
-fpga = read("docs/design-fpga-ai.md").lower()
+fpga = " ".join(read("docs/design-fpga-ai.md").lower().split())
 for term in ("250 khz", "ethercat", "lan http", "not a network trace",
              "cannot close the 4 µs loop", "fpga/soc-local"):
     need(term in fpga, f"FPGA study must state '{term}'")
 
-roadmap = read("docs/roadmap.md").lower()
+roadmap = " ".join(read("docs/roadmap.md").lower().split())
 need("t48_transport" in roadmap, "roadmap must name the transport gate t48_transport")
 
 # no real-time HTTP claim, no measured HTTP trace, no silicon claim
-page = read("web/simulation.html").lower()
+page = " ".join(read("web/simulation.html").lower().split())
 if 'id="transport"' in page:
     for term in ("fpga-local", "250 khz", "ethercat", "http", "supervisory"):
         need(term in page, f"transport box must state '{term}'")
