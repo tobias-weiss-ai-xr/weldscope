@@ -10,10 +10,15 @@ Rules this script obeys:
 - stdlib only, no network, no submodule, no new dependency;
 - the sibling checkout is read, never written to (its ``papers.yaml``,
   ``README.md``, ``docs/papers.json`` and ``statistics.json`` stay untouched);
-- tracked files come from ``git archive HEAD``; the three generated JSON outputs
-  are gitignored upstream, so they are copied from the same checkout's working
-  tree and cross-checked against ``papers.yaml`` (same paper count) — a stale
-  pipeline output is rejected, not embedded silently;
+- tracked files come from ``git archive HEAD``, read with ``core.autocrlf=false``
+  so the embedded bytes are the ones stored in the commit, not a local
+  line-ending conversion of them (a checkout with ``core.autocrlf=true`` would
+  otherwise turn every LF file into a CRLF copy and the snapshot would stop
+  being byte-identical across machines);
+- the three generated JSON outputs are gitignored upstream, so they are copied
+  from the same checkout's working tree and cross-checked against
+  ``papers.yaml`` (same paper count) — a stale pipeline output is rejected, not
+  embedded silently;
 - the snapshot is reproducible: ``SNAPSHOT.md`` records the upstream commit, its
   commit date and the repository URL, so a re-run over the same commit rewrites
   byte-identical files (``--check`` compares exactly that).
@@ -111,7 +116,11 @@ def repo_url(upstream):
 
 def collect(upstream):
     """{relative path: bytes} for the whole explicit file list."""
-    proc = subprocess.run(["git", "-C", str(upstream), "archive", "--format=tar", "HEAD", "--", *ARCHIVED],
+    # `-c core.autocrlf=false`: archive the blobs as stored in the commit. Without
+    # it git applies the local checkout conversion, so the snapshot would depend
+    # on core.autocrlf of the machine that runs this script.
+    proc = subprocess.run(["git", "-c", "core.autocrlf=false", "-C", str(upstream),
+                           "archive", "--format=tar", "HEAD", "--", *ARCHIVED],
                           capture_output=True)
     if proc.returncode != 0:
         sys.exit("snapshot: git archive failed:\n" + proc.stderr.decode("utf-8", "replace").strip())

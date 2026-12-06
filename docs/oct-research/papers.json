@@ -1,5 +1,87 @@
 [
  {
+  "title": "Penetration depth monitoring in laser welding via end-to-end deep learning with a spatial–intensity representation of optical coherence tomography",
+  "date": "2026-10",
+  "url": "https://doi.org/10.1016/j.optlastec.2026.116583",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Chenkai He",
+   "Leshi Shu",
+   "Bin Li",
+   "Ping Jiang",
+   "Shaoning Geng",
+   "Yujie Deng"
+  ],
+  "abstract": "",
+  "venue": "Optics & Laser Technology"
+ },
+ {
+  "title": "Robust OCT-based weld-depth estimation in laser welding using spatial-temporal context and axial evidence",
+  "date": "2026-10",
+  "url": "https://doi.org/10.1364/oe.618704",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Xipeng Shen",
+   "Haoran Zhang",
+   "Qi Lan",
+   "Jianlong Yang"
+  ],
+  "abstract": "Accurate weld depth estimation is essential for laser welding monitoring and quality control. Optical coherence tomography (OCT) provides depth-resolved in situ sensing of keyhole dynamics, but reliable weld depth extraction remains challenging because OCT signals are often degraded by keyhole instability, spatter scattering, multiple reflections, and signal attenuation. Existing signal-processing methods and spatial learning models are prone to tracking errors when local boundary evidence becomes ambiguous. To address this problem, we propose a spatiotemporal context-guided axial evidence retrieval framework for robust OCT-based weld-depth estimation under the evaluated degraded-input conditions. The method combines spatial morphology, global-temporal context, context-guided axial evidence retrieval, and structural regularization to estimate continuous weld-depth trajectories from degraded OCT B-scans. Hann-weighted fusion is used to reconstruct full-length depth profiles from overlapping windows. On 21 labeled B-scans, the method achieves an MAE of 106.548 µm, RMSE of 141.168 µm, R2 of 0.9738, and Pearson correlation of 0.9911. Under frozen OCT-only quality strata, Ours achieves the lowest Low-Q MAE (10.875 px) and Low-Q/High-Q ratio (1.484) among six models. On 27 unlabeled B-scans, it yields the lowest B-scan-TV (4.223) and curvature (2.779), and the second-lowest Jump-Ratio (0.784) among the evaluated methods, demonstrating the advantage of trajectory continuity rather than absolute depth accuracy. These results demonstrate the potential of spatiotemporal context modeling and axial evidence retrieval for robust in-situ OCT-based weld-depth monitoring in laser welding.",
+  "venue": "Optics Express"
+ },
+ {
+  "title": "Low-latency seam localization for narrow-gap laser welding on industrial edge hardware",
+  "date": "2026-10",
+  "url": "https://doi.org/10.1016/j.optlastec.2026.116735",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Manuel Klaiber",
+   "Daniel Schwarzkopf",
+   "Martin Stambke",
+   "Andreas Jahn",
+   "Sebastian Neudeck",
+   "Andreas Michalowski"
+  ],
+  "abstract": "Vision-based seam localization in narrow-gap laser welding is challenging because the small joint width and tight positioning tolerances require highly accurate trajectory estimation. Scratches, stamping marks, and varying illumination can generate seam-like image features that cause conventional gradient-based methods to lose the actual joint. This study presents a low-latency hybrid pipeline that combines lightweight semantic segmentation with stateful sub-pixel trajectory extraction for seam localization on industrial edge hardware. The pipeline was evaluated via chronological offline replay of images acquired during welding; no closed-loop control was implemented. To address these artifacts while limiting algorithmic latency for future online integration, the pipeline decouples semantic scene understanding from geometric feature extraction. A lightweight STDC-Net first isolates the joint topology from interfering surface structures. Subsequently, a stateful, moment-based orthogonal tracking algorithm converts the resulting probability map into continuous trajectory coordinates. Offline evaluation on structural-steel joints yielded a root mean square tracking error of 22.2 μm, with all evaluated trajectory points remaining below an absolute error of 100 μm. During replay, the measured algorithmic processing time remained within the 5.00 ms inter-frame budget at 200 frames/s without incurring an increasing backlog. The results demonstrate accurate and computationally efficient seam localization under the evaluated conditions.",
+  "venue": "Optics & Laser Technology"
+ },
+ {
+  "title": "Universal physics-informed machine learning framework for the prediction of porosity defects in high-power laser beam welding with different metallic materials",
+  "date": "2026-10",
+  "url": "https://doi.org/10.2351/7.0002164",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Xiangmeng Meng",
+   "Marcel Bachmann",
+   "Fan Yang",
+   "Michael Rethmeier"
+  ],
+  "abstract": "High-power laser beam welding (LBW) is a widely used joining technique for metallic materials. However, porosity defects frequently arise during the process, leading to significant degradation of weld properties. Accurate prediction of porosity remains challenging due to the highly nonlinear and material-dependent underlying physics. In this study, a universal physics-informed machine learning framework is proposed to predict porosity levels in the LBW of aluminum and steel. Systematic LBW experiments were conducted to quantify porosity ratios across a broad parametric space. In parallel, a well-validated multiphysics simulation model is employed to characterize molten pool behavior and keyhole dynamics under corresponding conditions. By selecting relevant physical variables and incorporating them into dimensionless features with explicit physical significance, describing keyhole stability and bubble capture, the proposed model demonstrates strong predictive performance of porosity ratio across different metallic systems. A general root mean square error of 1.35 is achieved. Furthermore, the potential universal mechanisms governing porosity formation for different metallic materials are identified and hierarchically evaluated. It is found that the Stokes number and the keyhole aspect ratio are the two most dominant physical factors governing porosity formation.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Numerical investigation of keyhole dynamics, molten pool flow, and bubble evolution in oscillating laser welding of Ti–6Al–2Zr–1Mo–3Nb alloy",
+  "date": "2026-10",
+  "url": "https://doi.org/10.1016/j.jmatprotec.2026.119558",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Fei Yan",
+   "Yahao Hou",
+   "Silun Wu",
+   "Chunming Wang",
+   "Zhongmei Gao",
+   "Xiaoyang Lu",
+   "Pan Zhang"
+  ],
+  "abstract": "High-power laser welding offers an efficient route for joining medium-thick titanium alloys, but unstable keyhole dynamics can promote bubble generation and retention, thereby increasing the risk of keyhole-induced defects. Understanding how beam oscillation alters the coupled evolution of keyhole motion, molten-pool flow, and bubble fate is therefore important for mitigating these defects, yet it remains challenging because these processes are highly transient and three-dimensional. To address this issue, a three-dimensional transient multiphysics model incorporating heat conduction, fluid flow, free-surface deformation, and metal evaporation was developed for 5-mm-thick Ti80 alloy. Three linear welding conditions spanning partial to full penetration and two oscillating conditions with zigzag and circular trajectories were examined. The model was validated against high-speed imaging and metallographic cross sections, with average errors of 3.9% for keyhole-opening width and 7.3% for cross-sectional characteristic dimensions. Under linear welding, the mean keyhole-opening area increased from 3.55 to 5.13 mm² as laser power increased from 5500 to 6500 W, accompanied by an increase in the depth-fluctuation standard deviation from 0.59 to 0.70 mm. Under the investigated zigzag and circular oscillating conditions, the mean opening areas reached 7.65 and 10.96 mm², respectively, while the residual depth-fluctuation standard deviations decreased to 0.35 and 0.51 mm. The oscillation-induced keyhole motion and redistribution of three-dimensional molten-pool flow provided repeated opportunities for detached bubbles to reconnect with the keyhole, making detachment–recapture a recurrent simulated bubble-evolution pathway. These findings demonstrate the importance of trajectory-governed keyhole motion and post-detachment transport in determining bubble retention during oscillating laser welding.",
+  "venue": "Journal of Materials Processing Technology"
+ },
+ {
   "title": "Seeded SU(1,1) interferometry for Fourier-domain optical coherence tomography",
   "date": "2026-08",
   "url": "https://arxiv.org/abs/2608.18750",
@@ -62,6 +144,218 @@
   "venue": ""
  },
  {
+  "title": "Autonomous calibration of OCT lag distance for the monitoring of the laser weld depth",
+  "date": "2026-08",
+  "url": "https://doi.org/10.1016/j.procir.2026.07.100",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Serge André Dib",
+   "Alessandro Maggioni",
+   "Daniele Colombo",
+   "Ali Gökhan Demir"
+  ],
+  "abstract": "Demand for online process monitoring and robotic automation is increasing. This comes as a result of the rapidly growing importance of e-mobility applications that require a precise definition and control of the laser weld depth. Optical coherence tomography (OCT) has progressively emerged as a key enabling technology capable of understanding capillary behavior and monitoring the depth in real-time in laser welding processes. The reliability of the OCT acquisitions, however, depends on the careful calibration of the OCT within the capillary. In particular, where manual calibration demonstrated to be unreasonably laborious, expertise-requiring, and repetitive, robotic automation emerged as the potential to assist in an efficient monitoring of the weld depth with minimal manual intervention. This study presents a novel autonomous approach for the laser weld depth acquisition using OCT. Focal distance recognition, synchronization of the scanner head-OCT, lag distance extraction, and keyhole depth in-situ monitoring are all performed using python screen automation tools. The spatial and temporal positioning of the OCT beam with respect to the laser welding beam is determined through an iterative approach, fully executed without manual intervention. The fully automated experiments achieved optimum fully executed results, faster than human process development.",
+  "venue": "Procedia CIRP"
+ },
+ {
+  "title": "Online monitoring and process knowledge database-based feedback control of penetration depth during laser welding using coherent optical sensing",
+  "date": "2026-08",
+  "url": "https://doi.org/10.1016/j.optlastec.2026.116093",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Deyuan Ma",
+   "Ziwei Lyu",
+   "Lu Wang",
+   "Lay Min Hoe",
+   "Zhongyi Luo",
+   "Yujie Deng",
+   "Leshi Shu",
+   "Ping Jiang",
+   "Hao Wang"
+  ],
+  "abstract": "Assessment of penetration depth can reflect internal forming situations of laser beam welding, and controlling it by regulating process parameters has especially become a key issue in ensuring welding quality. This paper adopts coherent optical sensing to monitor penetration depth online, and implements its feedback control based on a process knowledge database. After utilizing empirical mode decomposition to process the original keyhole depth signal measured via coherent light, the reconstructed signal is found to exhibit a strong correlation with the penetration depth curve, and a deep neural network is built to accurately predict the penetration depth from the reconstructed keyhole depth. In the process knowledge database designed and created to store standard information on different expected penetration depth data under diverse combinations of process parameters, through the welding speed’s alteration to produce variations in the scale of “penetration depth-heat input”, an artificial neural network is constructed to characterize the accurate mapping between penetration depth levels and heat input values. Closed-loop experiments demonstrate that when the monitored penetration depth curve varies abnormally during welding, the real-time control subsystem can refresh the required welding speed in accordance with the heat input gap predicted by the penetration depth gap and subsequently feed the penetration depth back to the desired level via executing the new welding speed. In all verification results, the global and local monitoring errors do not exceed 0.2127 and 1.0802 respectively, and the total monitoring-control latency of the entire system is between 0.2 s and 0.4 s.",
+  "venue": "Optics & Laser Technology"
+ },
+ {
+  "title": "Laser Welding Online Monitoring Method Based on Dual-Channel OCT",
+  "date": "2026-08",
+  "url": "https://doi.org/10.3788/cjl251418",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Jiekai Lin",
+   "Guanming Xie",
+   "Weixin Ma",
+   "Yueqiang Zhang",
+   "Shuixin Pan",
+   "Yu Fu",
+   "Qifeng Yu"
+  ],
+  "abstract": "",
+  "venue": "Chinese Journal of Lasers"
+ },
+ {
+  "title": "Effect of sheet-thickness ratio on fluid flow and keyhole dynamics in laser wobble lap welding of AA1050 aluminum",
+  "date": "2026-08",
+  "url": "https://doi.org/10.1016/j.jajp.2026.100426",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Akash Meena",
+   "Andreas Andersson Lassila",
+   "Dan Lönn",
+   "Kent Salomonsson",
+   "Wei Wang",
+   "Chris Valentin Nielsen",
+   "Mohamad Bayat"
+  ],
+  "abstract": "The integrity of the laser welding joints at the interface between battery tabs and busbars is crucial for ensuring the safety and efficiency of electric vehicles (EVs). Despite advancements in laser welding techniques, the effect of varying interface position on melt pool morphology, fluid flow, and keyhole stability remains unexplored. This study examined how different lap-joint interface positions affected fluid flow, melt pool depth and keyhole dynamics in AA1050 aluminum sheets, using a combination of experiments and numerical simulations. A wobbling pattern was employed to achieve the desired weld joint width, with a ring spot beam introduced to minimize spatter in the melt pool. The results reveal that the lap-joint interface position significantly alters heat distribution, melt pool convection patterns, and keyhole behavior. It was found in a lap-joint of 1 mm upper sheet and 3 mm lower sheet (1-3 mm) that early interaction with the interface promotes unstable fluid flow and keyhole fluctuations. In a 1.5-2.5 mm configuration, balanced heat transfer conditions were observed, resulting in deep penetration. In a 2-2 mm configuration, the penetration efficiency is reduced and susceptibility to porosity at the interface is increased. To gain further insight into the mechanisms leading to these observations, a 3D multiphysics simulation of laser wobbling with a ring spot beam was implemented. The model was validated against single-track experiments, and the results demonstrated that the interface position strongly influenced keyhole morphology and stability.",
+  "venue": "Journal of Advanced Joining Processes"
+ },
+ {
+  "title": "Unified model integrating level set and modified ray-tracing methods for laser welding simulation",
+  "date": "2026-07",
+  "url": "https://doi.org/10.2351/7.0002060",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "B. F. Chetan",
+   "Mickaël Courtois",
+   "Stephen Cadiou",
+   "Muriel Carin",
+   "Vaibhav Nain",
+   "Frédérique Machi",
+   "André Alves Ferreira"
+  ],
+  "abstract": "A novel approach to modeling and simulating multiple reflections of a laser beam in keyhole mode welding is developed based on a revised version of the conventional ray-tracing method. The ray velocity is artificially reduced to ensure compatibility with commercial finite element solvers used for thermohydrodynamic simulations. A dedicated coupling strategy is then implemented between ray-based geometrical optics and the level-set method. This integration allows both ray-tracing and level-set methods to operate within the same software environment and the same temporal solver, eliminating the need for external programming and facilitating the simulation of beam trapping phenomena in a Eulerian framework. The model dynamically solves heat transfer and fluid flow equations in solid, liquid, and gas phases, enabling a comprehensive description of both keyhole formation and melt pool behavior. Applications to laser welding of aluminum, in both static and fusion line scenarios, demonstrate promising agreement with theoretical predictions and experimental observations in terms of melt pool dimensions for different laser powers and welding speeds. The numerical results of the 3D model show its capacity to predict porosity formation.",
+  "venue": "Journal of Laser Applications"
+ },
+ {
+  "title": "Numerical simulation of audible sound generation from keyhole dynamics in oscillation laser welding of Ti-6Al-4V alloy",
+  "date": "2026-04",
+  "url": "https://doi.org/10.1007/s40194-026-02443-w",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Donglin Tao",
+   "Yanfeng Gao",
+   "Yunqian Li",
+   "Kejian Deng",
+   "Pengxu Wang",
+   "Hua Zhang"
+  ],
+  "abstract": "",
+  "venue": "Welding in the World"
+ },
+ {
+  "title": "Depth monitoring protocol for OCT in laser welding with single-mode core and ring beam configurations",
+  "date": "2026-03",
+  "url": "https://doi.org/10.1016/j.jajp.2026.100396",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Serge André Dib",
+   "Ali Gökhan Demir"
+  ],
+  "abstract": "Demand for precise monitoring of high-speed laser welding depth is increasing due to growing electric mobility applications. Optical coherence tomography (OCT) can monitor keyhole depth in real time. Newer fiber laser generations, ideal for such applications, offer single-mode core/ring configurations. However, use of OCT with small keyhole apertures may cause measurement inconsistencies. This work proposes a systematic analysis of signal behavior using a contemporary fiber laser with a novel single-mode core and a ring with separate power control, producing focal core and ring sizes of 40 µm and 285 µm, respectively. Bead-on-plate experiments were conducted on 5 mm thick EN AW-1050 Al-alloy. Core and ring power levels were systematically analyzed along with scan speeds. The OCT beam of 34 µm was aligned with the laser beam using different laser process parameters. Keyhole depth was compared to seam depth from metallographic cross-sections. The study involved systematic development of an alignment protocol to highlight the sensitivity of OCT measurements. The results revealed that a fine alignment of the OCT beam with respect to the laser beam is crucial for reliable acquisitions. The procedure was able to monitor keyhole depths for weld speeds of up to 800 mm/s using only the single-mode beam.",
+  "venue": "Journal of Advanced Joining Processes"
+ },
+ {
+  "title": "Signal enhancement for OCT weld-depth monitoring via adaptive maximum intensity projection",
+  "date": "2026-03",
+  "url": "https://doi.org/10.1117/12.3079846",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Zongdai Yao",
+   "Haoran Zhang",
+   "Tiezhu Zhu",
+   "Haiyi Bian",
+   "Jianlong Yang"
+  ],
+  "abstract": "Optical coherence tomography (OCT) has been increasingly explored for real-time weld depth monitoring in laser welding due to its high axial resolution and non-contact operation. In practical welding environments, OCT signals are strongly degraded by vapor, spatter, and plasma, leading to intermittent visibility of keyhole-bottom echoes and unreliable single A-line measurements. Maximum intensity projection (MIP) provides a computationally efficient approach for enhancing signal robustness by aggregating OCT A-lines over time, but its performance critically depends on the choice of the projection window length. Larger windows improve signal-to-noise ratio at the expense of temporal responsiveness and potential motion-induced blur, while small windows often fail under severe signal dropout. In this work, we analyze this trade-off and formulate a closed-form adaptive window selection rule that accounts for A-line sampling rate, welding speed, and required signal quality. The proposed strategy updates the projection window online without iterative optimization and is suitable for real-time implementation. Experiments on steel and aluminum welding demonstrate that the adaptive MIP achieves penetration depth accuracy comparable to large fixed-window processing while preserving high update rates, enabling robust and responsive weld depth monitoring.",
+  "venue": "High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV"
+ },
+ {
+  "title": "Real-time laser weld depth sensing with deep learning trained on paired OCT and metallography cross sections",
+  "date": "2026-03",
+  "url": "https://doi.org/10.1117/12.3079832",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Shiwei Ding",
+   "Haoran Zhang",
+   "Tiezhu Zhu",
+   "Haiyi Bian",
+   "Jianlong Yang"
+  ],
+  "abstract": "Penetration depth is a critical parameter that directly determines the joint strength and overall weld quality in laser welding. Traditional monitoring approaches based on molten-pool appearance, emitted spectra, or acoustic features can only infer penetration depth indirectly and are highly sensitive to process disturbances, making them unreliable for closed-loop control. Optical Coherence Tomography (OCT) offers a more direct solution with its advantages of non-contact sensing, high axial resolution, strong resistance to optical and spatter interference, coaxial integration, and continuous acquisition of keyhole depth via A-line profiles. However, in real welding environments, OCT signals are easily degraded by vapor plume fluctuations, multiple scattering, and variations in material optical properties. Moreover, the detected keyhole reflection does not strictly correspond to the true metallurgical penetration depth. Sparse and discontinuous transverse metallographic labels also limit the accuracy and generalization capability of learning-based depth estimation models. To address these challenges, this paper proposes an online penetration-sensing method based on OCT and longitudinal metallography registration. By constructing a pixel-level, continuously paired dataset, the method provides dense and accurate supervision of true penetration depth. A lightweight Transformer network is developed to model sequential OCT A-line features, and a joint loss function is introduced to improve prediction smoothness and robustness. Experimental results demonstrate that the proposed approach significantly outperforms existing algorithms in accuracy, stability, continuity, and real-time performance, offering a reliable foundation for closed-loop laser welding control and practical industrial deployment.",
+  "venue": "High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV"
+ },
+ {
+  "title": "Needle-beam OCT with diffractive phase design for real-time keyhole depth measurement in laser welding",
+  "date": "2026-03",
+  "url": "https://doi.org/10.1117/12.3079617",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Chen Li",
+   "Haoran Zhang",
+   "Chengfu Gu",
+   "Tiezhu Zhu",
+   "Haiyi Bian",
+   "Jianlong Yang"
+  ],
+  "abstract": "Accurate, real-time monitoring of keyhole depth is essential for closed-loop control in deep-penetration laser welding, where consistent penetration quality and defect avoidance depend on reliable in situ feedback. However, conventional optical coherence tomography (OCT) systems suffer from limited depth of focus, making it difficult to resolve the full axial extent of deep and dynamically evolving keyholes. As the focal plane drifts away from the keyhole bottom, signal dropout occurs, leading to incomplete depth measurements and loss of control precision, particularly under varying workpiece height or thermal deformation. we present a needle-shaped OCT beam generated by a multi-level diffractive phase plate, designed using Hook and Jeeves coordinate search to achieve axial confinement over a centimeter-scale range. The optimization maximizes on-axis energy concentration while suppressing sidelobes and axial intensity oscillation. The resulting phase profile is directly fabricated via two-photon lithography on a fused-silica slide and positioned at the pupil plane of a 4F optical relay. This optical design projects the engineered wavefront to the weld zone with diffraction-limited performance across the full sensing depth, without the need for mechanical refocusing or dynamic adjustment. The fully passive and compact layout supports straightforward integration with robotic or galvanometer-based welding platforms. In laser welding experiments, the system enables continuous and high-fidelity tracking of keyhole bottom reflections under a wide range of conditions. The extended depth of focus ensures robust signal acquisition even in deep, narrow, and unstable geometries where conventional OCT approaches typically fail. This capability supports the development of robust weld depth sensing tools for future integration into adaptive or model-informed control systems in industrial environments.",
+  "venue": "High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV"
+ },
+ {
+  "title": "Online perception for penetration depth of laser welding based on OCT-longitudinal metallographic registration (invited)",
+  "date": "2026-03",
+  "url": "https://doi.org/10.3788/IRLA20250589",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Haoran Zhang",
+   "Jianlong Yang"
+  ],
+  "abstract": "",
+  "venue": "Infrared and Laser Engineering"
+ },
+ {
+  "title": "Experimental and computational study of temperature- and angle-dependent laser absorption in keyhole welding of copper along non-linear paths",
+  "date": "2026-03",
+  "url": "https://doi.org/10.1016/j.jmatprotec.2026.119292",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Aryan Aryan",
+   "Andrea Orr",
+   "Elizabeth T. Hetrick",
+   "Zenan Zhang",
+   "Wei Zhang"
+  ],
+  "abstract": "With the growing demand for electric mobility, copper is increasingly used in critical electric vehicle components. Laser welding is essential for joining these components but is challenged by copper’s high reflectivity and thermal conductivity. Molten pool simulations of laser welding are valuable to understand the complex interactions between the laser beam and material but the literature models are limited to linear paths. Moreover, there exists a significant variation in the laser absorption values in the literature, leading to uncertainty in prediction. In this study, laser absorptivity of copper is calculated from temperature- and angle-dependent Fresnel relations. The absorption values are implemented in an existing computational fluid dynamics solver that employs Volume of Fluid method to track melt pool surface and a ray tracing approach to account for multiple reflections within the keyhole. Two ring-core beam profiles are investigated experimentally for keyhole mode welding of a hairpin, with the laser traveling along an elliptical path on the hairpin top surface over multiple passes. Simulation results are extensively validated against experimental data including in-situ high speed videos and weld cross-sections at different locations along the non-linear path. The validation is essential to better quantify the uncertain parameters in laser welding including laser absorptivity, recoil pressure, and extent of turbulence. In addition to demonstrating the necessity of incorporating both temperature- and angle-dependent absorptivity for accurate process modeling of laser welding of copper, the simulation results reveal significant differences in laser absorption behavior and melt pool and keyhole evolution for the non-linear scan than a linear scan.",
+  "venue": "Journal of Materials Processing Technology"
+ },
+ {
+  "title": "Advancing Defect Detection in Laser Welding: A Machine Learning Approach Based on Spatter Feature Analysis",
+  "date": "2026-03",
+  "url": "https://doi.org/10.3390/s26061825",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Gleb Vitalevich Solovev",
+   "Evgenii Klokov",
+   "Dmitrii I. Krasnov",
+   "Mikhail Sokolov"
+  ],
+  "abstract": "Full-penetration laser welding (FPLW) is increasingly adopted in manufacturing pipelines, yet its industrial scalability is constrained by in-process defect formation, particularly incomplete penetration. To address this, we propose a sensor-driven framework for non-destructive monitoring and automated defect detection that uses infrared (IR) thermography as the primary in situ sensing modality and applies deep learning to the acquired thermal signals. High-speed IR camera recordings were processed to track spatter and the weld zone, yielding a time series of physically interpretable spatiotemporal features (mean spatter area, mean spatter temperature, number of spatters, and mean welding zone temperature). Defect recognition is formulated as a multi-label classification problem targeting incomplete penetration, sagging, shrinkage groove, and linear misalignment, and multiple temporal models were evaluated on the same sensor-derived feature sequences. Experimental validation on 09G2S pipeline steel demonstrates that the proposed time series pipeline based on a hybrid CNN-transformer achieves a mean Average Precision (mAP) of 0.85 while preserving near-real-time inference on a CPU. The results indicate that IR thermography-based spatter dynamics provide actionable sensing signatures for automated defect prediction and can serve as a foundation for closed-loop quality control in industrial laser pipeline welding.",
+  "venue": "Sensors"
+ },
+ {
   "title": "Full end-to-end diagnostic workflow automation of 3D OCT via foundation model-driven AI for retinal diseases",
   "date": "2026-02",
   "url": "https://arxiv.org/abs/2602.03302",
@@ -92,6 +386,37 @@
   ],
   "abstract": "",
   "venue": ""
+ },
+ {
+  "title": "Enhancement of OCT signal interpretability in deep penetration laser welding of aluminum",
+  "date": "2026-02",
+  "url": "https://doi.org/10.1016/j.jajp.2026.100385",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Ronald Pordzik",
+   "Eveline Reinheimer",
+   "Marcel Möbus",
+   "Thomas Seefeld"
+  ],
+  "abstract": "In laser deep penetration welding a constant weld depth is an essential quality measure that is usually obtained by in-line process monitoring techniques such as optical coherence tomography (OCT). However, due to the lack of referential information about the keyhole shape, the extraction of meaningful information about the keyhole from the OCT signal is limited to the keyhole depth which is acquired by means of statistical analyses. In this research on-line X-ray-recordings alongside OCT measurements were conducted during the welding of pure aluminum (EN AW-1050A) in the Rosenthal regime to enable a more profound interpretation of the OCT signal. From the X-ray recordings of the process zone, 3D keyhole shapes were reconstructed and meaningfully reduced to a set of archetypical keyhole geometries by means of a hierarchical agglomerative cluster analysis. It was found that these archetypical keyhole shapes are not unique for individual experiments but represent prevalent keyhole states that largely remain valid even across experiments conducted with different process parameters. Investigating the interconnections between geometric archetypical keyhole features and features of their corresponding OCT data point distributions revealed significant correlations beyond the mere keyhole depth raising the potential of extending the applications of OCT in laser beam welding processes.",
+  "venue": "Journal of Advanced Joining Processes"
+ },
+ {
+  "title": "Data-driven porosity monitoring in aluminum laser welding: integration of high-speed imaging and machine learning",
+  "date": "2025-12",
+  "url": "https://doi.org/10.1016/j.optlastec.2025.114545",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Ahmad Aminzadeh",
+   "Sasan Sattarpanah Karganroudi",
+   "Narges Omidi",
+   "Noureddine Barka",
+   "Abderrazak El Ouafi"
+  ],
+  "abstract": "",
+  "venue": "Optics & Laser Technology"
  },
  {
   "title": "Polarization-Sensitive Module for Optical Coherence Tomography Instruments",
@@ -151,6 +476,22 @@
   "venue": ""
  },
  {
+  "title": "Multimodal sensor fusion with SWIR imaging and audio for inline gas-tightness monitoring in laser-welded bipolar plates",
+  "date": "2025-06",
+  "url": "https://doi.org/10.1016/j.optlastec.2025.113441",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Manuel Klaiber",
+   "Matthias Hartmann",
+   "Jan-Patrick Hermani",
+   "Andreas Jahn",
+   "Andreas Michalowski"
+  ],
+  "abstract": "The gas-tightness of laser-welded bipolar plates (BPPs) is a key quality feature for the functionality of fuel cells. Pressure drop tests to check gas-tightness are very time-consuming and expensive, posing a challenge for large-scale production. This study proposes a novel sensor fusion approach combining short-wavelength infrared (SWIR) imaging and airborne audio signals, analyzed using recurrent neural networks, to enable real-time gas-tightness monitoring during the manufacturing process. The experimental results show a classification accuracy of 96 %, a substantial reduction in overkill rates compared to single-sensor evaluations, and the elimination of escapes that could lead to leaks. The new approach reduces the number of gas-tightness tests required by 47 %.",
+  "venue": "Optics & Laser Technology"
+ },
+ {
   "title": "Bayesian Deep Learning Approaches for Uncertainty-Aware Retinal OCT Image Segmentation for Multiple Sclerosis",
   "date": "2025-05",
   "url": "https://arxiv.org/abs/2505.12061",
@@ -199,6 +540,26 @@
   ],
   "abstract": "",
   "venue": ""
+ },
+ {
+  "title": "Keyhole morphology monitoring in laser welding using optical coherence tomography",
+  "date": "2025-03",
+  "url": "https://doi.org/10.3788/col202523.031201",
+  "category": "application",
+  "subcategory": "other",
+  "authors": [
+   "Guanming Xie",
+   "Weixin Ma",
+   "Yueqiang Zhang",
+   "Sanhong Wang",
+   "You Li",
+   "Biao Hu",
+   "Shaohua Yan",
+   "Yu Fu",
+   "Qifeng Yu"
+  ],
+  "abstract": "Optical coherence tomography (OCT) offers a direct and precise measurement of keyhole depth in laser welding, facilitating its application for quality assurance and control. Nevertheless, in high-speed welding, the keyhole lags behind the processing beam, leading to a reduction in OCT measurement accuracy. In this paper, OCT is utilized to monitor keyhole morphology by employing a scanner to deflect the measuring beam and the keyhole lag is quantitatively analyzed. Bead-on-plate welds were conducted on stainless steel and aluminum alloys at varying welding speeds. Real-time OCT data collection was performed and reconstructed to generate keyhole morphology. The aluminum alloy exhibited fluctuating keyhole morphology and irregular seam surfaces. The determination of the keyhole lag was based on the longitudinal view of keyhole morphology. Results indicated a proportional increase in keyhole lag with welding speed, and this trend was consistent for both materials.",
+  "venue": "Chinese Optics Letters"
  },
  {
   "title": "Nonperfused Retinal Capillaries -- A New Method Developed on OCT and OCTA",

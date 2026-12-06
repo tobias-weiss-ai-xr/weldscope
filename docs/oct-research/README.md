@@ -352,11 +352,33 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2026
 
+- [2026] **Penetration depth monitoring in laser welding via end-to-end deep learning with a spatial–intensity representation of optical coherence tomography** *Optics & Laser Technology* [[paper](https://doi.org/10.1016/j.optlastec.2026.116583)]
+- [2026] **Robust OCT-based weld-depth estimation in laser welding using spatial-temporal context and axial evidence** *Optics Express* [[paper](https://doi.org/10.1364/oe.618704)]
+- [2026] **Low-latency seam localization for narrow-gap laser welding on industrial edge hardware** *Optics & Laser Technology* [[paper](https://doi.org/10.1016/j.optlastec.2026.116735)]
+- [2026] **Universal physics-informed machine learning framework for the prediction of porosity defects in high-power laser beam welding with different metallic materials** *Journal of Laser Applications* [[paper](https://doi.org/10.2351/7.0002164)]
+- [2026] **Numerical investigation of keyhole dynamics, molten pool flow, and bubble evolution in oscillating laser welding of Ti–6Al–2Zr–1Mo–3Nb alloy** *Journal of Materials Processing Technology* [[paper](https://doi.org/10.1016/j.jmatprotec.2026.119558)]
 - [2026] **Time-resolved sedimentation of dense potato-starch suspensions measured by optical coherence tomography** [[paper](https://arxiv.org/abs/2608.15067)]
+- [2026] **Autonomous calibration of OCT lag distance for the monitoring of the laser weld depth** *Procedia CIRP* [[paper](https://doi.org/10.1016/j.procir.2026.07.100)]
+- [2026] **Online monitoring and process knowledge database-based feedback control of penetration depth during laser welding using coherent optical sensing** *Optics & Laser Technology* [[paper](https://doi.org/10.1016/j.optlastec.2026.116093)]
+- [2026] **Laser Welding Online Monitoring Method Based on Dual-Channel OCT** *Chinese Journal of Lasers* [[paper](https://doi.org/10.3788/cjl251418)]
+- [2026] **Effect of sheet-thickness ratio on fluid flow and keyhole dynamics in laser wobble lap welding of AA1050 aluminum** *Journal of Advanced Joining Processes* [[paper](https://doi.org/10.1016/j.jajp.2026.100426)]
+- [2026] **Unified model integrating level set and modified ray-tracing methods for laser welding simulation** *Journal of Laser Applications* [[paper](https://doi.org/10.2351/7.0002060)]
+- [2026] **Numerical simulation of audible sound generation from keyhole dynamics in oscillation laser welding of Ti-6Al-4V alloy** *Welding in the World* [[paper](https://doi.org/10.1007/s40194-026-02443-w)]
+- [2026] **Depth monitoring protocol for OCT in laser welding with single-mode core and ring beam configurations** *Journal of Advanced Joining Processes* [[paper](https://doi.org/10.1016/j.jajp.2026.100396)]
+- [2026] **Signal enhancement for OCT weld-depth monitoring via adaptive maximum intensity projection** *High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV* [[paper](https://doi.org/10.1117/12.3079846)]
+- [2026] **Real-time laser weld depth sensing with deep learning trained on paired OCT and metallography cross sections** *High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV* [[paper](https://doi.org/10.1117/12.3079832)]
+- [2026] **Needle-beam OCT with diffractive phase design for real-time keyhole depth measurement in laser welding** *High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV* [[paper](https://doi.org/10.1117/12.3079617)]
+- [2026] **Online perception for penetration depth of laser welding based on OCT-longitudinal metallographic registration (invited)** *Infrared and Laser Engineering* [[paper](https://doi.org/10.3788/IRLA20250589)]
+- [2026] **Experimental and computational study of temperature- and angle-dependent laser absorption in keyhole welding of copper along non-linear paths** *Journal of Materials Processing Technology* [[paper](https://doi.org/10.1016/j.jmatprotec.2026.119292)]
+- [2026] **Advancing Defect Detection in Laser Welding: A Machine Learning Approach Based on Spatter Feature Analysis** *Sensors* [[paper](https://doi.org/10.3390/s26061825)]
+- [2026] **Enhancement of OCT signal interpretability in deep penetration laser welding of aluminum** *Journal of Advanced Joining Processes* [[paper](https://doi.org/10.1016/j.jajp.2026.100385)]
 
 ##### 2025
 
+- [2025] **Data-driven porosity monitoring in aluminum laser welding: integration of high-speed imaging and machine learning** *Optics & Laser Technology* [[paper](https://doi.org/10.1016/j.optlastec.2025.114545)]
 - [2025] **Defect Segmentation in OCT scans of ceramic parts for non-destructive inspection using deep learning** [[paper](https://arxiv.org/abs/2510.00745)]
+- [2025] **Multimodal sensor fusion with SWIR imaging and audio for inline gas-tightness monitoring in laser-welded bipolar plates** *Optics & Laser Technology* [[paper](https://doi.org/10.1016/j.optlastec.2025.113441)]
+- [2025] **Keyhole morphology monitoring in laser welding using optical coherence tomography** *Chinese Optics Letters* [[paper](https://doi.org/10.3788/col202523.031201)]
 
 ##### 2023
 
@@ -441,15 +463,15 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ## 📊 Corpus Statistics
 
-**60 papers** across **4 categories**.  
-Sources: **arXiv** 36 (60%).  
+**82 papers** across **4 categories**.  
+Sources: **arXiv** 36 (44%).  
 
 ### Top categories
 
 | Category | Papers | Recent | |
 |----------|--------|--------|-|
-| application | **33** | 3 | ████████████ |
-| method | **21** | 5 | ████████░░░░ |
+| application | **55** | 22 | ████████████ |
+| method | **21** | 4 | █████░░░░░░░ |
 | survey | **4** | 0 | █░░░░░░░░░░░ |
 | evaluation | **2** | 0 | █░░░░░░░░░░░ |
 
@@ -458,54 +480,54 @@ Sources: **arXiv** 36 (60%).
 | Year | Papers | |
 |------|--------|-|
 | 1991 | 1 | █░░░░░░░░░░░ |
-| 2003 | 2 | ██░░░░░░░░░░ |
-| 2014 | 2 | ██░░░░░░░░░░ |
+| 2003 | 2 | █░░░░░░░░░░░ |
+| 2014 | 2 | █░░░░░░░░░░░ |
 | 2017 | 1 | █░░░░░░░░░░░ |
-| 2018 | 4 | ████░░░░░░░░ |
-| 2019 | 4 | ████░░░░░░░░ |
-| 2020 | 4 | ████░░░░░░░░ |
-| 2021 | 5 | █████░░░░░░░ |
-| 2022 | 7 | ███████░░░░░ |
-| 2023 | 12 | ████████████ |
-| 2024 | 6 | ██████░░░░░░ |
-| 2025 | 6 | ██████░░░░░░ |
-| 2026 | 6 | ██████░░░░░░ |
+| 2018 | 4 | ██░░░░░░░░░░ |
+| 2019 | 4 | ██░░░░░░░░░░ |
+| 2020 | 4 | ██░░░░░░░░░░ |
+| 2021 | 5 | ██░░░░░░░░░░ |
+| 2022 | 7 | ███░░░░░░░░░ |
+| 2023 | 12 | ██████░░░░░░ |
+| 2024 | 6 | ███░░░░░░░░░ |
+| 2025 | 9 | ████░░░░░░░░ |
+| 2026 | 25 | ████████████ |
 
 ### Momentum (hottest categories)
 
 | Category | Total | Rate | Recent | Score |
 |----------|-------|------|--------|-------|
-| Method | 21 | 0.4/mo | 24% | 424 |
+| Application | 55 | 1.8/mo | 40% | 307 |
+| Method | 21 | 0.3/mo | 19% | 119 |
 | Evaluation | 2 | 0.0/mo | 0% | 0 |
 | Survey | 4 | 0.0/mo | 0% | 0 |
-| Application | 33 | 0.2/mo | 9% | -31 |
 
 ### Trending keywords
 
 | Keyword | Papers | Burst |
 |---------|--------|-------|
-| polarization | 1 | 7.5 |
-| foundation model | 1 | 3.75 |
-| coronary | 1 | 1.5 |
-| classification | 1 | 1.07 |
-| deep learning | 2 | 0.94 |
-| segmentation | 1 | 0.68 |
-| retina | 1 | 0.5 |
+| foundation model | 1 | 1.58 |
+| dataset | 1 | 0.79 |
+| classification | 2 | 0.7 |
+| deep learning | 4 | 0.66 |
+| coronary | 1 | 0.63 |
+| segmentation | 1 | 0.26 |
+| retina | 1 | 0.21 |
 
 ### Top venues
 
 | Venue | Papers |
 |-------|--------|
-| Journal of Laser Applications | 8 |
+| Journal of Laser Applications | 10 |
+| Optics & Laser Technology | 5 |
+| Journal of Advanced Joining Processes | 3 |
+| High-Power Laser Materials Processing: Applications, Diagnostics, and Systems XV | 3 |
+| Optics Express | 2 |
 | Micromachines | 2 |
+| Sensors | 2 |
+| Journal of Materials Processing Technology | 2 |
 | Science | 1 |
-| Optics Express | 1 |
 | Nature Medicine | 1 |
-| Cell | 1 |
-| npj Digital Medicine | 1 |
-| Reports on Progress in Physics | 1 |
-| Progress in Retinal and Eye Research | 1 |
-| Physics Procedia | 1 |
 
 ### Research gaps (thinnest cells)
 
@@ -517,7 +539,7 @@ Sources: **arXiv** 36 (60%).
 | `method/sd-oct` | 2 |
 | `method/ss-oct` | 2 |
 
-*Generated 2026-09 by `scripts/standard_stats.py`.*
+*Generated 2026-12 by `scripts/standard_stats.py`.*
 
 <!-- END CORPUS STATISTICS -->
 
