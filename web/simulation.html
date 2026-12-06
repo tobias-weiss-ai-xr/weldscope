@@ -84,17 +84,17 @@
   section#validation ul.plain b { color: #fbbf24; }
   /* the frontier and the modality box: readings of the literature, drawn like
      the audit box above them — amber, because nothing in them is ours */
-  section#frontier, section#modality { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+  section#frontier, section#modality, section#transport { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
                        border-radius: 8px; background: #191008;
                        border: 1px solid #5b430c; }
-  section#frontier h2, section#modality h2 { color: #fbbf24; }
-  section#frontier p.where, section#modality p.where { margin: 0 0 .75rem;
+  section#frontier h2, section#modality h2, section#transport h2 { color: #fbbf24; }
+  section#frontier p.where, section#modality p.where, section#transport p.where { margin: 0 0 .75rem;
                                font-size: .8rem; color: #9fb2cc; }
-  section#frontier p.status, section#modality p.status { margin: .75rem 0 0;
+  section#frontier p.status, section#modality p.status, section#transport p.status { margin: .75rem 0 0;
                                font-size: .88rem; color: #fbbf24; }
-  section#frontier ul.plain, section#modality ul.plain { margin-top: .75rem; }
-  section#frontier ul.plain b, section#modality ul.plain b { color: #fbbf24; }
-  section#frontier p.see, section#modality p.see { margin: .75rem 0 0; }
+  section#frontier ul.plain, section#modality ul.plain, section#transport ul.plain { margin-top: .75rem; }
+  section#frontier ul.plain b, section#modality ul.plain b, section#transport ul.plain b { color: #fbbf24; }
+  section#frontier p.see, section#modality p.see, section#transport p.see { margin: .75rem 0 0; }
 </style>
 </head>
 <body>
@@ -1226,6 +1226,46 @@
       The gates that keep it honest:
       <code>python scripts/gates/gate_t45_modality_audit.py</code> and
       <code>python scripts/gates/gate_t46_modality_site.py</code>.</p>
+  </section>
+
+  <section id="transport">
+    <h2>Transport: FPGA-local control, HTTP only supervisory</h2>
+    <p class="where"><code>docs/design-station.md</code> and
+      <code>docs/roadmap.md</code> — the architecture, not a measured network
+      trace</p>
+    <p>A 250 kHz A-scan rate is <strong>4 µs per A-scan</strong>. That period
+      cannot be closed through a remote host: the <strong>FPGA/SoC at the
+      head</strong> runs preprocessing, FFT, depth extraction and the fast
+      control loop. A few metres away, <strong>fibre or EtherCAT</strong>
+      carries compact depth values — not raw spectra — to the processing unit
+      for filtering, classification and records. <strong>HTTP</strong> carries
+      records and supervisory traffic to the plant network; it is
+      <strong>not in the real-time loop</strong>.</p>
+    <table class="audit">
+      <caption>Transport split, with the model-level reason</caption>
+      <thead>
+        <tr><th scope="col">Stage</th><th scope="col">Role</th>
+            <th scope="col">Why it is there</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>FPGA/SoC at the head</td><td>fast loop</td>
+          <td class="src">closes the 250 kHz per-A-scan period; no remote hop</td></tr>
+        <tr><td>Fibre / EtherCAT</td><td>compact depth link</td>
+          <td class="src">batches depth values; 50–100 µs cycles, not one value per 4 µs A-scan</td></tr>
+        <tr><td>Processing unit</td><td>monitoring / classification</td>
+          <td class="src">a few metres away; features, classifier, records, slow supervisory updates</td></tr>
+        <tr><td>HTTP</td><td>records / UI</td>
+          <td class="src">supervisory only; a 20–50 ms LAN HTTP figure is an operating assumption, not a measured trace</td></tr>
+      </tbody>
+    </table>
+    <p class="status"><b>Transport architecture — not a measurement, not silicon,
+      and no predicted weld penetration.</b> The figures are model counts or
+      labelled assumptions; neither an HTTP request nor an EtherCAT frame was
+      measured here. HTTP cannot close the 250 kHz loop; EtherCAT can carry a
+      batched link but the fast control remains FPGA-local.</p>
+    <p class="see">Full topology: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-station.md">docs/design-station.md</a>.
+      Roadmap: <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/roadmap.md">docs/roadmap.md</a>.
+      Gate: <code>python scripts/gates/gate_t48_transport.py</code>.</p>
   </section>
 
   <section id="stages">

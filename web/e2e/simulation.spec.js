@@ -353,3 +353,38 @@ test('simulation map: the modality box keeps OCT as the direct depth and ML as i
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The transport box (TRANSPORT): the 250 kHz loop is FPGA-local; fibre/EtherCAT
+// carries batched depth values; HTTP is supervisory and is not in the loop.
+const TERMS_TRANSPORT = [
+  'fpga-local', '250 khz', 'ethercat', 'http', 'supervisory',
+  'not in the real-time loop', '20–50 ms', 'not a measured trace',
+];
+const FORBIDDEN_TRANSPORT = [
+  'http closes the loop', 'http meets 250 khz', 'measured http latency',
+  'validated transport',
+];
+
+test('simulation map: the transport box keeps the fast loop FPGA-local and HTTP supervisory', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#transport');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/transport/i);
+
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_TRANSPORT) {
+    expect(text, `the transport box must say '${term}'`).toContain(term);
+  }
+  for (const claim of FORBIDDEN_TRANSPORT) {
+    expect(text, `the transport box must not claim '${claim}'`).not.toContain(claim);
+  }
+
+  const links = await page.$$eval('a[href*="docs/design-station.md"]',
+    (as) => as.map((a) => a.href));
+  expect(links.length).toBeGreaterThan(0);
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
