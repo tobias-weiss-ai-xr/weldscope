@@ -6,11 +6,12 @@
     "kinds": {
       "sourced": "The value is a number printed by a paper that is inside the embedded corpus snapshot; `doi` + `evidence` quote it.",
       "derived": "The value is computed here from other entries or from an explicit formula; `derivation` shows the arithmetic.",
-      "assumption": "The value cannot be verified against the embedded corpus: the paper is outside the 60-paper snapshot, or the sources are silent. `assumption` says which of the two, and names the paper when there is one.",
+      "assumption": "The value cannot be verified against the embedded corpus: the paper is outside the snapshot, or the sources are silent. `assumption` says which of the two, and names the paper when there is one.",
       "": "An empty `doi` means: no paper at all, pure model choice."
     },
-    "rule": "A `sourced` entry must cite a DOI that resolves inside docs/oct-research/papers.json - the OCT-KG gate enforces it. Papers that are real but outside that snapshot (Kroos 1993, Semak 1994, Schmoeller 2022, Kaufmann 2023, Dib 2026, Harati & Kah 2022, Kumar 2024, Zwicker 2020, Grajczak 2024) are therefore carried as `assumption` (or `derived` where arithmetic is shown) with their DOI in this file, so the ledger never claims a corpus verification it does not have.",
+    "rule": "A `sourced` entry must cite a DOI that resolves inside docs/oct-research/papers.json - the OCT-KG gate enforces it. Papers that are real but outside that snapshot (Kroos 1993, Semak 1994, Schmoeller 2022, Kaufmann 2023, Harati & Kah 2022, Kumar 2024, Zwicker 2020, Grajczak 2024) are therefore carried as `assumption` (or `derived` where arithmetic is shown) with their DOI in this file, so the ledger never claims a corpus verification it does not have. The 2025-2026 frontier refresh moved two entries the other way - `sensor.oct_spot_um` (Dib 2026) and `edge.seam_localization_ms` (Klaiber 2026) - from `derived`/`assumption` to `sourced`, because their DOIs are inside the snapshot now and their abstracts print the quoted number; see the `frontier_2026` note.",
     "related_work": "Design precedent only, cited in docs/literature.md ('Similar simulation projects') and docs/design-fpga-ai.md: Schmoeller, Neureiter, Stadter & Zaeh, 'Numerical weld pool simulation for the accuracy improvement of inline weld depth measurement based on optical coherence tomography', J. Laser Appl. 32 (2020) 022036, doi:10.2351/7.0000072; Webster et al., 'Inline coherent imaging: measuring and controlling depth in industrial laser processes' (CLEO 2012), doi:10.1364/cleo_at.2012.atu3l.5; and the open-source solvers LaserbeamFoam, beamWeldFoam, OptiPuls and MALAMUTE (URLs in the literature doc). Both DOIs are outside the embedded corpus snapshot and contribute no number to the model: they justify structure (keyhole depth vs melt-pool depth, latent heat, phase change), not constants, so no entry claims them as `sourced`.",
+    "frontier_2026": "The 2025-2026 frontier papers (docs/frontier-welding.md, docs/literature.md '2025-2026 frontier', docs/modality-audit.md) add two kinds of entry. `sourced`: a number the snapshot abstract prints (Dib 2026 OCT spot, Klaiber 2026 seam latency and error, Shen 2026 MAE/RMSE/R2, Ma 2026 loop latency, Klaiber 2025 fusion figures, Meng 2026 porosity RMSE, Solovev 2026 mAP). `assumption`: a number the snapshot cannot verify - an abstract that is empty or states no value (`oct.lag_calibration_tolerance_um`, `oct.zhang_*`), or adjacent ML-only comparison figures with no DOI in the corpus at all (`modality.*`). Neither kind is a model constant the plant reads, none of them is a WeldScope measurement, and none of them predicts a weld penetration.",
     "not_in_here": "No weld recipe, no parameter set that prescribes a weld, no predicted penetration depth. See docs/kg/concepts.md for what the corpus does not contain."
   },
   "entries": {
@@ -377,10 +378,9 @@
     "sensor.oct_spot_um": {
       "value": 34.0,
       "unit": "um",
-      "kind": "derived",
+      "kind": "sourced",
       "doi": "10.1016/j.jajp.2026.100396",
-      "derivation": "Value restated, not computed: Dib et al. 2026 ('Depth monitoring protocol for OCT in laser welding with single-mode core and ring beam configurations', J. Adv. Joining Processes) give an OCT spot of 34 um aligned to the laser. The DOI is outside the embedded corpus snapshot, so the entry cannot be `sourced`; the arithmetic-free restatement is flagged here rather than passed off as corpus-verified.",
-      "evidence": "Dib et al. 2026, doi:10.1016/j.jajp.2026.100396 - outside the embedded corpus snapshot."
+      "evidence": "Dib & Demir 2026, 'Depth monitoring protocol for OCT in laser welding with single-mode core and ring beam configurations', J. Adv. Joining Processes (embedded corpus, 2026-03): bead-on-plate on 5 mm EN AW-1050 with focal core and ring sizes of 40 um and 285 um - 'The OCT beam of 34 um was aligned with the laser beam using different laser process parameters' - with keyhole depth compared to metallographic cross-sections up to 800 mm/s. Upgraded from `derived` to `sourced` when this DOI entered the snapshot (2025-2026 frontier refresh); nothing else about the entry changed."
     },
     "sensor.oct_spot_ifsw_um": {
       "value": 50.0,
@@ -466,9 +466,9 @@
     "edge.seam_localization_ms": {
       "value": 5.0,
       "unit": "ms",
-      "kind": "assumption",
+      "kind": "sourced",
       "doi": "10.1016/j.optlastec.2026.116735",
-      "assumption": "Klaiber et al. 2026: a seam-localization pipeline on industrial edge hardware stayed within a 5.00 ms inter-frame budget at 200 frames/s, by offline replay; no closed-loop control was implemented. This is a millisecond-scale edge stage, not a sub-microsecond API."
+      "evidence": "Klaiber et al. 2026, 'Low-latency seam localization for narrow-gap laser welding on industrial edge hardware', Optics & Laser Technology (embedded corpus, 2026-10): 'During replay, the measured algorithmic processing time remained within the 5.00 ms inter-frame budget at 200 frames/s'. Offline chronological replay of images acquired during welding - no closed-loop control was implemented - so this is a millisecond-scale edge stage and not a sub-microsecond API. Upgraded from `assumption` to `sourced` when this DOI entered the snapshot (2025-2026 frontier refresh)."
     },
     "api.http_lan_min_ms": {
       "value": 20.0,
@@ -611,6 +611,132 @@
       "kind": "assumption",
       "doi": "",
       "assumption": "Time step of the 2-D axisymmetric field. A pure model choice: the sources state no time step, and the scheme is implicit (backward Euler, as in the 1-D column), so there is no CFL condition and 1 ms is a resolution/cost choice rather than a stability limit. It sits between the two time scales the model already carries - about 18 times coarser than the 5.5e-5 s capillary collapse time (keyhole.collapse_time_s) and about 24 times finer than the 24 ms laser step response (laser.step_response_s) - and a control window shorter than this advances the field by sub-stepping rather than by lengthening the window. It is not a measured thermal time constant: the ledger carries plant.thermal_tau_s as a labelled assumption for that, and the two must not be read as one number."
+    },
+    "edge.seam_rms_error_um": {
+      "value": 22.2,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2026.116735",
+      "evidence": "Klaiber et al. 2026, Optics & Laser Technology (embedded corpus, 2026-10): 'Offline evaluation on structural-steel joints yielded a root mean square tracking error of 22.2 um, with all evaluated trajectory points remaining below an absolute error of 100 um.' Camera seam localization on edge hardware, by offline replay. Context for the pre-weld geometry check (`crates/detect`); it is not a WeldScope accuracy and the model does not read it."
+    },
+    "oct.shen_mae_um": {
+      "value": 106.548,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.1364/oe.618704",
+      "evidence": "Shen, Zhang, Lan & Yang 2026, 'Robust OCT-based weld-depth estimation in laser welding using spatial-temporal context and axial evidence', Optics Express (embedded corpus, 2026-10): 'On 21 labeled B-scans, the method achieves an MAE of 106.548 um, RMSE of 141.168 um, R2 of 0.9738' - a depth trajectory from degraded OCT B-scans. The published error of an OCT-plus-machine-learning reader, quoted as context in docs/modality-audit.md; not a WeldScope accuracy, and no model code reads it."
+    },
+    "oct.shen_rmse_um": {
+      "value": 141.168,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.1364/oe.618704",
+      "evidence": "Shen et al. 2026, Optics Express (embedded corpus, 2026-10): RMSE 141.168 um on the same 21 labelled B-scans (companion of oct.shen_mae_um). Same status: a published number of an OCT reader on degraded input, context for the modality audit, not a model constant and not a WeldScope measurement."
+    },
+    "oct.shen_r2": {
+      "value": 0.9738,
+      "unit": "1",
+      "kind": "sourced",
+      "doi": "10.1364/oe.618704",
+      "evidence": "Shen et al. 2026, Optics Express (embedded corpus, 2026-10): R2 of 0.9738 (Pearson 0.9911) for the depth trajectories of oct.shen_mae_um. Dimensionless; context only."
+    },
+    "control.ma_latency_min_s": {
+      "value": 0.2,
+      "unit": "s",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2026.116093",
+      "evidence": "Ma et al. 2026, 'Online monitoring and process knowledge database-based feedback control of penetration depth during laser welding using coherent optical sensing', Optics & Laser Technology (embedded corpus, 2026-08): 'the total monitoring-control latency of the entire system is between 0.2 s and 0.4 s' (global and local monitoring errors do not exceed 0.2127 and 1.0802). Lower end of that published loop latency; context for docs/frontier-welding.md, not a constant of the WeldScope controller."
+    },
+    "control.ma_latency_max_s": {
+      "value": 0.4,
+      "unit": "s",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2026.116093",
+      "evidence": "Ma et al. 2026, Optics & Laser Technology (embedded corpus, 2026-08): upper end of the same published monitoring-control latency band (0.2-0.4 s). Companion of control.ma_latency_min_s; context only, and two orders of magnitude above the model's own control window - a closed loop that refreshes the welding speed, not a per-A-scan loop."
+    },
+    "fusion.gas_tightness_accuracy_pct": {
+      "value": 96.0,
+      "unit": "%",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2025.113441",
+      "evidence": "Klaiber, Hartmann, Hermani, Jahn & Michalowski 2025, 'Multimodal sensor fusion with SWIR imaging and audio for inline gas-tightness monitoring in laser-welded bipolar plates', Optics & Laser Technology (embedded corpus, 2025-06): 'The experimental results show a classification accuracy of 96 %'. SWIR plus airborne audio in recurrent nets - a classification figure of an indirect modality, quoted in docs/modality-audit.md; not a depth and not a WeldScope figure."
+    },
+    "fusion.gas_tightness_test_reduction_pct": {
+      "value": 47.0,
+      "unit": "%",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2025.113441",
+      "evidence": "Klaiber et al. 2025, Optics & Laser Technology (embedded corpus, 2025-06): 'The new approach reduces the number of gas-tightness tests required by 47 %.' A production-economy figure of the same fusion study; context only."
+    },
+    "ml.porosity_rmse": {
+      "value": 1.35,
+      "unit": "as printed (the abstract states no unit)",
+      "kind": "sourced",
+      "doi": "10.2351/7.0002164",
+      "evidence": "Meng, Bachmann, Yang & Rethmeier 2026, 'Universal physics-informed machine learning framework for the prediction of porosity defects in high-power laser beam welding with different metallic materials', J. Laser Appl. 38 (embedded corpus, 2026-10): 'A general root mean square error of 1.35 is achieved' for the porosity ratio across aluminium and steel. The abstract prints no unit for that RMSE, so this entry claims none either; it is an adjacent ML result, not a WeldScope porosity model."
+    },
+    "ml.defect_map": {
+      "value": 0.85,
+      "unit": "1",
+      "kind": "sourced",
+      "doi": "10.3390/s26061825",
+      "evidence": "Solovev, Klokov, Krasnov & Sokolov 2026, 'Advancing Defect Detection in Laser Welding: A Machine Learning Approach Based on Spatter Feature Analysis', Sensors 26(6) (embedded corpus, 2026-03): a hybrid CNN-transformer on IR-thermography spatter features reaches 'a mean Average Precision (mAP) of 0.85' for multi-label defect detection on 09G2S pipeline steel. A detection figure of an indirect modality; WeldScope's `crates/ai` verdict is a linear baseline and claims no such number."
+    },
+    "oct.lag_calibration_tolerance_um": {
+      "value": 15.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.1016/j.procir.2026.07.100",
+      "assumption": "The 15 um lag-calibration convergence tolerance is carried from docs/plan-frontier.md's reading of Dib, Maggioni, Colombo & Demir 2026, 'Autonomous calibration of OCT lag distance for the monitoring of the laser weld depth', Procedia CIRP 143 (doi:10.1016/j.procir.2026.07.100). The snapshot's abstract for this DOI describes the autonomous lag-distance extraction - focal-distance recognition, scanner-head/OCT synchronisation, no manual intervention - and states no tolerance value, so the number cannot be verified against the embedded corpus and is deliberately NOT carried as `sourced`. It is context for the measurement-geometry discussion in docs/frontier-welding.md: nothing in the model calibrates a lag distance, and the entry is not a model constant."
+    },
+    "oct.zhang_rmse_um": {
+      "value": 59.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.3788/IRLA20250589",
+      "assumption": "59 um RMSE is carried from docs/plan-frontier.md's reading of Zhang & Yang 2026, 'Online perception for penetration depth of laser welding based on OCT-longitudinal metallographic registration (invited)', Infrared and Laser Engineering 55(3) (doi:10.3788/IRLA20250589). The embedded snapshot carries this DOI with title and metadata but an EMPTY abstract, so no number of the paper can be verified here and none of them is `sourced`. OCT-longitudinal metallographic registration, i.e. an OCT reader supervised by cross-sections; quoted in docs/frontier-welding.md and docs/modality-audit.md, not read by the model."
+    },
+    "oct.zhang_mae_um": {
+      "value": 146.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.3788/IRLA20250589",
+      "assumption": "146 um MAE, same paper and same status as oct.zhang_rmse_um: carried from docs/plan-frontier.md, unverifiable against the embedded snapshot because its abstract there is empty. Context for the modality audit (an OCT-plus-registration reader's published error), not a model constant and not a WeldScope accuracy."
+    },
+    "oct.zhang_aline_rate_hz": {
+      "value": 34133.0,
+      "unit": "Hz",
+      "kind": "assumption",
+      "doi": "10.3788/IRLA20250589",
+      "assumption": "34,133 A-lines/s is carried from docs/plan-frontier.md's reading of Zhang & Yang 2026 (doi:10.3788/IRLA20250589), whose abstract is empty in the embedded snapshot, so the figure is unverifiable here and stays an `assumption`. Context only: it is the same order as the 40 kHz acquisition of Brezan 2023 (sensor.acquisition_hz, `sourced`) and far below the 250 kHz of the coaxial preset, and no model code reads it."
+    },
+    "modality.multi_camera_mae_mm": {
+      "value": 0.041,
+      "unit": "mm",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Adjacent ML-only result, quoted in docs/plan-modality.md and audited in docs/modality-audit.md: a 2026 multi-camera VMamba-BiFPN penetration model reports MAE 0.041 mm (RMSE 0.058 mm, 94.2 % within +-0.10 mm, 21.6 ms inference) on its own labelled dataset. No DOI for it is in the embedded corpus snapshot, so it is carried as a labelled assumption and never as `sourced`; it is a comparison figure for the verdict that OCT is not superseded, NOT a model constant - the model has no camera and predicts no penetration."
+    },
+    "modality.pinn_mae_mm": {
+      "value": 0.1136,
+      "unit": "mm",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Adjacent ML-only result, quoted in docs/plan-modality.md and docs/modality-audit.md: a 2026 physics-informed CNN-LSTM reports MAE <= 0.1136 mm (6.67 ms, 0.55 M parameters), trained on cross-sections. No DOI for it is in the embedded corpus snapshot, so it stays an `assumption`; a comparison figure for the modality audit, not a model constant."
+    },
+    "modality.multitask_error_mm": {
+      "value": 1.79,
+      "unit": "mm",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Adjacent ML-only result, quoted in docs/plan-modality.md and docs/modality-audit.md: a 2026 multi-task spatiotemporal CNN predicting penetration from top-surface images reports a 1.79 mm error - the coarse end of the indirect-modalities band and the reason docs/modality-audit.md does not call OCT superseded. No DOI for it is in the embedded corpus snapshot, so it is an `assumption`, and it is a comparison figure, not a model constant."
+    },
+    "modality.transfer_multisensor_mae_mm": {
+      "value": 0.049,
+      "unit": "mm",
+      "kind": "assumption",
+      "doi": "",
+      "assumption": "Adjacent ML-only result, quoted in docs/plan-modality.md and docs/modality-audit.md: a 2025 transfer-learning multi-sensor model reports MAE 0.049 mm on 780DP steel, with OCT as its reference - i.e. the ML is trained on OCT-labelled data, which is the augment case, not the supersede case. No DOI for it is in the embedded corpus snapshot, so it is carried as an `assumption`; comparison figure only, never a model constant."
     }
   }
 }

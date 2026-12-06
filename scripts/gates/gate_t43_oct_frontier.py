@@ -34,8 +34,12 @@ expected = [
     "10.1016/j.optlastec.2025.114545",
 ]
 
+# DOIs are case-insensitive (DOI Handbook), and the corpus set above is
+# lowercased while the expected list keeps the registered spelling
+# (`10.3788/IRLA20250589` vs `10.3788/irla20250589` in papers.json), so the
+# membership test compares the lowercased form on both sides.
 for d in expected:
-    need(d in corpus, f"snapshot corpus missing DOI {d}")
+    need(d.lower() in corpus, f"snapshot corpus missing DOI {d}")
     need(d.lower() in doc, f"frontier doc missing DOI {d}")
     need(d.lower() in lit, f"literature missing DOI {d}")
 

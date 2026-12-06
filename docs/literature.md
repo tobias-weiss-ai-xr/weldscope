@@ -10,9 +10,10 @@ corpus lives in the sibling repo
 concept knowledge graph used for the mappings in this document.
 
 **Embedded corpus: `docs/oct-research/`** — a byte-exact snapshot of
-`oct-research` at commit `52dc4b97ba75e26523e78e65fa821744108ce14d`, MIT
-License (the `LICENSE` and an attribution line travel with it); 60 curated
-papers + 59 concepts; the generated files are read-only
+`oct-research` at commit `feafc89ff6974df19fb0d747004ddee0dc56d0ee`, MIT
+License (the `LICENSE` and an attribution line travel with it); 82 curated
+papers + 59 concepts — 60 of them before the 2025–2026 frontier refresh below;
+the generated files are read-only
 (`python scripts/kg/snapshot.py --check` exits 1 when the snapshot is stale,
 `python scripts/kg/extract.py` writes the concept table into
 `docs/kg/concepts.md`). Nothing in it is regenerated here, and nothing in it
@@ -112,8 +113,9 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
   860 nm SD-OCT for weld-boundary + porosity in laser transmission welding.
 
 ### Process physics, control and cell safety (grounding the e2e model)
-The papers below are real and resolved (Crossref), but they are **not** part of
-the embedded 60-paper snapshot, so their DOIs live in `config/sources.json`
+The papers below are real and resolved (Crossref), but — with the single
+exception of Dib et al. 2026, which the 82-paper snapshot now carries — they
+are **not** part of the embedded snapshot, so their DOIs live in `config/sources.json`
 and are quoted here as well. The OCT-KG gate accepts a DOI that is either in
 the corpus or in the ledger; in the ledger these papers are carried as
 `assumption` (or `derived` where the arithmetic is shown), never as `sourced`,
@@ -138,7 +140,8 @@ so no corpus-verification claim is made for them. Each entry states the one numb
 - **Dib et al.** "Depth monitoring protocol for OCT in laser welding with
   single-mode core and ring beam configurations." *J. Adv. Joining Processes*
   (2026), doi:10.1016/j.jajp.2026.100396 → OCT spot 34 um, aligned to the laser. **Anchors
-  `sensor.oct_spot_um`.**
+  `sensor.oct_spot_um`.** Inside the snapshot since the 2025–2026 refresh, so
+  the entry is now `sourced` (it was `derived` while the DOI sat outside it).
 - **Harati & Kah.** "Laser welding of aluminum battery tab to variable Al/Cu
   busbars in Li-ion battery joint." *AIMS Materials Science* 9 (2022) 1053, doi:10.3934/matersci.2022053 →
   >120 °C for 4 s is the cell-safety statement; tab welding at 142-175 mm/s.
@@ -161,13 +164,161 @@ so no corpus-verification claim is made for them. Each entry states the one numb
   18 us loop response is the model's assumption, not the paper's number.
   **Anchors `ici.loop_response_s`.**
 
+## 2025-2026 frontier
+
+The 82-paper snapshot carries a second wave of welding papers: 2025–2026 work on
+OCT depth extraction, on the measurement geometry, and on the neighbouring
+modalities. Full tables, the TRUMPF author/patent side and the reading rules live
+in `docs/frontier-welding.md`; the modality verdict (OCT is not superseded, ML
+augments it) is audited in `docs/modality-audit.md`. **Nothing in this section is
+a measurement by WeldScope, and none of it is a predicted weld penetration** —
+these are other groups' published numbers, quoted with their DOI.
+
+### OCT and in-process depth
+
+- **Dib & Demir.** "Depth monitoring protocol for OCT in laser welding with
+  single-mode core and ring beam configurations." *J. Adv. Joining Processes*
+  (2026), doi:10.1016/j.jajp.2026.100396 → 34 µm OCT beam aligned to a 40 µm
+  core / 285 µm ring fibre laser on 5 mm EN AW-1050; keyhole depth followed up to
+  800 mm/s; fine alignment is the sensitivity. **Anchors `sensor.oct_spot_um`
+  (`sourced`).**
+- **Dib, Maggioni, Colombo & Demir.** "Autonomous calibration of OCT lag
+  distance for the monitoring of the laser weld depth." *Procedia CIRP* 143
+  (2026), doi:10.1016/j.procir.2026.07.100 → autonomous lag calibration:
+  focal-distance recognition, scanner-head/OCT synchronisation and lag-distance
+  extraction without manual intervention.
+- **Pordzik, Reinheimer, Möbus & Seefeld.** "Enhancement of OCT signal
+  interpretability in deep penetration laser welding of aluminum." *J. Adv.
+  Joining Processes* (2026), doi:10.1016/j.jajp.2026.100385 → on-line X-ray next
+  to OCT; archetypical 3-D keyhole shapes correlate with the OCT point
+  distribution beyond the keyhole depth.
+- **Ma, Lyu, Wang et al.** "Online monitoring and process knowledge
+  database-based feedback control of penetration depth during laser welding
+  using coherent optical sensing." *Optics & Laser Technology* (2026),
+  doi:10.1016/j.optlastec.2026.116093 → empirical-mode decomposition plus a
+  process-knowledge database close the loop on a coherent depth trace; total
+  monitoring-control latency 0.2–0.4 s. **Anchors `control.ma_latency_min_s` /
+  `control.ma_latency_max_s` (`sourced`).**
+- **He, Shu, Li et al.** "Penetration depth monitoring in laser welding via
+  end-to-end deep learning with a spatial–intensity representation of optical
+  coherence tomography." *Optics & Laser Technology* (2026),
+  doi:10.1016/j.optlastec.2026.116583 → end-to-end DL on a spatial–intensity
+  representation of OCT (metadata only in the snapshot: no abstract).
+- **Shen, Zhang, Lan & Yang.** "Robust OCT-based weld-depth estimation in laser
+  welding using spatial-temporal context and axial evidence." *Optics Express*
+  (2026), doi:10.1364/oe.618704 → depth trajectories from degraded B-scans: MAE
+  106.548 µm, RMSE 141.168 µm, R² 0.9738 on 21 labelled B-scans. **Anchors
+  `oct.shen_mae_um` / `oct.shen_rmse_um` / `oct.shen_r2` (`sourced`).**
+- **Yao, Zhang, Zhu, Bian & Yang.** "Signal enhancement for OCT weld-depth
+  monitoring via adaptive maximum intensity projection." *SPIE High-Power Laser
+  Materials Processing XV* (2026), doi:10.1117/12.3079846 → a closed-form
+  adaptive MIP window trades SNR against temporal responsiveness.
+- **Ding, Zhang, Zhu, Bian & Yang.** "Real-time laser weld depth sensing with
+  deep learning trained on paired OCT and metallography cross sections." *SPIE*
+  (2026), doi:10.1117/12.3079832 → pixel-level longitudinal OCT/metallography
+  pairs supervise a lightweight Transformer.
+- **Li, Zhang, Gu et al.** "Needle-beam OCT with diffractive phase design for
+  real-time keyhole depth measurement in laser welding." *SPIE* (2026),
+  doi:10.1117/12.3079617 → a needle-shaped beam from a diffractive phase plate
+  extends the depth of focus, so the keyhole bottom stays visible without
+  refocusing.
+- **Xie, Ma, Zhang et al.** "Keyhole morphology monitoring in laser welding
+  using optical coherence tomography." *Chinese Optics Letters* 23 (2025),
+  doi:10.3788/col202523.031201 → scanned OCT reconstructs the keyhole; the
+  keyhole lag behind the beam grows with welding speed.
+- **Zhang & Yang.** "Online perception for penetration depth of laser welding
+  based on OCT-longitudinal metallographic registration (invited)." *Infrared and
+  Laser Engineering* 55(3) (2026), doi:10.3788/IRLA20250589 → journal version of
+  the OCT-longitudinal-metallography registration (metadata only in the
+  snapshot: no abstract, so the entry is `assumption`, not `sourced`).
+- **Lin, Xie, Ma et al.** "Laser Welding Online Monitoring Method Based on
+  Dual-Channel OCT." *Chinese Journal of Lasers* 53(16) (2026),
+  doi:10.3788/cjl251418 → two OCT channels in one online setup (metadata only).
+
+### General cutting-edge welding (process, defects, other modalities)
+
+- **Klaiber, Schwarzkopf, Stambke et al.** "Low-latency seam localization for
+  narrow-gap laser welding on industrial edge hardware." *Optics & Laser
+  Technology* (2026), doi:10.1016/j.optlastec.2026.116735 → 22.2 µm RMS seam
+  error inside a 5.00 ms inter-frame budget at 200 frames/s, by offline replay
+  (no closed loop). **Anchors `edge.seam_localization_ms` /
+  `edge.seam_rms_error_um` (`sourced`).**
+- **Klaiber, Hartmann, Hermani et al.** "Multimodal sensor fusion with SWIR
+  imaging and audio for inline gas-tightness monitoring in laser-welded bipolar
+  plates." *Optics & Laser Technology* (2025),
+  doi:10.1016/j.optlastec.2025.113441 → 96 % classification, 47 % fewer
+  pressure-drop tests. **Anchors `fusion.gas_tightness_accuracy_pct` /
+  `fusion.gas_tightness_test_reduction_pct` (`sourced`).**
+- **Meng, Bachmann, Yang & Rethmeier.** "Universal physics-informed machine
+  learning framework for the prediction of porosity defects in high-power laser
+  beam welding with different metallic materials." *J. Laser Appl.* 38 (2026),
+  doi:10.2351/7.0002164 → dimensionless features (Stokes number, keyhole aspect
+  ratio) predict porosity across Al and steel with a general RMSE of 1.35.
+  **Anchors `ml.porosity_rmse` (`sourced`).**
+- **Meena, Lassila, Lönn et al.** "Effect of sheet-thickness ratio on fluid flow
+  and keyhole dynamics in laser wobble lap welding of AA1050 aluminum." *J.
+  Adv. Joining Processes* (2026), doi:10.1016/j.jajp.2026.100426 → the battery-tab
+  interface position (1–3 / 1.5–2.5 / 2–2 mm) sets melt-pool convection and
+  keyhole stability.
+- **Aryan, Orr, Hetrick, Zhang & Zhang.** "Experimental and computational study
+  of temperature- and angle-dependent laser absorption in keyhole welding of
+  copper along non-linear paths." *J. Mater. Process. Technol.* (2026),
+  doi:10.1016/j.jmatprotec.2026.119292 → copper absorptivity from Fresnel
+  relations in a VOF + ray-tracing solver, validated on hairpin welds.
+- **Chetan, Courtois, Cadiou et al.** "Unified model integrating level set and
+  modified ray-tracing methods for laser welding simulation." *J. Laser Appl.*
+  (2026), doi:10.2351/7.0002060 → level-set free surface and ray tracing in one
+  temporal solver, with a porosity prediction.
+- **Yan, Hou, Wu et al.** "Numerical investigation of keyhole dynamics, molten
+  pool flow, and bubble evolution in oscillating laser welding of
+  Ti–6Al–2Zr–1Mo–3Nb alloy." *J. Mater. Process. Technol.* (2026),
+  doi:10.1016/j.jmatprotec.2026.119558 → zigzag and circular oscillation widen
+  the keyhole opening (7.65 / 10.96 mm² against 3.55–5.13 mm² linear).
+- **Tao, Gao, Li et al.** "Numerical simulation of audible sound generation from
+  keyhole dynamics in oscillation laser welding of Ti-6Al-4V alloy." *Welding in
+  the World* (2026), doi:10.1007/s40194-026-02443-w → sound as an indirect
+  keyhole proxy (metadata only in the snapshot: no abstract).
+- **Solovev, Klokov, Krasnov & Sokolov.** "Advancing Defect Detection in Laser
+  Welding: A Machine Learning Approach Based on Spatter Feature Analysis."
+  *Sensors* 26(6) (2026), doi:10.3390/s26061825 → IR thermography plus spatter
+  features with a hybrid CNN-transformer, mAP 0.85. **Anchors `ml.defect_map`
+  (`sourced`).**
+- **Aminzadeh, Karganroudi, Omidi, Barka & El Ouafi.** "Data-driven porosity
+  monitoring in aluminum laser welding: integration of high-speed imaging and
+  machine learning." *Optics & Laser Technology* (2025),
+  doi:10.1016/j.optlastec.2025.114545 → high-speed imaging plus ML for porosity
+  (metadata only in the snapshot: no abstract).
+
+### What the frontier does and does not change here
+
+* It changes **which numbers the ledger may call `sourced`**: the Dib 2026 and
+  Klaiber 2026 DOIs are inside the snapshot now, so `sensor.oct_spot_um` and
+  `edge.seam_localization_ms` moved from `derived`/`assumption` to `sourced`
+  with a quoted evidence line. Nothing else moved.
+* It adds **adjacent, non-model numbers** as `assumption` entries — the
+  camera/ML penetration errors compared in `docs/modality-audit.md`, and the
+  figures whose abstract the snapshot does not carry. They are context, never
+  model constants, and never a `sourced` claim the corpus cannot back.
+* It does **not** turn any of this into a WeldScope measurement, a calibration
+  or an implemented method: adaptive MIP, axial-evidence retrieval, needle-beam
+  optics, OCT/metallography registration and autonomous lag calibration stay
+  published methods, listed as candidates.
+* The **TRUMPF patent publications** (WO2025088106A1, WO2026052430A1,
+  WO2026052460A1, WO2026087268A1, US20260316180A1) are inventor side of the same
+  frontier. They are not in the corpus — a patent publication has no DOI and no
+  peer review — so no entry cites one and no number is taken from them; the
+  table is in `docs/frontier-welding.md`.
+
 ## Material and thermal constants
 
 The reduced-order thermal/melt model behind the physical mode
-(`docs/design-fpga-ai.md` §21) needs material data, and **the embedded 60-paper
-snapshot is silent on material properties**: no abstract in
-`docs/oct-research/papers.json` states a density, a thermal conductivity, a
-specific heat, a melting point, a latent heat or an absorptivity, and the
+(`docs/design-fpga-ai.md` §21) needs material data, and **the embedded 82-paper
+snapshot prints no material property value**: no abstract in
+`docs/oct-research/papers.json` gives a number for a density, a thermal
+conductivity, a specific heat, a melting point, a latent heat or an absorptivity
+(Aryan et al. 2026, doi:10.1016/j.jmatprotec.2026.119292, *computes* copper
+absorptivity from temperature- and angle-dependent Fresnel relations but prints
+no value in its abstract), and the
 papers that do report the joint geometry (Sokolov 2020,
 doi:10.2351/7.0000336; Brežan 2023, doi:10.2351/7.0000803) print no property
 values for the Al 1050 and Ni-plated Cu foils they weld.
@@ -275,8 +426,8 @@ the machinery that solves them alone: no code, no property function and no numbe
 is taken from any of the four.
 
 **Schmoeller et al. 2020** (*J. Laser Appl.* 32, 022036,
-doi:10.2351/7.0000072 — real, resolved, and outside the embedded 60-paper
-snapshot, so it contributes no `sourced` number) is the reason the model keeps
+doi:10.2351/7.0000072 — real, resolved, and outside the embedded snapshot
+(82 papers, and still not one of them), so it contributes no `sourced` number) is the reason the model keeps
 **two depths apart, and in 2-D two radii apart**: their numerical weld-pool
 simulation, built to improve the accuracy of inline OCT weld-depth measurement,
 shows that the OCT keyhole depth and the melt-pool depth differ by a melt film
