@@ -196,3 +196,74 @@ test('simulation map: the 2-D axisymmetric chain, term by term, and what each te
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The published-anchor validation box (VALIDATION-SITE): the simulation page
+// publishes the gap between the 2-D model and one published number, and keeps
+// the honesty rules in the same box — not calibrated, model-vs-published and
+// not a sensor measurement, no predicted weld penetration — so the anchor can
+// never be read as an agreement, a pass or an accuracy figure.
+const TERMS_VALIDATION = [
+  'published anchor', 'sokolov', '0.68', '800 w', '175 mm/s', '20 ms',
+  '0.041', 'residual', '0.639', 'not calibrated', 'model-vs-published',
+  'no predicted weld penetration', 'doi:10.2351/7.0000336',
+  'validate_anchors', 'not a sensor measurement',
+];
+// wording that would turn the audit into a claim it must not make
+const FORBIDDEN_VALIDATION = [
+  /agrees? with the published/, /matches the published/, /within the published uncertainty/,
+  /validated (the |this )?model/, /validation (passed|succeeded|success)/,
+];
+
+test('simulation map: the validation box publishes the gap and closes none of it', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#validation');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/validation/i);
+  await expect(box.locator('h2')).toContainText(/not closed/);
+
+  // the numbers and the rules, read as rendered text of the box itself
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_VALIDATION) {
+    expect(text, `the validation box must say '${term}'`).toContain(term);
+  }
+  for (const re of FORBIDDEN_VALIDATION) {
+    expect(re.test(text), `the validation box must not claim ${re}`).toBe(false);
+  }
+
+  // the three numbers of the audit sit in a table: anchor, prediction, residual
+  const rows = box.locator('table.audit tbody tr');
+  await expect(rows).toHaveCount(4);
+  const numbers = [];
+  for (let i = 0; i < 4; i++) {
+    numbers.push((await rows.nth(i).locator('td.num').innerText()).replace(/\s+/g, ' '));
+  }
+  expect(numbers[0]).toContain('0.68');
+  expect(numbers[1]).toContain('0.041');
+  expect(numbers[2]).toContain('0.639');
+  expect(numbers[3].toLowerCase()).toContain('not calibrated');
+  // the residual row is the one that carries the gap, and it says the sign
+  await expect(rows.nth(2)).toContainText('model − published');
+  await expect(rows.nth(2).locator('td.num')).toContainText('−');
+
+  // the box is linked from the page's own list of what it is not, and points
+  // at the audit document and the two gates that keep it honest
+  await expect(page.locator('section#not a[href="#validation"]')).toHaveCount(1);
+  await expect(box.locator('a[href*="docs/validation.md"]')).toHaveCount(1);
+  await expect(box).toContainText('gate_t41_validation.py');
+  await expect(box).toContainText('gate_t42_validation_site.py');
+  // the banner names it, so the box is findable from the top of the page
+  await expect(page.locator('.banner')).toContainText('published-anchor audit');
+  await expect(page.locator('.banner')).toContainText('not calibrated');
+
+  // the rest of the page kept its own disclaimers
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  expect(body).toContain('synthetic');
+  expect(body).toContain('no predicted weld penetration');
+  expect(body).toContain('not to scale');
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
