@@ -71,6 +71,12 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
   ARM laser; TwinTec dual-beam OCT (keyhole bottom + surface reference);
   "keyhole mapping" improves accuracy 0.22 → 0.11 mm. **Directly validates
   WeldScope's battery-connector use case and its ~sub-100 µm regime.**
+  *Verified against the snapshot:* the record carries the paper's **abstract
+  and no full text**. Of the figures the ledger takes from it, that abstract
+  prints the two foils, the 0.22 → 0.11 mm error and the 20 µm window, and prints
+  **no welding speed, no power level and no penetration depth** — so the ledger
+  entries that carry those figures are `assumption`, not `sourced`. Details in
+  [Verification of the named entries](#verification-of-the-named-entries-sokolov-2020-brezan-2023-dib-2026).
 - **Sokolov et al.** "Keyhole mapping to enable closed-loop weld penetration
   depth control…" *J. Laser Appl.*, 2020. doi:10.2351/7.0000086 (OA) →
   closed-loop penetration-depth control; decouples heat input (in-plane) from
@@ -81,6 +87,11 @@ of physically consistent spectra, which is exactly what `crates/sim` provides.
   40 kHz acquisition; OCT penetration depth + plasma/back-reflection
   photodiodes; 87% classification of weld scenarios. **Anchors the 100 kHz
   frame-rate target and confirms sensor-fusion headroom.**
+  *Verified against the snapshot:* the abstract prints the 0.2 mm Cu foil, the
+  2 mm Al 1050 plate, the 40 kHz acquisition and the 87 % accuracy; it states
+  **no axial resolution, no measuring range and no wavelength**, so the preset
+  built on that 40 kHz leaves those three fields at 0 rather than inventing
+  them. Its volume (`35`) is Crossref metadata, not a snapshot field.
 
 ### Scanning OCT / melt-pool fluctuations (JLU/GSI, copper)
 - **Will, Jeron, Hoelbling et al.** "In-Process Analysis of Melt Pool
@@ -500,6 +511,83 @@ them, and the three scenarios in `config/presets/scenarios/` reuse the same
 block — while `depth_bin_um` (5 µm, and 2 µm in the scenarios) is a WeldScope
 model choice, not a datasheet figure, and every record produced with these
 presets remains synthetic data.
+## Verification of the named entries (Sokolov 2020, Brezan 2023, Dib 2026)
+
+The three papers the model leans on hardest were rechecked **field by field**
+against the embedded snapshot — DOI, volume, resolution and evidence text — and
+everything the snapshot cannot confirm was relabeled instead of quietly kept.
+The rule is mechanical now, not narrative: `python scripts/gates/gate_t56_literature_verify.py`
+reads `docs/oct-research/papers.json` and `config/sources.json` and refuses a
+`sourced` entry whose abstract does not print the number it carries.
+
+**What a snapshot record carries.** `title`, `authors`, `date`, `category`,
+`subcategory`, `venue`, `url`, `abstract` — nothing else. It carries **no
+volume, no issue, no page range and no full text**. Two consequences, stated
+once here and applied everywhere below:
+
+* **Volume and pages are context, not verification.** The `J. Laser Appl. 32, 1`
+  (Sokolov 2020), `J. Laser Appl. 35, 1` (Brežan 2023) and `Procedia CIRP 143`
+  (Dib et al. 2026) that appear in the ledger and in the citations above are
+  Crossref/OpenAlex metadata. They identify the paper; the snapshot does not
+  confirm them, so no entry is `sourced` *because* of a volume.
+* **No OCT axial resolution, measuring range or wavelength appears in any of
+  these abstracts** — not Sokolov's, not Brežan's, not Dib's. So no ledger entry
+  claims one, and `config/presets/literature-generic.json` (the preset built on
+  Brežan's 40 kHz) leaves its axial resolution, measuring range and wavelength
+  at 0 rather than inventing them. The 12 µm / 0.5–5 mm / 820–860 nm block used
+  by the coaxial preset is a different source — the sensor-class datasheet
+  figures above — with its own label.
+
+| Paper | DOI resolves in the snapshot | Volume / pages | Axial resolution |
+|---|---|---|---|
+| Sokolov, Franciosa et al. 2020, battery-tab OCT | `10.2351/7.0000336` — yes, J. Laser Appl., 2020-12 | not carried (`32, 1` is Crossref metadata) | not stated in the abstract |
+| Sokolov, Franciosa, Al Botros & Ceglarek 2020, keyhole mapping for closed-loop control | `10.2351/7.0000086` — yes, J. Laser Appl., 2020-06 | not carried | not stated in the abstract |
+| Brežan, Franciosa, Jezeršek & Ceglarek 2023, OCT + photodiodes | `10.2351/7.0000803` — yes, J. Laser Appl., 2023-01 | not carried (`35, 1` is Crossref metadata) | not stated in the abstract |
+| Dib & Demir 2026, depth-monitoring protocol | `10.1016/j.jajp.2026.100396` — yes, J. Adv. Joining Processes, 2026-03 | not carried | not stated in the abstract |
+| Dib, Maggioni, Colombo & Demir 2026, autonomous lag calibration | `10.1016/j.procir.2026.07.100` — yes, Procedia CIRP, 2026-08 | not carried (`143` is Crossref metadata) | not stated in the abstract |
+
+**The evidence text, entry by entry.** "Printed" means the snapshot's abstract
+carries the figure; the gate compares strings, not intentions.
+
+| Ledger key | Value | Kind | Does the abstract of that DOI print it? |
+|---|---|---|---|
+| `joint.alcu.top_um` | 450 µm | `sourced` | yes — "Al 1050 foil 450 μm" |
+| `joint.alcu.bottom_um` | 300 µm | `sourced` | yes — "Ni-plated Cu foil 300 μm" |
+| `joint.alcu.wpd_error_core_mm` | 0.22 mm | `sourced` | yes — "from the average error of 0.22 mm" |
+| `joint.alcu.wpd_error_ring_mm` | 0.11 mm | `sourced` | yes — "to 0.11 mm" |
+| `joint.alcu.oct_window_um` | 20 µm | `sourced` | yes — "is below 20 μm in length" |
+| `joint.alcu.speed_mm_s` | 175 mm/s | `assumption` (was `sourced`) | **no** — the abstract prints no welding speed |
+| `joint.alcu.core_min_w` | 650 W | `assumption` (was `sourced`) | **no** — no power level in the abstract |
+| `joint.alcu.ring_w` | 900 W | `assumption` (was `sourced`) | **no** — same |
+| `joint.alcu.pwc_core_only_mm` | 0.68 ± 0.03 mm | `assumption` (was `sourced`) | **no** — no penetration depth in the abstract |
+| `joint.alcu.pwc_core_ring_mm` | 0.78 ± 0.02 mm | `assumption` (was `sourced`) | **no** — same |
+| `joint.alcu.distinct_error_mm` | 0.15 mm | `assumption` (was `sourced`) | **no** — no 0.15 mm threshold in the abstract |
+| `joint.alcu.modality_index_min` | 0.3 | `assumption` (was `sourced`) | **no** — no modality index in the abstract |
+| `joint.alcu.oct_window_across_um` | 10 µm | `assumption` (was `sourced`) | **no** — the abstract prints the 20 µm length only |
+| `joint.alcu.twintec_path_um` | 150 µm | `assumption` (was `sourced`) | **no** — TwinTec is named, no path length is printed |
+| `laser.power_step_limit_w` | 150 W | `derived` | arithmetic 800 − 650 W over two `assumption` inputs, and its derivation says so |
+| `joint.cual.top_um` | 200 µm | `sourced` | yes — "0.2 mm thick Cu foils" |
+| `joint.cual.bottom_um` | 2000 µm | `sourced` | yes — "2 mm thick Al 1050 plates" |
+| `sensor.acquisition_hz` | 40 kHz | `sourced` | yes — "The acquisition frequency of all signals was 40 kHz" |
+| `defocus.offset_um` | 20 µm | `assumption` | **no** — focal offset is named, no blur width is printed |
+| `sensor.oct_spot_um` | 34 µm | `sourced` | yes — "The OCT beam of 34 µm" |
+| `oct.lag_calibration_tolerance_um` | 15 µm | `assumption` | **no** — that abstract states no tolerance |
+
+**What that changes and what it does not.** Nine Sokolov entries lost their
+`sourced` label and none of their values: 175 mm/s, 650 W, 900 W, 0.68 mm,
+0.78 mm, 0.15 mm, modality index 0.3, 10 µm and 150 µm are the same numbers the
+model always read, from the same paper. They are figures of the paper's **body**,
+which the snapshot does not hold, so the ledger stops calling them
+corpus-verified and says where they come from instead. No model constant moved,
+and none may move without a source. The published anchor is unchanged in
+character: a model-vs-published residual printed next to a labelled figure,
+never a calibration, and never a predicted weld penetration.
+
+The older labels still stand in the tables of `docs/validation.md`,
+`docs/measurement-uncertainty.md` and `docs/design-fpga-ai.md`. Those documents
+belong to other tasks; the ledger and this page are the authoritative label, and
+the mismatch is recorded here rather than left to be discovered.
+
 ## Knowledge graph → WeldScope mapping
 
 The `oct-research` concept graph (59 concepts, 113 co-occurrence edges) was
@@ -530,9 +618,9 @@ Each entry carries a `value`, a `unit`, a `kind` and its provenance:
 
 | Kind | Meaning | Examples |
 |---|---|---|
-| `sourced` | a number printed by a paper **inside** `docs/oct-research/` (DOI + evidence quoted) | Al 1050 450 um / Ni-plated Cu 300 um, 175 mm/s, 650 W minimum core, 800 W → 0.68 ± 0.03 mm, 650 W + 900 W ring → 0.78 ± 0.02 mm, OCT error 0.22 → 0.11 mm, OCT window 20 um (all Sokolov 2020, doi:10.2351/7.0000336); 40 kHz acquisition (Brežan 2023, doi:10.2351/7.0000803); OCT spot ≈50 um vs 55 um single-mode process spot (Schmoeller 2019, doi:10.2351/1.5096104); ICI 312 kHz line rate (Webster 2014, doi:10.1364/ol.39.006217); >80 % of ICI depth samples within ±14 um of X-ray (Fleming 2023, doi:10.1016/j.addma.2023.103798); <5 % mean depth error (Boley 2019, doi:10.1016/j.optlaseng.2019.03.014) |
-| `derived` | computed here, arithmetic shown | `keyhole.collapse_time_s` = sqrt(r0^3 rho / gamma) = 5.5e-5 s (Kroos 1993); `laser.power_step_limit_w` = 800 W − 650 W = 150 W (Sokolov 2020); `plant.depth_exponent_v` = −1 from d ~ v* · D_spot / v_feed with v* ~ P^(1/4) (Semak 1994) |
-| `assumption` | not verifiable against the snapshot: the paper is outside it, or the sources are silent | `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so; `material.al.*` / `material.cu.*` densities, conductivities, specific heats, melting points, latent heats and `laser.absorptivity_al` 0.10 / `_cu` 0.05 — **nominal pure-metal figures, the corpus is silent on material properties** (see "Material and thermal constants"); the 2-D axisymmetric set `material.*.k_temp_coeff` -5e-4 / -1e-4 1/K, `material.*.cp_temp_coeff` 2e-4 1/K, `recoil.pressure_ratio` 0.55, `marangoni.gradient` 1e-4 N/(m K), `plume.absorption_coeff_m_inv` 100 1/m, `field2d.cells` 64, `field2d.radius_cells` 32, `field2d.step_s` 1e-3 s — **no recoil, Marangoni or plume paper exists in the corpus, and no paper prescribes a grid: model choices, not measured values** (see "2-D axisymmetric modelling") |
+| `sourced` | a number **printed by the abstract** of a paper **inside** `docs/oct-research/` (DOI + the abstract quoted verbatim) | Al 1050 450 um / Ni-plated Cu 300 um, OCT error 0.22 → 0.11 mm, OCT window 20 um — the five figures the snapshot abstract of Sokolov 2020 prints (doi:10.2351/7.0000336); 0.2 mm Cu foil on 2 mm Al 1050 and 40 kHz acquisition (Brežan 2023, doi:10.2351/7.0000803); OCT spot 34 um (Dib & Demir 2026, doi:10.1016/j.jajp.2026.100396); OCT spot ≈50 um vs 55 um single-mode process spot (Schmoeller 2019, doi:10.2351/1.5096104); ICI 312 kHz line rate (Webster 2014, doi:10.1364/ol.39.006217); >80 % of ICI depth samples within ±14 um of X-ray (Fleming 2023, doi:10.1016/j.addma.2023.103798); <5 % mean depth error (Boley 2019, doi:10.1016/j.optlaseng.2019.03.014) |
+| `derived` | computed here, arithmetic shown | `keyhole.collapse_time_s` = sqrt(r0^3 rho / gamma) = 5.5e-5 s (Kroos 1993); `laser.power_step_limit_w` = 800 W − 650 W = 150 W (Sokolov 2020 — over two inputs the ledger itself labels `assumption`, and its derivation says so); `plant.depth_exponent_v` = −1 from d ~ v* · D_spot / v_feed with v* ~ P^(1/4) (Semak 1994) |
+| `assumption` | not verifiable against the snapshot: the paper is outside it, or — the paper being inside it — the snapshot's abstract does not print the figure, or the sources are silent | Sokolov 2020's 175 mm/s, 650 W core, 900 W ring, 0.68 mm and 0.78 mm penetration depth, the 0.15 mm / modality-index-0.3 'distinct' threshold, 10 um across the welding direction and the 150 um TwinTec path — the paper is in the snapshot, its abstract prints none of these figures (see "Verification of the named entries"); `laser.step_response_s` 24 ms, `control.oct_cadence_s` 6 ms, `laser.power_offset_w` −30 W, 1.7-6.1 % on EN AW-6082 (Schmoeller 2022 / Kaufmann 2023); `joint.busbar.*` 0.9 mm / 0.3 mm / 63 % (Kumar 2024); `cell.tcrit_c` 65 °C, `cell.t_probe_c` 120 °C for 4 s (Kaufmann 2023, Harati & Kah 2022); `powermod.*` 50-200 Hz (Grajczak 2024); `ici.loop_response_s` 18 us (Wright, arXiv:1404.4419); `plant.thermal_tau_s` 20 ms — **no source states a thermal time constant**, the ledger says so; `material.al.*` / `material.cu.*` densities, conductivities, specific heats, melting points, latent heats and `laser.absorptivity_al` 0.10 / `_cu` 0.05 — **nominal pure-metal figures, the corpus is silent on material properties** (see "Material and thermal constants"); the 2-D axisymmetric set `material.*.k_temp_coeff` -5e-4 / -1e-4 1/K, `material.*.cp_temp_coeff` 2e-4 1/K, `recoil.pressure_ratio` 0.55, `marangoni.gradient` 1e-4 N/(m K), `plume.absorption_coeff_m_inv` 100 1/m, `field2d.cells` 64, `field2d.radius_cells` 32, `field2d.step_s` 1e-3 s — **no recoil, Marangoni or plume paper exists in the corpus, and no paper prescribes a grid: model choices, not measured values** (see "2-D axisymmetric modelling") |
 
 The rule is enforced, not narrative: a `sourced` entry whose DOI is not in
 `docs/oct-research/papers.json` fails `python scripts/gates/gate_t20_kg.py`,

@@ -4,7 +4,7 @@
     "purpose": "Provenance ledger of every constant the end-to-end model (crates/sim, crates/pipeline, the e2e binary) uses. The model reads its plant constants from here and fails closed when an entry is missing.",
     "corpus": "docs/oct-research/ - byte-exact snapshot of the sibling oct-research repository (MIT License), see docs/oct-research/SNAPSHOT.md for the upstream commit.",
     "kinds": {
-      "sourced": "The value is a number printed by a paper that is inside the embedded corpus snapshot; `doi` + `evidence` quote it.",
+      "sourced": "The value is a number printed by the abstract that the embedded corpus snapshot carries for that DOI; `doi` + `evidence` quote the abstract verbatim. A number that only the paper's full text prints is `assumption`, because the snapshot holds no full text (see `verification_2026`).",
       "derived": "The value is computed here from other entries or from an explicit formula; `derivation` shows the arithmetic.",
       "assumption": "The value cannot be verified against the embedded corpus: the paper is outside the snapshot, or the sources are silent. `assumption` says which of the two, and names the paper when there is one.",
       "": "An empty `doi` means: no paper at all, pure model choice."
@@ -12,6 +12,7 @@
     "rule": "A `sourced` entry must cite a DOI that resolves inside docs/oct-research/papers.json - the OCT-KG gate enforces it. Papers that are real but outside that snapshot (Kroos 1993, Semak 1994, Schmoeller 2022, Kaufmann 2023, Harati & Kah 2022, Kumar 2024, Zwicker 2020, Grajczak 2024) are therefore carried as `assumption` (or `derived` where arithmetic is shown) with their DOI in this file, so the ledger never claims a corpus verification it does not have. The 2025-2026 frontier refresh moved two entries the other way - `sensor.oct_spot_um` (Dib 2026) and `edge.seam_localization_ms` (Klaiber 2026) - from `derived`/`assumption` to `sourced`, because their DOIs are inside the snapshot now and their abstracts print the quoted number; see the `frontier_2026` note.",
     "related_work": "Design precedent only, cited in docs/literature.md ('Similar simulation projects') and docs/design-fpga-ai.md: Schmoeller, Neureiter, Stadter & Zaeh, 'Numerical weld pool simulation for the accuracy improvement of inline weld depth measurement based on optical coherence tomography', J. Laser Appl. 32 (2020) 022036, doi:10.2351/7.0000072; Webster et al., 'Inline coherent imaging: measuring and controlling depth in industrial laser processes' (CLEO 2012), doi:10.1364/cleo_at.2012.atu3l.5; and the open-source solvers LaserbeamFoam, beamWeldFoam, OptiPuls and MALAMUTE (URLs in the literature doc). Both DOIs are outside the embedded corpus snapshot and contribute no number to the model: they justify structure (keyhole depth vs melt-pool depth, latent heat, phase change), not constants, so no entry claims them as `sourced`.",
     "frontier_2026": "The 2025-2026 frontier papers (docs/frontier-welding.md, docs/literature.md '2025-2026 frontier', docs/modality-audit.md) add two kinds of entry. `sourced`: a number the snapshot abstract prints (Dib 2026 OCT spot, Klaiber 2026 seam latency and error, Shen 2026 MAE/RMSE/R2, Ma 2026 loop latency, Klaiber 2025 fusion figures, Meng 2026 porosity RMSE, Solovev 2026 mAP). `assumption`: a number the snapshot cannot verify - an abstract that is empty or states no value (`oct.lag_calibration_tolerance_um`, `oct.zhang_*`), or adjacent ML-only comparison figures with no DOI in the corpus at all (`modality.*`). Neither kind is a model constant the plant reads, none of them is a WeldScope measurement, and none of them predicts a weld penetration.",
+    "verification_2026": "Recheck of the three papers the model leans on hardest, run against the embedded snapshot: Sokolov, Franciosa et al. 2020 (doi:10.2351/7.0000336 and doi:10.2351/7.0000086), Brezan, Franciosa, Jezersek & Ceglarek 2023 (doi:10.2351/7.0000803) and Dib & Demir 2026 (doi:10.1016/j.jajp.2026.100396, with Dib, Maggioni, Colombo & Demir 2026, doi:10.1016/j.procir.2026.07.100). What a snapshot record carries: title, authors, date, category, venue, url and abstract - nothing else. It carries no volume, no issue, no page range and no full text, and none of these five abstracts states an OCT axial resolution, a measuring range or a wavelength. Three rules follow, and `python scripts/gates/gate_t56_literature_verify.py` enforces them: (1) a `sourced` entry may only quote a number that the snapshot abstract of its DOI prints, and its evidence quotes that abstract verbatim; (2) a figure the abstract does not print - a table of the paper's body, or a bibliographic field such as a volume - is carried as `assumption` (or as `derived` whose inputs are so labelled) and its text says that the snapshot does not confirm it; (3) volume and page numbers quoted in this file and in docs/literature.md are Crossref/OpenAlex metadata given as context, never a snapshot verification. Applied to Sokolov 2020 that keeps five `sourced` labels (450 um, 300 um, 0.22 mm, 0.11 mm, 20 um) and moves nine to `assumption` (175 mm/s, 650 W, 900 W, 0.68 mm, 0.78 mm, 0.15 mm, modality index 0.3, 10 um, 150 um). No value changed and no model constant moved - only the labels and the evidence text did. Brezan 2023 (200 um, 2000 um, 40 kHz) and Dib 2026 (34 um OCT spot) keep their `sourced` labels because their abstracts print those figures; Dib's 15 um lag tolerance stays `assumption` because that abstract prints no tolerance.",
     "not_in_here": "No weld recipe, no parameter set that prescribes a weld, no predicted penetration depth. See docs/kg/concepts.md for what the corpus does not contain."
   },
   "entries": {
@@ -126,8 +127,8 @@
       "unit": "W",
       "kind": "derived",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al., 'Applying optical coherence tomography for weld depth monitoring in remote laser welding of automotive battery tab connectors', J. Laser Appl. 32 (2020) 1 - in the embedded corpus.",
-      "derivation": "800 W - 650 W = 150 W. Sokolov 2020 wields two core-only powers on the Al-Cu lap joint: 650 W is the minimum that penetrates and 800 W gives 0.68 +- 0.03 mm. Their difference is the largest single power change the published window supports, so the model never steps further than that."
+      "evidence": "Sokolov, Franciosa et al. 2020, doi:10.2351/7.0000336 - in the embedded corpus, whose record carries the abstract only; that abstract prints no power level, so both inputs below are `assumption` entries (see `verification_2026`).",
+      "derivation": "800 W - 650 W = 150 W. The two inputs are ledger entries and both are labelled: `joint.alcu.core_min_w` (650 W, `assumption`) and the 800 W core-only operating point behind `joint.alcu.pwc_core_only_mm` (0.68 mm, `assumption`) come from the body of Sokolov et al. 2020, whose snapshot abstract prints neither. The arithmetic is real and shown here, which is why the entry stays `derived`, but it inherits its inputs' label: it is not a snapshot-verified number, and the model's step limit is exactly as well grounded as those two figures. Their difference is the largest single power change the published window supports, so the model never steps further than that."
     },
     "laser.absorptivity_al": {
       "value": 0.1,
@@ -204,112 +205,112 @@
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 'Al 1050 foil 450 um and Ni-plated Cu foil 300 um' lap joint, welded with an adjustable ring mode laser."
+      "evidence": "Sokolov, Franciosa et al. 2020 (doi:10.2351/7.0000336), snapshot abstract quoted verbatim: 'Al 1050 foil 450 μm and Ni-plated Cu foil 300 μm' - the Al-Cu thin foil lap joint they weld with a novel adjustable ring mode (ARM) laser. The abstract prints the figure, so the entry is `sourced`. The volume and page of the full citation (J. Laser Appl. 32, 1) are Crossref metadata given as context: the snapshot carries no volume, issue or page field."
     },
     "joint.alcu.bottom_um": {
       "value": 300.0,
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the lower partner of the lap joint is a Ni-plated Cu foil of 300 um."
+      "evidence": "Sokolov, Franciosa et al. 2020 (doi:10.2351/7.0000336), snapshot abstract quoted verbatim: 'Al 1050 foil 450 μm and Ni-plated Cu foil 300 μm' - the lower partner of the lap joint is the Ni-plated Cu foil. Printed by the abstract, so `sourced`; the citation's volume and page (J. Laser Appl. 32, 1) are Crossref metadata, not snapshot fields."
     },
     "joint.alcu.speed_mm_s": {
       "value": 175.0,
       "unit": "mm/s",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the Al-Cu battery-tab lap joint is remote-laser-welded at 175 mm/s."
+      "assumption": "175 mm/s is the travel speed this repository has always read for Sokolov's Al-Cu battery-tab lap joint, and the embedded snapshot does NOT confirm it: the abstract of doi:10.2351/7.0000336 names the joint, the ARM laser, the TwinTec OCT beams, the 0.22 -> 0.11 mm accuracy gain and the 20 um window, and prints no welding speed, while the snapshot carries no full text, no table and no figure where the parameter set would be. The value is kept because the seam lengths and the scenario timings are built on it, but it is carried as `assumption`, not `sourced`: the figure comes from the paper's body, which the snapshot does not hold."
     },
     "joint.alcu.core_min_w": {
       "value": 650.0,
       "unit": "W",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 650 W core power is the minimum that penetrates the Al 450 um / Ni-plated Cu 300 um lap joint."
+      "assumption": "650 W core power as the minimum that penetrates the Al 450 um / Ni-plated Cu 300 um lap joint is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 prints no power level at all. Carried as `assumption` - the figure is the paper's, from its body, and the snapshot holds only the abstract - and both the actuator's power band and the derived laser.power_step_limit_w inherit that label."
     },
     "joint.alcu.ring_w": {
       "value": 900.0,
       "unit": "W",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the ARM point 650 W core + 900 W ring."
+      "assumption": "The 900 W ring power of the ARM point 650 W core + 900 W ring is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 prints no power level. Carried as `assumption`; the figure comes from the paper's body, which the snapshot does not carry."
     },
     "joint.alcu.pwc_core_only_mm": {
       "value": 0.68,
       "unit": "mm",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 800 W core only -> weld penetration depth 0.68 +- 0.03 mm."
+      "assumption": "0.68 +- 0.03 mm weld penetration depth at 800 W core only is the published validation anchor, and the embedded snapshot does NOT confirm it: the abstract of doi:10.2351/7.0000336 prints no penetration depth, no power and no speed - only the joint, the method, the 0.22 -> 0.11 mm accuracy gain and the 20 um window. It is carried as `assumption`, a figure this repository quotes from the paper's body and not one the snapshot verifies, and that is what the validation residual compares the model against: a model-vs-published residual printed next to a labelled anchor, never a calibration and never a predicted weld penetration. The value is unchanged."
     },
     "joint.alcu.pwc_core_ring_mm": {
       "value": 0.78,
       "unit": "mm",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 650 W core + 900 W ring -> weld penetration depth 0.78 +- 0.02 mm."
+      "assumption": "0.78 +- 0.02 mm weld penetration depth at 650 W core + 900 W ring is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 prints no penetration depth. Context for the ring operating point, carried as `assumption` because the figure lives in the paper's body and the snapshot holds only its abstract."
     },
     "joint.alcu.wpd_error_core_mm": {
       "value": 0.22,
       "unit": "mm",
       "kind": "sourced",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): average weld-penetration-depth measurement error 0.22 mm with a single OCT beam on the keyhole bottom."
+      "evidence": "Sokolov, Franciosa et al. 2020 (doi:10.2351/7.0000336), snapshot abstract quoted verbatim: 'improve the measurement accuracy by a factor of 50% (from the average error of 0.22 mm to 0.11 mm)' - 0.22 mm is the average weld-penetration-depth error of the single OCT beam placed on the bottom of the keyhole, before the ARM laser and keyhole mapping. Printed by the abstract, so `sourced`."
     },
     "joint.alcu.wpd_error_ring_mm": {
       "value": 0.11,
       "unit": "mm",
       "kind": "sourced",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): with the ARM laser and 'keyhole mapping' the average error drops from 0.22 mm to 0.11 mm (a factor of 2)."
+      "evidence": "Sokolov, Franciosa et al. 2020 (doi:10.2351/7.0000336), snapshot abstract quoted verbatim: 'improve the measurement accuracy by a factor of 50% (from the average error of 0.22 mm to 0.11 mm)' - 0.11 mm is the average error reached with the ARM laser and the keyhole-mapping placement of the OCT beam. Printed by the abstract, so `sourced`."
     },
     "joint.alcu.distinct_error_mm": {
       "value": 0.15,
       "unit": "mm",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the OCT signal counts as 'distinct' when its error stays below 0.15 mm at a modality index above 0.3."
+      "assumption": "The 0.15 mm error below which the OCT signal counts as 'distinct' is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 prints the 0.22 -> 0.11 mm accuracy gain and the 20 um window, and no 0.15 mm threshold. Carried as `assumption`; the threshold comes from the paper's body."
     },
     "joint.alcu.modality_index_min": {
       "value": 0.3,
       "unit": "1",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): modality index > 0.3 marks a 'distinct' OCT signal (with error < 0.15 mm)."
+      "assumption": "The modality index 0.3 above which an OCT signal counts as 'distinct' is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 prints no modality index. Carried as `assumption`; the figure comes from the paper's body, which the snapshot does not carry."
     },
     "joint.alcu.oct_window_um": {
       "value": 20.0,
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): 'the feasible operating window of the OCT measuring beam, corresponding to the highest measurement accuracy, is below 20 um in length'."
+      "evidence": "Sokolov, Franciosa et al. 2020 (doi:10.2351/7.0000336), snapshot abstract quoted verbatim: 'the feasible operating window of the OCT measuring beam, corresponding to the highest measurement accuracy, is below 20 μm in length'. Printed by the abstract, so `sourced`."
     },
     "joint.alcu.oct_window_across_um": {
       "value": 10.0,
       "unit": "um",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the same OCT beam window is below 10 um across the welding direction."
+      "assumption": "The 10 um across the welding direction is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 prints only that the feasible OCT measuring-beam window 'is below 20 μm in length', and nothing about the across direction. Carried as `assumption`; the figure comes from the paper's body."
     },
     "joint.alcu.twintec_path_um": {
       "value": 150.0,
       "unit": "um",
-      "kind": "sourced",
+      "kind": "assumption",
       "doi": "10.2351/7.0000336",
-      "evidence": "Sokolov et al. 2020, J. Laser Appl. 32, 1 (embedded corpus): the TwinTec head adds a surface-reference sub-beam next to the keyhole sub-beam, roughly 150 um of extra optical path."
+      "assumption": "The roughly 150 um of extra optical path of the TwinTec surface-reference sub-beam is NOT confirmed by the embedded snapshot: the abstract of doi:10.2351/7.0000336 names the two-beam TwinTec setup ('one targeting the bottom of the keyhole and another as a reference to the part surface') and prints no path length. A labelled model choice, carried as `assumption`."
     },
     "joint.cual.top_um": {
       "value": 200.0,
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brežan, Franciosa, Jezeršek et al., J. Laser Appl. 35 (2023) 1 (embedded corpus): remote laser welding of '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head."
+      "evidence": "Brežan, Franciosa, Jezeršek & Ceglarek 2023 (doi:10.2351/7.0000803), snapshot abstract quoted verbatim: 'remote laser welding of 0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head - the Cu foil is the top partner. Printed by the abstract, so `sourced`. The volume and page of the full citation (J. Laser Appl. 35, 1) are Crossref metadata given as context: the snapshot carries no volume, issue or page field."
     },
     "joint.cual.bottom_um": {
       "value": 2000.0,
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 2 mm thick Al 1050 plate under the 0.2 mm Cu foil."
+      "evidence": "Brežan et al. 2023 (doi:10.2351/7.0000803), snapshot abstract quoted verbatim: '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' - the 2 mm Al 1050 plate is the bottom partner. Printed by the abstract, so `sourced`; the citation's volume and page (J. Laser Appl. 35, 1) are Crossref metadata, not snapshot fields."
     },
     "joint.busbar.top_um": {
       "value": 900.0,
@@ -380,7 +381,7 @@
       "unit": "um",
       "kind": "sourced",
       "doi": "10.1016/j.jajp.2026.100396",
-      "evidence": "Dib & Demir 2026, 'Depth monitoring protocol for OCT in laser welding with single-mode core and ring beam configurations', J. Adv. Joining Processes (embedded corpus, 2026-03): bead-on-plate on 5 mm EN AW-1050 with focal core and ring sizes of 40 um and 285 um - 'The OCT beam of 34 um was aligned with the laser beam using different laser process parameters' - with keyhole depth compared to metallographic cross-sections up to 800 mm/s. Upgraded from `derived` to `sourced` when this DOI entered the snapshot (2025-2026 frontier refresh); nothing else about the entry changed."
+      "evidence": "Dib & Demir 2026 (doi:10.1016/j.jajp.2026.100396), snapshot abstract quoted verbatim: 'The OCT beam of 34 µm was aligned with the laser beam using different laser process parameters' - bead-on-plate on 5 mm EN AW-1050 with focal core and ring sizes of 40 µm and 285 µm, keyhole depth compared to metallographic cross-sections up to 800 mm/s. Printed by the abstract, so `sourced` (it was `derived` while this DOI sat outside the snapshot). The same abstract states no axial resolution, no measuring range and no wavelength, so no ledger entry claims one for this sensor, and the snapshot carries no volume, issue or page field either."
     },
     "sensor.oct_spot_ifsw_um": {
       "value": 50.0,
@@ -408,7 +409,7 @@
       "unit": "Hz",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 'the acquisition frequency of all signals was 40 kHz' (OCT depth plus plasma and back-reflection photodiodes)."
+      "evidence": "Brežan et al. 2023 (doi:10.2351/7.0000803), snapshot abstract quoted verbatim: 'The acquisition frequency of all signals was 40 kHz' - OCT penetration depth plus plasma and back-reflection photodiodes. Printed by the abstract, so `sourced`. The same abstract states no axial resolution, no measuring range and no wavelength, which is why `config/presets/literature-generic.json` leaves those fields at 0 rather than inventing them."
     },
     "oct.error_vs_xray_um": {
       "value": 14.0,
@@ -540,7 +541,7 @@
       "unit": "um",
       "kind": "assumption",
       "doi": "10.2351/7.0000803",
-      "assumption": "Brezan et al. 2023 name focal offset as a disturbance during Cu-to-Al remote laser welding, but state no blur width; 20 um is a labelled model choice for the defocus scenario."
+      "assumption": "Brežan et al. 2023 name focal offset as one of the two disturbances they diagnose - the snapshot abstract of doi:10.2351/7.0000803 reads 'Two manufacturing scenarios (variation in laser power and focal offset)' - but it prints no blur width, so the snapshot does not confirm a defocus figure. 20 um is a labelled model choice for the defocus scenario, not a measured point-spread function."
     },
     "material.al.k_temp_coeff": {
       "value": -0.0005,
@@ -687,7 +688,7 @@
       "unit": "um",
       "kind": "assumption",
       "doi": "10.1016/j.procir.2026.07.100",
-      "assumption": "The 15 um lag-calibration convergence tolerance is carried from docs/plan-frontier.md's reading of Dib, Maggioni, Colombo & Demir 2026, 'Autonomous calibration of OCT lag distance for the monitoring of the laser weld depth', Procedia CIRP 143 (doi:10.1016/j.procir.2026.07.100). The snapshot's abstract for this DOI describes the autonomous lag-distance extraction - focal-distance recognition, scanner-head/OCT synchronisation, no manual intervention - and states no tolerance value, so the number cannot be verified against the embedded corpus and is deliberately NOT carried as `sourced`. It is context for the measurement-geometry discussion in docs/frontier-welding.md: nothing in the model calibrates a lag distance, and the entry is not a model constant."
+      "assumption": "The 15 um lag-calibration convergence tolerance is carried from docs/plan-frontier.md's reading of Dib, Maggioni, Colombo & Demir 2026, 'Autonomous calibration of OCT lag distance for the monitoring of the laser weld depth', Procedia CIRP 143 (doi:10.1016/j.procir.2026.07.100). The snapshot's abstract for this DOI describes the autonomous lag-distance extraction - focal-distance recognition, scanner-head/OCT synchronisation, no manual intervention - and states no tolerance value, so the number cannot be verified against the embedded corpus and is deliberately NOT carried as `sourced`. The record also carries no volume, issue or page field, so the 'Procedia CIRP 143' of the citation is Crossref metadata given as context, not a snapshot verification, and the abstract states no OCT axial resolution either. It is context for the measurement-geometry discussion in docs/frontier-welding.md: nothing in the model calibrates a lag distance, and the entry is not a model constant."
     },
     "oct.zhang_rmse_um": {
       "value": 59.0,
