@@ -204,9 +204,9 @@ test('simulation map: the 2-D axisymmetric chain, term by term, and what each te
 // never be read as an agreement, a pass or an accuracy figure.
 const TERMS_VALIDATION = [
   'published anchor', 'sokolov', '0.68', '800 w', '175 mm/s', '20 ms',
-  '0.041', 'residual', '0.639', 'not calibrated', 'model-vs-published',
+  '0.088', 'residual', '0.592', 'not calibrated', 'model-vs-published',
   'no predicted weld penetration', 'doi:10.2351/7.0000336',
-  'validate_anchors', 'validate_band', 'sensitivity band', '0.311', 'not an uncertainty', 'not a calibration', 'not a sensor measurement',
+  'validate_anchors', 'validate_band', 'sensitivity band', '0.264', 'not an uncertainty', 'not a calibration', 'not a sensor measurement',
 ];
 // wording that would turn the audit into a claim it must not make
 const FORBIDDEN_VALIDATION = [
@@ -242,10 +242,10 @@ test('simulation map: the validation box publishes the gap and closes none of it
     numbers.push((await rows.nth(i).locator('td.num').innerText()).replace(/\s+/g, ' '));
   }
   expect(numbers[0]).toContain('0.68');
-  expect(numbers[1]).toContain('0.041');
-  expect(numbers[2]).toContain('0.639');
+  expect(numbers[1]).toContain('0.088');
+  expect(numbers[2]).toContain('0.592');
   expect(numbers[3].toLowerCase()).toContain('not calibrated');
-expect(numbers[4]).toContain('0.311');
+expect(numbers[4]).toContain('0.264');
   // the residual row is the one that carries the gap, and it says the sign
   await expect(rows.nth(2)).toContainText('model − published');
   await expect(rows.nth(2).locator('td.num')).toContainText('−');

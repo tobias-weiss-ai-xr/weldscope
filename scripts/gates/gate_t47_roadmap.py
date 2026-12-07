@@ -19,6 +19,6 @@ for g in ("t20_kg", "t40_relax_constraints", "t41_validation", "t42_validation_s
     need(exists(f"scripts/gates/gate_{g}.py"), f"roadmap gate file missing: gate_{g}.py")
 
 val = read("docs/validation.md").lower()
-need("not calibrated" in val and "0.041" in val and "0.68" in val,
+need("not calibrated" in val and "0.088" in val and "0.68" in val,
      "validation doc must keep the gap and the 'not calibrated' verdict")
 print("GATE PASS: ROADMAP")

@@ -39,8 +39,8 @@ the quantity difference does **not** explain the gap.
   for the melt pool's thermal time constant — so the run length is one ledger
   number and not a tuning knob.
 * The depth is a plateau long before 20 ms. The example prints the history:
-  **5 ms → 0.041 mm, 10 ms → 0.041 mm, 20 ms → 0.041 mm**. The keyhole itself
-  relaxes on `d_ss / v*` = 41 µm / 1.5 m/s ≈ 27 µs
+  **5 ms → 0.088 mm, 10 ms → 0.088 mm, 20 ms → 0.088 mm**. The keyhole itself
+  relaxes on `d_ss / v*` = 88 µm / 1.5 m/s ≈ 59 µs
   (`keyhole.growth_speed_min_m_s`, an `assumption`), so the wait is for the
   thermal field, not for the cavity.
 * 20 ms at 175 mm/s is 3.5 mm of seam travel (arithmetic, nothing more), and it
@@ -54,19 +54,19 @@ it; if the model changes, this page changes with it):
 
 ```text
   power   speed   keyhole depth   melt-pool depth   published    residual (model - published)
-    800 W   175         0.041 mm           0.229 mm       0.680 mm      -0.639 mm
-          the residual is 0.639 mm = 94% of the anchor, 21x the published +/- 0.03 mm
-    650 W   175         0.029 mm           0.216 mm       (none)    (no core-only anchor in the ledger)
+    800 W   175         0.088 mm           0.318 mm       0.680 mm      -0.592 mm
+          the residual is 0.592 mm = 87% of the anchor, 20x the published +/- 0.03 mm
+    650 W   175         0.064 mm           0.273 mm       (none)    (no core-only anchor in the ledger)
 ```
 
 | Quantity | Value | Status |
 |---|---|---|
 | Published penetration depth, 800 W core only | 0.68 ± 0.03 mm | `sourced`, doi:10.2351/7.0000336 |
-| Model keyhole depth (what the OCT sees), 20 ms | 0.041 mm | model output |
-| Model melt-pool depth (melting isotherm), 20 ms | 0.229 mm | model output |
-| **Residual, model − published** | **−0.639 mm** | computed: 0.041 − 0.680 |
-| Residual in units of the published uncertainty | 21 × ±0.03 mm | computed |
-| Model keyhole depth vs anchor | 16.6× too shallow | computed |
+| Model keyhole depth (what the OCT sees), 20 ms | 0.088 mm | model output |
+| Model melt-pool depth (melting isotherm), 20 ms | 0.318 mm | model output |
+| **Residual, model − published** | **−0.592 mm** | computed: 0.088 − 0.680 |
+| Residual in units of the published uncertainty | 20 × ±0.03 mm | computed |
+| Model keyhole depth vs anchor | 7.7× too shallow | computed |
 | Published OCT-vs-penetration error (context) | 0.22 mm | `sourced`, doi:10.2351/7.0000336 |
 
 Three things the table is careful about:
@@ -74,8 +74,8 @@ Three things the table is careful about:
 1. **The residual is negative** because the model is shallower than the anchor.
    It is a calibration **gap**, not an accuracy figure and not an error bar: no
    measurement of ours enters it.
-2. **Both of the model's depths are short** (keyhole 0.041 mm, melt pool
-   0.229 mm), so this is not a melt-pool-versus-keyhole reporting mix-up. The
+2. **Both of the model's depths are short** (keyhole 0.088 mm, melt pool
+   0.318 mm), so this is not a melt-pool-versus-keyhole reporting mix-up. The
    model is shallow in the quantity it was asked for and in the wider one.
 3. **650 W has no core-only anchor.** In the paper, 650 W appears as the minimum
    that penetrates and next to a 900 W ring (0.78 ± 0.02 mm,
@@ -112,19 +112,19 @@ change the default model, fit a parameter, or claim a measurement.
 
 ```text
 factor   keyhole depth   residual (model - published)
-0.50         0.000 mm       -0.680 mm
-0.75         0.029 mm       -0.651 mm
-1.00         0.041 mm       -0.639 mm
-1.25         0.064 mm       -0.616 mm
-1.50         0.076 mm       -0.604 mm
-2.00         0.111 mm       -0.569 mm
-3.00         0.182 mm       -0.498 mm
-4.00         0.240 mm       -0.440 mm
-8.00         0.369 mm       -0.311 mm
+0.50         0.029 mm       -0.651 mm
+0.75         0.053 mm       -0.627 mm
+1.00         0.088 mm       -0.592 mm
+1.25         0.111 mm       -0.569 mm
+1.50         0.146 mm       -0.534 mm
+2.00         0.193 mm       -0.487 mm
+3.00         0.287 mm       -0.393 mm
+4.00         0.346 mm       -0.334 mm
+8.00         0.416 mm       -0.264 mm
 ```
 
-The residual band is **−0.680 .. −0.311 mm**, and even at `8x` absorptivity the
-model remains **0.311 mm shallow**. That is the diagnostic finding: no
+The residual band is **−0.651 .. −0.264 mm**, and even at `8x` absorptivity the
+model remains **0.264 mm shallow**. That is the diagnostic finding: no
 absorptivity factor in this band closes the gap. It is **not calibrated** and it
 is **not** a predicted weld penetration.
 
@@ -137,10 +137,10 @@ all three Sokolov anchors.** The calibration gap is reported, not closed.
 
 | Number | What it is |
 |---|---|
-| predicted 0.041 mm | model keyhole depth at 800 W, 175 mm/s, 20 ms (model output) |
+| predicted 0.088 mm | model keyhole depth at 800 W, 175 mm/s, 20 ms (model output) |
 | published 0.68 ± 0.03 mm | Sokolov et al. 2020 penetration depth (`joint.alcu.pwc_core_only_mm`, `sourced`, doi:10.2351/7.0000336) |
-| residual −0.639 mm | computed: 0.041 − 0.680 (model − published) |
-| 16.6× too shallow | computed: 0.68 / 0.041 |
+| residual −0.592 mm | computed: 0.088 − 0.680 (model − published) |
+| 7.7× too shallow | computed: 0.68 / 0.088 |
 
 * **Not calibrated.** No fit, no cross-section and no sensor trace was used to
   close the gap; `d_ss` is not fitted to the Sokolov anchors.
@@ -163,7 +163,9 @@ about a fit that went wrong:
   spreads the absorbed power over a Gaussian footprint, where the 1-D column
   puts every absorbed watt into one depth;
 * the **absorptivities** are `assumption` entries (0.10 Al, 0.05 Cu) because the
-  corpus prints no absorptivity for either foil;
+  corpus prints no absorptivity for either foil; the 2-D model now applies a
+  labelled temperature-dependent slope from the Aryan 2026 idea, not a measured
+  Fresnel law;
 * the **recoil drive** is 0.55 of one atmosphere, an `assumption` with no
   vapour-pressure law behind it;
 * the mesh is not converged, and no mesh study backs any of it.

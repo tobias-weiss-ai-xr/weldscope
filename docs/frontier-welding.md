@@ -146,6 +146,21 @@ snapshot at all, is carried as a labelled assumption and **not** as a
 corpus-verified constant. None of the rows is a WeldScope measurement, and none
 of them is used to predict a weld penetration.
 
+### A frontier term now in the model: temperature-dependent absorptivity
+
+Aryan et al. 2026 (`10.1016/j.jmatprotec.2026.119292`) resolves copper
+absorptivity as a function of temperature and angle in a VOF + ray-tracing
+solver. WeldScope does **not** implement that solver. It takes only the idea and
+carries a labelled small-signal slope:
+
+`A(T) = A0 * (1 + 0.0003 * (T - 20 degC))`, ledger key
+`laser.absorptivity_temp_coeff_1_k`, kind `assumption`. The paper prints no
+coefficient in the snapshot, so this is a model choice, not a measured optical
+constant. The model still has no angle dependence, no Fresnel law, no multiple
+reflections and no plume chemistry. It changes the modelled keyhole depth and
+melt-pool depth; it is not a calibration and predicts no weld penetration.
+
+
 ## What this page does not claim
 
 * **Not a measurement.** No A-scan, no B-scan, no cross-section and no sensor

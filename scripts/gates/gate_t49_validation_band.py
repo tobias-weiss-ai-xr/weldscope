@@ -3,8 +3,8 @@ from _common import *
 
 need(exists("crates/multiphysics/examples/validate_band.rs"), "validate_band.rs missing")
 doc = " ".join(read("docs/validation.md").lower().split())
-for term in ("sensitivity band", "diagnostic, not a calibration", "0.311",
-             "0.680", "0.041", "not calibrated", "predicted weld penetration"):
+for term in ("sensitivity band", "diagnostic, not a calibration", "0.264",
+             "0.680", "0.088", "not calibrated", "predicted weld penetration"):
     need(term in doc, f"validation doc must state '{term}'")
 example = read("crates/multiphysics/examples/validate_band.rs").lower()
 for term in ("not a calibration", "predicted weld penetration", "not an uncertainty"):

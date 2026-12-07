@@ -26,11 +26,11 @@ a published comparison; no claim is a measurement.
 ## What to do next, concretely
 
 1. **Close the validation gap first.** `docs/validation.md` shows the model is
-   `0.041 mm` against the Sokolov `0.68 ± 0.03 mm` anchor — **16.6× too shallow**.
+   `0.088 mm` against the Sokolov `0.68 ± 0.03 mm` anchor — **7.7× too shallow**.
    **Decision: keep the reduced-order model and say plainly that it is not
    calibrated** (the "Roadmap decision" subsection of `docs/validation.md`
    records it). `d_ss` is **not** fitted to the Sokolov anchors; the residual
-   `−0.639 mm` is reported, not closed. Do not fit all three anchors and call it
+   `−0.592 mm` is reported, not closed. Do not fit all three anchors and call it
    validation.
 2. **Freeze the transport decision.** Implement a model of the FPGA-local loop
    and a fibre/streaming path; do not put HTTP in the 4 µs per-A-scan loop.

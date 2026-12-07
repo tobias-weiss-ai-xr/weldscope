@@ -73,6 +73,7 @@ use sim::Sources;
 
 use crate::field2d::{
     deposition_w_m3_2d, ledger_label, Field2D, LinearTempCoeffs, ATMOSPHERIC_PRESSURE_PA,
+    COEFFICIENT_REFERENCE_C,
 };
 use crate::keyhole::KeyholeOptics;
 use crate::material::{ConstantLabel, Material};
@@ -156,6 +157,9 @@ pub struct Station2DConfig {
     pub deposition_radius_m: f64,
     /// Growth of that effective radius with cavity depth, in metres per metre.
     pub beam_divergence_m_per_m: f64,
+    /// Temperature coefficient of the effective absorptivity, in 1/K:
+    /// `A(T) = A0 * (1 + coeff * (T - 20 degC))`.
+    pub absorptivity_temp_coeff_1_k: f64,
     /// The beam's extent along the scan, in metres: the lateral refresh of the
     /// moving source is `v / advection_length_m`.
     pub advection_length_m: f64,
@@ -209,6 +213,7 @@ impl Station2DConfig {
             substep_s: 25.0e-6,
             deposition_radius_m: EFFECTIVE_DEPOSITION_RADIUS_UM_2D * 1.0e-6,
             beam_divergence_m_per_m: BEAM_DIVERGENCE_M_PER_M_2D,
+            absorptivity_temp_coeff_1_k: sources.value("laser.absorptivity_temp_coeff_1_k"),
             advection_length_m: sources.value("sensor.laser_spot_multimode_um") * 1.0e-6,
             growth_speed_m_s: sources.value("keyhole.growth_speed_min_m_s"),
             collapse_time_s: sources.value("keyhole.collapse_time_s"),
@@ -786,6 +791,17 @@ impl StationModel2D {
         // taper on the path only — never on top of an absorptivity that already
         // includes it (design note §23.1).
         let attenuation = (-plume_coeff_1_m * self.keyhole_m).exp();
+        let abs0 = self.field.absorptivities();
+        let mut abs_t = vec![0.0f64; nz * nr];
+        for i in 0..nz {
+            for j in 0..nr {
+                let t_c = self.field.temperature_c(i, j).unwrap_or(self.cfg.ambient_c);
+                let factor = (1.0 + self.cfg.absorptivity_temp_coeff_1_k
+                    * (t_c - COEFFICIENT_REFERENCE_C))
+                    .max(0.0);
+                abs_t[i * nr + j] = abs0[i * nr + j] * factor;
+            }
+        }
         let source = deposition_w_m3_2d(
             power_w * attenuation,
             local_deposition_radius_m,
@@ -794,7 +810,7 @@ impl StationModel2D {
             self.field.radial_cell_m(),
             nz,
             nr,
-            self.field.absorptivities(),
+            &abs_t,
         );
         // The lateral refresh of the moving source: v / L_adv.
         let refresh = (speed_mm_s * 1.0e-3) / advection_length_m;
@@ -841,6 +857,21 @@ impl StationModel2D {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn absorptivity_temp_coeff_changes_the_modelled_melt_pool() {
+        let sources = Sources::load();
+        let mut cfg = Station2DConfig::alcu_tab(&sources);
+        let mut hot = StationModel2D::new(cfg.clone());
+        hot.advance_for_s(800.0, 175.0, 0.020);
+        cfg.absorptivity_temp_coeff_1_k = 0.0;
+        let mut cold = StationModel2D::new(cfg);
+        cold.advance_for_s(800.0, 175.0, 0.020);
+        assert!(
+            hot.melt_pool_depth_um() != cold.melt_pool_depth_um(),
+            "the temperature-dependent absorptivity must change the modelled melt-pool depth"
+        );
+    }
 
     #[test]
     fn beam_divergence_changes_the_modelled_source_footprint() {

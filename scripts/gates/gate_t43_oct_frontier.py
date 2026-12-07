@@ -46,6 +46,7 @@ for d in expected:
 need("2025" in doc and "2026" in doc, "frontier doc must label 2025-2026")
 need("trumpf" in doc, "frontier doc must mention TRUMPF")
 need("adaptive maximum intensity projection" in doc, "frontier doc must mention adaptive MIP")
+need("temperature-dependent absorptivity" in doc and "laser.absorptivity_temp_coeff_1_k" in doc, "frontier doc must name the adopted temperature-dependent absorptivity term")
 need("autonomous calibration" in doc, "frontier doc must mention autonomous lag calibration")
 need("general welding" in doc or "cutting-edge welding" in doc, "frontier doc must cover general welding")
 need("not a measurement" in doc or "not measured" in doc, "frontier doc must keep the non-measurement disclaimer")

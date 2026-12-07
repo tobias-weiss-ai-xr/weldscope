@@ -10,7 +10,7 @@ the zero-dependency Rust workspace.
 
 - Depth × radius axisymmetric thermal field (not one column).
 - Temperature-dependent conductivity and specific heat, labelled assumptions.
-- Gaussian laser deposition with a radial profile, whose effective radius widens with cavity depth (a labelled beam-divergence term).
+- Gaussian laser deposition with a radial profile, whose effective radius widens with cavity depth (a labelled beam-divergence term), and a temperature-dependent effective absorptivity (a labelled frontier-inspired slope).
 - Melt pool width and keyhole radius from the temperature thresholds.
 - Phenomenological recoil pressure / keyhole growth.
 - Radial Marangoni-like melt spread and plume attenuation as model terms.

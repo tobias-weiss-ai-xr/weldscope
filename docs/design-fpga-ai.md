@@ -3554,6 +3554,7 @@ plan and its constants, not a running model.
 | recoil pressure | `p_eff = recoil.pressure_ratio * p_recoil(T_boil)`, an effective deepening drive at the boiling isotherm | `recoil.pressure_ratio` | 0.55 | assumption |
 | Marangoni / radial spread | a radial melt-spread term driven by the gradient magnitude; widens the pool, never drives the depth | `marangoni.gradient` | 1e-4 N/(m K) | assumption |
 | plume attenuation | `exp(-coeff * L_plume)` on the beam path above the keyhole | `plume.absorption_coeff_m_inv` | 100 1/m | assumption |
+| temperature-dependent absorptivity | `A(T) = A0 * (1 + coeff * (T - 20 degC))`, clamped at a positive floor, per cell | `laser.absorptivity_temp_coeff_1_k` | 3e-4 1/K | assumption |
 | grid, depth | depth cells of the axisymmetric field (~12 um per cell over the 750 um joint) | `field2d.cells` | 64 | assumption |
 | grid, radius | radial cells of the axisymmetric field | `field2d.radius_cells` | 32 | assumption |
 | time step | alternating direction implicit (two implicit half-steps — the 2-D counterpart of the 1-D backward Euler, so no CFL condition): a resolution choice, not a stability one | `field2d.step_s` | 1e-3 s | assumption |
@@ -3562,7 +3563,7 @@ plan and its constants, not a running model.
 60-paper corpus carries no recoil-pressure, no Marangoni and no plume paper — no
 abstract in `docs/oct-research/papers.json` mentions recoil, vapour pressure,
 surface tension or attenuation — and no paper prescribes a grid or a time step
-for this joint. So all ten entries are `assumption` with a written why, exactly
+for this joint. So all eleven entries are `assumption` with a written why, exactly
 like the material constants of section 21.2: the ledger says what each number
 stands in for, and no entry dresses a handbook figure as a measurement.
 
@@ -3578,6 +3579,12 @@ quietly becomes dishonest:
   absorptivity. The 2-D model therefore uses `plume.absorption_coeff_m_inv` for
   the plume's path-length taper only, and never on top of an absorptivity that
   already includes it.
+* **Absorptivity is temperature-dependent now, but not measured.** The 2-D model
+  scales each cell's effective absorptivity by `A(T) = A0 * (1 + 0.0003 * (T -
+  20 degC))`, a labelled small-signal slope whose idea comes from Aryan et al.
+  2026 (doi:10.1016/j.jmatprotec.2026.119292), not a coefficient that paper prints.
+  It carries no angle dependence, no Fresnel law, no multiple reflections and no
+  plume chemistry; the slope is clamped at a positive floor.
 * **The grid is not a convergence statement.** 64 x 32 cells is what keeps the
   field cheap inside a control loop; no mesh study backs it, and none is
   claimed.
@@ -3909,8 +3916,8 @@ and `docs/validation.md` writes the result down. Both carry the same rule:
   model is **not calibrated** and the audit says so in the same breath as the
   residual.
 * The residual is reported, not closed. At 800 W core only, 175 mm/s, 20 ms of
-  simulated time the model's keyhole is **0.041 mm against a published
-  0.68 ± 0.03 mm: residual −0.639 mm**, about 16× too shallow. The audit's
+  simulated time the model's keyhole is **0.088 mm against a published
+  0.68 ± 0.03 mm: residual −0.592 mm**, about 7.7× too shallow. The audit's
   content is that gap and the labelled assumptions behind it (§23.3, §24.3), not
   an agreement.
 * The two numbers are not even the same quantity — the paper's is a
@@ -3938,11 +3945,11 @@ beside each of them:
 * the **published anchor** — Sokolov et al. 2020, **0.68 ± 0.03 mm** penetration
   depth at 800 W core only, 175 mm/s (doi:10.2351/7.0000336,
   `joint.alcu.pwc_core_only_mm`, kind `sourced`);
-* the **2-D model prediction** — optical keyhole depth **~0.041 mm** at the same
-  operating point after 20 ms of simulated time (melt-pool depth 0.230 mm
+* the **2-D model prediction** — optical keyhole depth **~0.088 mm** at the same
+  operating point after 20 ms of simulated time (melt-pool depth 0.318 mm
   there, so the model is shallow in both of its depths);
-* the **residual −0.639 mm**, model − published: 94 % of the anchor, 21 × the
-  published ±0.03 mm, the model ~16 × too shallow — and a fourth row that
+* the **residual −0.592 mm**, model − published: 87 % of the anchor, 20 × the
+  published ±0.03 mm, the model ~7.7 × too shallow — and a fourth row that
   says **not calibrated** in the value column, because that is a value too.
 
 The box's rules are the audit's rules (§25.1), printed in the box rather than

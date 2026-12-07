@@ -649,8 +649,10 @@
             exponentially decaying in depth over the depth the keyhole has
             already opened, renormalised so the grid receives exactly the
             absorbed power, and scaled per cell by the partner's absorptivity
-            (copper couples worse than aluminium because the ledger says
-            so).</dd>
+            (copper couples worse than aluminium because the ledger says so),
+            now with a labelled temperature-dependent slope
+            <code>A(T) = A0 (1 + 0.0003 (T − 20 °C))</code> inspired by Aryan
+            et al. 2026 — a model choice, not a measured Fresnel law.</dd>
           <dt class="not">does not</dt>
           <dd><strong>a path-length taper, not a second absorptivity</strong>:
             the ledger's <code>laser.absorptivity_*</code> already folds plume
@@ -658,7 +660,8 @@
             resolved — no vapour density, no plasma, no ray tracing — and the
             deposition radius is a labelled choice that puts the modelled
             keyhole onset inside a published power window, not a measured
-            spot.</dd>
+            spot; the absorptivity slope carries no angle dependence, no
+            Fresnel law, no multiple reflections and no plume chemistry.</dd>
         </dl>
       </li>
 
@@ -929,18 +932,18 @@
         <tr>
           <td>2-D model prediction — optical keyhole depth at 800 W, 175 mm/s,
               after 20 ms</td>
-          <td class="num">~0.041 mm</td>
+          <td class="num">~0.088 mm</td>
           <td class="src"><code>multiphysics2d</code>
               (<code>StationModel2D::alcu_tab()</code>), model output. The
-              melt-pool depth at the same point is 0.229 mm: the model is
+              melt-pool depth at the same point is 0.318 mm: the model is
               shallow in both of its depths, so this is not a reporting
               mix-up between them.</td>
         </tr>
         <tr class="gap">
           <td>Residual, model − published</td>
-          <td class="num">−0.639 mm</td>
-          <td class="src">computed: 0.041 − 0.680 — a gap of 0.639 mm, 94 % of
-              the anchor and 21 × the published ±0.03 mm; the model is ~16 ×
+          <td class="num">−0.592 mm</td>
+          <td class="src">computed: 0.088 − 0.680 — a gap of 0.592 mm, 87 % of
+              the anchor and 20 × the published ±0.03 mm; the model is ~7.7 ×
               too shallow</td>
         </tr>
         <tr>
@@ -951,10 +954,10 @@
         </tr>
         <tr>
           <td>Sensitivity band — absorptivity 0.5× to 8× of the labelled assumptions</td>
-          <td class="num">−0.680 .. −0.311 mm</td>
+          <td class="num">−0.651 .. −0.264 mm</td>
           <td class="src"><code>validate_band.rs</code>: a diagnostic, not an
               uncertainty and not a calibration; even at 8× the model is
-              0.311 mm shallow</td>
+              0.264 mm shallow</td>
         </tr>
       </tbody>
     </table>
@@ -982,7 +985,7 @@
         and its mesh is not converged. The residual is a statement about
         those assumptions, not about a fit that went wrong.</li>
       <li><b>650 W is compared with nothing.</b> The example prints the 650 W
-        keyhole depth (0.029 mm) beside <em>no</em> anchor, because the ledger
+        keyhole depth (0.064 mm) beside <em>no</em> anchor, because the ledger
         carries no core-only anchor at that power; it does not borrow the
         800 W number for it.</li>
       <li><b>The empirical map's agreement is not evidence either.</b> The
@@ -994,14 +997,14 @@
         averaging it away.</li>
       <li><b>The sensitivity band does not close the gap.</b> Varying the
         effective absorptivity from 0.5× to 8× moves the model's keyhole depth
-        from 0.000 mm to 0.369 mm, so the residual band is −0.680 .. −0.311 mm.
+        from 0.029 mm to 0.416 mm, so the residual band is −0.651 .. −0.264 mm.
         That is a diagnostic of labelled model choices, not a measurement
         uncertainty and not a calibration; even the top of the band remains
         shallow.</li>
       <li><b>The demo data stays synthetic.</b> A published number printed
         beside a model output does not make that output a measurement, and
         nothing on this page becomes real data because the anchor is quoted.
-        No depth in this box — 0.041 mm, 0.229 mm or 0.68 mm — is a predicted
+        No depth in this box — 0.088 mm, 0.318 mm or 0.68 mm — is a predicted
         weld penetration.</li>
     </ul>
     <p class="see">The full audit, its uncertainty statement and the ledger
@@ -1511,7 +1514,7 @@
         assumptions, not evidence.</li>
       <li><b>Not validated by a published number either.</b> The
         <a href="#validation">published-anchor audit</a> below the 2-D chain
-        prints the model's distance from one published depth — a 0.639 mm
+        prints the model's distance from one published depth — a 0.592 mm
         residual, model vs published — and closes none of it: the model is
         <strong>not calibrated</strong>, no cross-section and no sensor trace
         entered it, and a residual is not an accuracy figure, not an error bar
@@ -1534,7 +1537,7 @@
       <a href="docs-detect.html">pre-weld geometry check</a>
       <a href="docs-defects.html">weld defects</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
-      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/validation.md">docs/validation.md: the published-anchor audit and its 0.639 mm residual</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/validation.md">docs/validation.md: the published-anchor audit and its 0.592 mm residual</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/frontier-welding.md">docs/frontier-welding.md: the 2025\u20132026 frontier reading</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/modality-audit.md">docs/modality-audit.md: the modality audit \u2014 OCT is not superseded, ML augments it</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order 1-D physical model</a>

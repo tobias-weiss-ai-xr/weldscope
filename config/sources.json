@@ -302,14 +302,14 @@
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Bre\u017ean, Franciosa, Jezer\u0161ek et al., J. Laser Appl. 35 (2023) 1 (embedded corpus): remote laser welding of '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head."
+      "evidence": "Brežan, Franciosa, Jezeršek et al., J. Laser Appl. 35 (2023) 1 (embedded corpus): remote laser welding of '0.2 mm thick Cu foils on 2 mm thick Al 1050 plates' with an adjustable ring mode laser and a 1D oscillation head."
     },
     "joint.cual.bottom_um": {
       "value": 2000.0,
       "unit": "um",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Bre\u017ean et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 2 mm thick Al 1050 plate under the 0.2 mm Cu foil."
+      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 2 mm thick Al 1050 plate under the 0.2 mm Cu foil."
     },
     "joint.busbar.top_um": {
       "value": 900.0,
@@ -408,7 +408,7 @@
       "unit": "Hz",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Bre\u017ean et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 'the acquisition frequency of all signals was 40 kHz' (OCT depth plus plasma and back-reflection photodiodes)."
+      "evidence": "Brežan et al. 2023, J. Laser Appl. 35, 1 (embedded corpus): 'the acquisition frequency of all signals was 40 kHz' (OCT depth plus plasma and back-reflection photodiodes)."
     },
     "oct.error_vs_xray_um": {
       "value": 14.0,
@@ -737,6 +737,13 @@
       "kind": "assumption",
       "doi": "",
       "assumption": "Adjacent ML-only result, quoted in docs/plan-modality.md and docs/modality-audit.md: a 2025 transfer-learning multi-sensor model reports MAE 0.049 mm on 780DP steel, with OCT as its reference - i.e. the ML is trained on OCT-labelled data, which is the augment case, not the supersede case. No DOI for it is in the embedded corpus snapshot, so it is carried as an `assumption`; comparison figure only, never a model constant."
+    },
+    "laser.absorptivity_temp_coeff_1_k": {
+      "value": 0.0003,
+      "unit": "1/K",
+      "kind": "assumption",
+      "doi": "10.1016/j.jmatprotec.2026.119292",
+      "assumption": "Temperature coefficient of the effective absorptivity used by the 2-D model: A(T) = A0 * (1 + coeff * (T - 20 degC)). The idea comes from Aryan et al. 2026, 'Experimental and computational study of temperature- and angle-dependent laser absorption in keyhole welding of copper along non-linear paths' (doi:10.1016/j.jmatprotec.2026.119292), which resolves Fresnel absorption as a function of temperature and angle in a VOF + ray-tracing solver. The embedded snapshot prints no coefficient, so 0.0003 1/K is a labelled model choice, not a measured optical constant and not a fit. It is a small-signal slope (factor 1.29 at 1000 degC, 1.73 at 2450 degC), clamped at a positive floor; it does not model angle dependence, multiple reflections or plume chemistry."
     }
   }
 }

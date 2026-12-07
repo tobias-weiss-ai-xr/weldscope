@@ -8,6 +8,7 @@ required = [
     "material.cu.rho_kg_m3", "material.cu.k_w_mk", "material.cu.cp_j_kgk",
     "material.cu.melting_c", "material.cu.latent_j_kg",
     "laser.absorptivity_al", "laser.absorptivity_cu",
+    "laser.absorptivity_temp_coeff_1_k",
 ]
 for key in required:
     need(key in ledger, f"config/sources.json missing {key}")
