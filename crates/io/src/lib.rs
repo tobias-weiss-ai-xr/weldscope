@@ -2,6 +2,9 @@ pub const MAGIC: [u8; 2] = [b'W', b'S'];
 pub const VERSION: u8 = 1;
 pub const HDR_LEN: usize = 24;
 
+/// Batched fibre/EtherCAT depth transport model (a model, not a measurement).
+pub mod transport;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum FrameType {
