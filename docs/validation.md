@@ -12,6 +12,9 @@
 * Policy: `docs/plan-relax-constraints.md` §"What a published validation may and
   may not say"; design note: `docs/design-fpga-ai.md` §25.1
 * Ledger: `config/sources.json` (`sim::Sources` is its only reader)
+* Uncertainty boundary: `docs/measurement-uncertainty.md` — the 12 µm axial
+  resolution, the 0.11 mm keyhole-mapping error and the unmeasured
+  shape-dependent bias are three separate terms, not one uncertainty
 * Dependencies: none added — the audit uses `multiphysics` and `sim`, both
   workspace members already, and prints with `std`
 
@@ -102,6 +105,37 @@ Three things the table is careful about:
 * **Nothing here validates, calibrates or verifies** the model, a weld recipe or
   any hardware. Nothing here is a real sensor trace, and none of it is a
   predicted weld penetration.
+
+## Three depth terms, kept apart
+
+Three numbers that used to be quoted next to each other as if they were one
+"uncertainty" are three different quantities on three different scales. The
+table, the sources and the reasoning live in `docs/measurement-uncertainty.md`;
+this page only fixes the boundary:
+
+| Term | Value | What it is | What it is not |
+|---|---|---|---|
+| OCT axial resolution | **12 µm** | instrument scale (`physics.axial_resolution_um`, vendor-neutral sensor-class reference in `docs/literature.md`) | **12 µm is not process accuracy** |
+| keyhole-mapping error | **0.11 mm** | process / placement error, Sokolov et al. 2020, doi:10.2351/7.0000336 (`joint.alcu.wpd_error_ring_mm`) | **0.11 mm is not model uncertainty** |
+| shape-dependent bias | **unmeasured** | a labelled, unquantified geometry error | not a number — no value exists for it |
+
+* **12 µm is not process accuracy.** The axial resolution is the smallest depth
+  step the OCT instrument separates: a property of the sensor class, not an
+  error on a weld depth and not the accuracy of anything on this page. The
+  residual above (−0.592 mm) is about 49× larger than it, and the residual is a
+  calibration **gap**, not an accuracy figure.
+* **0.11 mm is not model uncertainty.** It is Sokolov et al.'s measured average
+  weld-penetration-depth error with the ARM laser and keyhole mapping (their
+  0.22 mm halved), doi:10.2351/7.0000336. It belongs to their process and their
+  beam placement; no model number of ours carries it and no band on this page is
+  its width.
+* **The shape-dependent bias is unmeasured and labelled.** No paper in the
+  corpus states it, the ledger carries no entry for it, and this page gives it
+  no value. An unmeasured term is reported as unmeasured, never estimated.
+
+None of the three is a measurement, a calibration or a predicted weld
+penetration of ours, and no combination of them is computed anywhere in this
+repository. See `docs/measurement-uncertainty.md`.
 
 ## Sensitivity band (a diagnostic, not a calibration)
 
@@ -224,6 +258,7 @@ printed next to it; where that text did not carry it, the example would print
 | `joint.alcu.pwc_core_only_mm` | 0.68 mm (±0.03 mm in its evidence text) | `sourced` | 10.2351/7.0000336 |
 | `joint.alcu.pwc_core_ring_mm` | 0.78 mm (context only: 650 W + 900 W ring) | `sourced` | 10.2351/7.0000336 |
 | `joint.alcu.wpd_error_core_mm` | 0.22 mm (context only: OCT vs penetration) | `sourced` | 10.2351/7.0000336 |
+| `joint.alcu.wpd_error_ring_mm` | 0.11 mm (context only: Sokolov's keyhole-mapping error, a process/placement error — **not model uncertainty**) | `sourced` | 10.2351/7.0000336 |
 | `joint.alcu.core_min_w` | 650 W | `sourced` | 10.2351/7.0000336 |
 | `laser.power_step_limit_w` | 150 W (800 W − 650 W) | `derived` | 10.2351/7.0000336 |
 | `joint.alcu.speed_mm_s` | 175 mm/s | `sourced` | 10.2351/7.0000336 |

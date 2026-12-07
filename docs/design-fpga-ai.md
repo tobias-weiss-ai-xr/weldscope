@@ -1629,6 +1629,18 @@ The tests assert, independently of the JSON:
 > timed or measured, no band is a confidence interval (no distribution, no
 > variance, no sample size stands behind any end of one), and no band changes
 > a clock of §10. What the bands do change is how the numbers may be *quoted*.
+>
+> **The bands are not sensor uncertainty.** They bracket *FPGA model outputs* —
+> a clock envelope, a latency derived from one clock count, a nominal and an
+> effective A-scan rate — over a modelled fabric and a modelled data path. They
+> say nothing about how far a depth sits from the truth. The depth-side terms are
+> three separate quantities and none of them is a band of this section: the OCT
+> **axial resolution 12 µm** (an instrument scale, `physics.axial_resolution_um`),
+> the **keyhole-mapping error 0.11 mm** (a process / placement error, Sokolov
+> et al. 2020, doi:10.2351/7.0000336) and the **shape-dependent bias**
+> (unmeasured, labelled, no value). They are tabulated and kept apart in
+> **`docs/measurement-uncertainty.md`**; quoting a §16 band beside a depth number
+> would turn a timing model into a measurement uncertainty, which it is not.
 
 Every earlier section answers with a number: 715 clocks, 2.86 µs, 350 631
 A-scans/s, 6576 LUT. Each is honest about being counted in a model — and each
@@ -1726,6 +1738,13 @@ bands. Two honest asymmetries, stated rather than smoothed over:
 * **No distribution, no probability.** A value in the middle of a band is not
   more likely than one at its ends; the bands are the furthest-apart defensible
   anchors, which is all the sources support (§6).
+* **The bands are not sensor uncertainty.** No band of this section is the OCT
+  axial resolution (12 µm, an instrument scale), the keyhole-mapping error
+  (0.11 mm, Sokolov et al. 2020, doi:10.2351/7.0000336, a process / placement
+  error) or the shape-dependent bias (unmeasured, labelled). Those three terms
+  are separated, with their sources, in `docs/measurement-uncertainty.md`; a
+  timing band is not an error bar on a depth, and none of the three is a band
+  width here.
 
 ### 16.4 How to reproduce, and what the tests check
 
