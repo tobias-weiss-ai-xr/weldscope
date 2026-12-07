@@ -222,7 +222,7 @@ for key, entry in named_entries.items():
     else:
         need(kind == "assumption", f"{key}: kind must be sourced|derived|assumption")
         need(re.search(r"not confirmed by the embedded snapshot|does not confirm|"
-                       r"prints no |states no |carries no volume", text) is not None,
+                       r"prints no |states no |carries no volume", text, re.I) is not None,
              f"{key}: `assumption` from a named paper must say that the snapshot does not confirm it")
     need(not printed(value, unit, abstract) or kind == "sourced",
          f"{key}: the abstract of {doi} does print {value} {unit}, so the entry is labelled too "
