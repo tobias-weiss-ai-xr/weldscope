@@ -212,7 +212,8 @@ function fillDefectBands(ctx, xOf, y, h, w) {
 
 function drawFrameMarker(ctx, x, y, h) {
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(x - 0.5, y, 1, h);
+  // Snap the 1-pixel marker to the pixel grid so it stays pure white.
+  ctx.fillRect(Math.round(x - 0.5), y, 1, h);
 }
 
 // Measured depth of one A-scan: physical µm when the recipe carries a
