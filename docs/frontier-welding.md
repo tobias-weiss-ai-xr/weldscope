@@ -16,7 +16,10 @@
   (`sourced` / `derived` / `assumption`). §"What WeldScope takes" lists them.
 * Plan and modality verdict: `docs/plan-frontier.md`, `docs/plan-modality.md`,
   `docs/modality-audit.md`.
-* Acceptance gate: `python scripts/gates/gate_t43_oct_frontier.py`.
+* Acceptance gates: `python scripts/gates/gate_t43_oct_frontier.py` (the papers
+  are in the snapshot and on this page) and
+  `python scripts/gates/gate_t56_literature_verify.py` (the quoted numbers are
+  printed by the snapshot abstracts, and the rest is labelled `assumption`).
 
 ## What changed in 2025–2026
 
@@ -79,6 +82,31 @@ modalities the frontier box on the simulation page talks about.
 entry is title-level only: the corpus records the paper's metadata, and this
 page claims nothing about its content beyond the title. Where a number appears
 in the table, it is printed in that paper's abstract as the snapshot carries it.
+A snapshot record carries `title`, `authors`, `date`, `category`, `subcategory`,
+`venue`, `url` and `abstract`, and **no volume, no issue, no page range and no
+full text**: the volumes in the citations above (the `Procedia CIRP 143` of
+paper 2, the `J. Laser Appl. 38` of paper 15, the `55(3)` of paper 11) are
+Crossref/OpenAlex metadata given as context, never a snapshot verification, and
+**no abstract on this page states an OCT axial resolution, a measuring range or
+a wavelength**, so nothing here grounds a resolution figure.
+
+### Verification of the two Dib 2026 entries
+
+Rows 1 and 2 are the frontier papers the ledger quotes, so they were rechecked
+field by field against the embedded snapshot — the same recheck as
+`docs/literature.md` §"Verification of the named entries":
+
+| Field | Dib & Demir 2026, `10.1016/j.jajp.2026.100396` | Dib, Maggioni, Colombo & Demir 2026, `10.1016/j.procir.2026.07.100` |
+|---|---|---|
+| DOI | resolves in `docs/oct-research/papers.json` (J. Adv. Joining Processes, 2026-03) | resolves in the snapshot (Procedia CIRP, 2026-08) |
+| Volume / pages | not carried by the snapshot — a record has no volume, issue or page field | not carried; the `143` of the citation is Crossref metadata, given as context |
+| Axial resolution | not stated in the abstract (nor a measuring range, nor a wavelength) | not stated in the abstract |
+| Evidence text | the abstract prints the 34 µm OCT beam, the 40 µm / 285 µm core and ring foci, the 5 mm EN AW-1050 plate and the 800 mm/s, so `sensor.oct_spot_um` = 34 µm is `sourced` | the abstract describes the autonomous extraction — focal-distance recognition, scanner-head/OCT synchronisation, no manual intervention — and prints no tolerance and no lag distance, so `oct.lag_calibration_tolerance_um` = 15 µm stays `assumption` |
+
+No number on this page changed. The only labels the recheck moved anywhere in
+the corpus were Sokolov 2020's, in `config/sources.json` and
+`docs/literature.md`: nine entries whose figures that abstract does not print
+went from `sourced` to `assumption`, values untouched.
 
 ## TRUMPF: authors and patent publications
 
