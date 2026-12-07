@@ -156,9 +156,26 @@ carries a labelled small-signal slope:
 `A(T) = A0 * (1 + 0.0003 * (T - 20 degC))`, ledger key
 `laser.absorptivity_temp_coeff_1_k`, kind `assumption`. The paper prints no
 coefficient in the snapshot, so this is a model choice, not a measured optical
-constant. The model still has no angle dependence, no Fresnel law, no multiple
-reflections and no plume chemistry. It changes the modelled keyhole depth and
-melt-pool depth; it is not a calibration and predicts no weld penetration.
+constant. The model still has no angle-resolved Fresnel law, no multiple
+reflections and no plume chemistry; the separate scalar incidence projection
+below is geometric, not an angle-resolved absorption law. It changes the modelled
+keyhole depth and melt-pool depth; it is not a calibration and predicts no weld
+penetration.
+
+
+### A second adopted term: scalar incidence projection
+
+Aryan et al. 2026 also reports angle-dependent absorption along non-linear
+paths. WeldScope does **not** implement the VOF + ray-tracing solver. It carries
+a second, smaller labelled term: delivered power scales by `cos(theta)`, clamped
+at zero, with `theta` the modelled incidence angle on the local normal
+(`Station2DConfig::beam_incidence_rad`, default `0`). This is a scalar geometric
+projection on an axisymmetric field — not a Fresnel law, not an angle-resolved
+ray trace and not a measured path angle. A diagnostic example
+(`crates/multiphysics/examples/validate_angle.rs`) shows the modelled keyhole
+falling from `0.088 mm` at normal incidence to `0.000 mm` at `75 deg`; that is a
+diagnostic of one labelled model choice, not a calibration and predicts no weld
+penetration.
 
 
 ## What this page does not claim

@@ -959,6 +959,13 @@
               uncertainty and not a calibration; even at 8× the model is
               0.264 mm shallow</td>
         </tr>
+        <tr>
+          <td>Incidence projection — θ 0° to 75°, power × cos θ</td>
+          <td class="num">0.088 .. 0.000 mm</td>
+          <td class="src"><code>validate_angle.rs</code>: a geometric projection,
+              not a Fresnel law and not a calibration; residual −0.592 ..
+              −0.680 mm</td>
+        </tr>
       </tbody>
     </table>
     <p class="status"><b>Model-vs-published audit — not calibrated, not a
@@ -1001,6 +1008,14 @@
         That is a diagnostic of labelled model choices, not a measurement
         uncertainty and not a calibration; even the top of the band remains
         shallow.</li>
+      <li><b>The incidence projection is another diagnostic, not Fresnel.</b>
+        <code>validate_angle.rs</code> scales delivered power by <code>cos θ</code>
+        from normal incidence to 75°, moving the modelled keyhole from 0.088 mm
+        to 0.000 mm and the residual from −0.592 to −0.680 mm. That is a scalar
+        geometric projection on an axisymmetric field, not Aryan 2026's
+        angle-resolved Fresnel + ray-tracing solver and not a measured path
+        angle. At 75° the 0.000 mm is a projection effect, not evidence that a
+        real tilted weld has no keyhole.</li>
       <li><b>The demo data stays synthetic.</b> A published number printed
         beside a model output does not make that output a measurement, and
         nothing on this page becomes real data because the anchor is quoted.

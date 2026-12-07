@@ -17,7 +17,7 @@ need('id="validation"' in page, "simulation page needs a #validation box")
 for term in ("0.088", "0.592", "sokolov", "175 mm/s", "800 w", "20 ms",
              "doi:10.2351/7.0000336", "model-vs-published",
              "not a sensor measurement", "validate_anchors", "validate_band",
-             "sensitivity band", "0.264", "not a calibration",
+             "sensitivity band", "0.264", "incidence projection", "0.000", "0.680", "not a calibration",
              "no predicted weld penetration"):
     need(term in flat, f"the validation box must say '{term}'")
 # a residual is a published gap, never a validation claim
@@ -36,7 +36,7 @@ for term in ("simulation.html", "validation box", "0.592", "not calibrated",
 # the browser test exists, and the earlier simulation-map assertions survive it
 spec = read("web/e2e/simulation.spec.js")
 for term in ("section#validation", "ol.chain > li", "ol.axisymmetric > li",
-             "not calibrated", "0.592", "sensitivity band", "0.264"):
+             "not calibrated", "0.592", "sensitivity band", "0.264", "incidence projection", "0.000"):
     need(term in spec, f"web/e2e/simulation.spec.js must keep '{term}'")
 
 print("GATE PASS: VALIDATION-SITE")

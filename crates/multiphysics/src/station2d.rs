@@ -117,6 +117,18 @@ pub const EFFECTIVE_DEPOSITION_RADIUS_UM_2D: f64 = 40.0;
 /// schematic widening, not a measured beam divergence, not a calibration.
 pub const BEAM_DIVERGENCE_M_PER_M_2D: f64 = 0.05;
 
+/// Default incidence angle of the beam on the local surface normal, in radians.
+///
+/// **A labelled in-crate model choice: not a measured path angle and not a
+/// Fresnel law.** Aryan et al. 2026 resolves temperature- and angle-dependent
+/// absorption along non-linear copper paths in a VOF + ray-tracing solver; this
+/// model does not implement that solver. It carries only a scalar incidence
+/// projection: delivered power scales by `cos(theta)` and is clamped at zero.
+/// `0` is normal incidence, which is the axisymmetric default, so the default
+/// model's numbers are unchanged. Setting a non-zero angle makes the station
+/// shallower; the projection is geometric, not a measured absorptivity.
+pub const BEAM_INCIDENCE_RAD_2D: f64 = 0.0;
+
 /// Depth-to-radius aspect ratio at which the model starts calling a keyhole
 /// unstable.
 ///
@@ -160,6 +172,10 @@ pub struct Station2DConfig {
     /// Temperature coefficient of the effective absorptivity, in 1/K:
     /// `A(T) = A0 * (1 + coeff * (T - 20 degC))`.
     pub absorptivity_temp_coeff_1_k: f64,
+    /// Beam incidence angle on the local surface normal, in radians. Delivered
+    /// power scales by `cos(theta)`, clamped at zero. A labelled geometric
+    /// projection, not a Fresnel law and not a measured path angle.
+    pub beam_incidence_rad: f64,
     /// The beam's extent along the scan, in metres: the lateral refresh of the
     /// moving source is `v / advection_length_m`.
     pub advection_length_m: f64,
@@ -214,6 +230,7 @@ impl Station2DConfig {
             deposition_radius_m: EFFECTIVE_DEPOSITION_RADIUS_UM_2D * 1.0e-6,
             beam_divergence_m_per_m: BEAM_DIVERGENCE_M_PER_M_2D,
             absorptivity_temp_coeff_1_k: sources.value("laser.absorptivity_temp_coeff_1_k"),
+            beam_incidence_rad: BEAM_INCIDENCE_RAD_2D,
             advection_length_m: sources.value("sensor.laser_spot_multimode_um") * 1.0e-6,
             growth_speed_m_s: sources.value("keyhole.growth_speed_min_m_s"),
             collapse_time_s: sources.value("keyhole.collapse_time_s"),
@@ -277,6 +294,12 @@ impl Station2DConfig {
     /// Cross-sectional area the absorbed laser power is spread over, in m².
     pub fn deposition_area_m2(&self) -> f64 {
         PI * self.deposition_radius_m * self.deposition_radius_m
+    }
+
+    /// Fraction of delivered power that reaches the surface under the model's
+    /// scalar incidence projection: `cos(theta)`, clamped at zero.
+    pub fn incidence_factor(&self) -> f64 {
+        self.beam_incidence_rad.cos().max(0.0)
     }
 
     /// Depth the A-scan can image, in µm.
@@ -369,6 +392,12 @@ impl StationModel2D {
         assert!(
             cfg.deposition_radius_m.is_finite() && cfg.deposition_radius_m > 0.0,
             "deposition_radius_m must be positive"
+        );
+        assert!(
+            cfg.beam_incidence_rad.is_finite()
+                && cfg.beam_incidence_rad >= 0.0
+                && cfg.beam_incidence_rad <= PI / 2.0,
+            "beam_incidence_rad must be in 0..=PI/2"
         );
         assert!(
             cfg.advection_length_m.is_finite() && cfg.advection_length_m > 0.0,
@@ -791,6 +820,7 @@ impl StationModel2D {
         // taper on the path only — never on top of an absorptivity that already
         // includes it (design note §23.1).
         let attenuation = (-plume_coeff_1_m * self.keyhole_m).exp();
+        let incidence = self.cfg.beam_incidence_rad.cos().max(0.0);
         let abs0 = self.field.absorptivities();
         let mut abs_t = vec![0.0f64; nz * nr];
         for i in 0..nz {
@@ -803,7 +833,7 @@ impl StationModel2D {
             }
         }
         let source = deposition_w_m3_2d(
-            power_w * attenuation,
+            power_w * attenuation * incidence,
             local_deposition_radius_m,
             scale_m,
             self.field.cell_m(),
@@ -857,6 +887,23 @@ impl StationModel2D {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn beam_incidence_angle_changes_the_modelled_depth() {
+        let sources = Sources::load();
+        let mut normal = StationModel2D::new(Station2DConfig::alcu_tab(&sources));
+        normal.advance_for_s(800.0, 175.0, 0.020);
+        let mut tilted_cfg = Station2DConfig::alcu_tab(&sources);
+        tilted_cfg.beam_incidence_rad = PI / 3.0;
+        let mut tilted = StationModel2D::new(tilted_cfg);
+        tilted.advance_for_s(800.0, 175.0, 0.020);
+        assert!(
+            tilted.depth_um() < normal.depth_um(),
+            "a non-zero incidence angle must reduce the modelled keyhole depth"
+        );
+        assert_eq!(normal.config().incidence_factor(), 1.0);
+        assert!((tilted.config().incidence_factor() - 0.5).abs() < 1.0e-12);
+    }
 
     #[test]
     fn absorptivity_temp_coeff_changes_the_modelled_melt_pool() {

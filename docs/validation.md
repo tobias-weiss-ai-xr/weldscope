@@ -128,6 +128,29 @@ model remains **0.264 mm shallow**. That is the diagnostic finding: no
 absorptivity factor in this band closes the gap. It is **not calibrated** and it
 is **not** a predicted weld penetration.
 
+
+## Beam-incidence projection (another diagnostic, not a Fresnel law)
+
+`crates/multiphysics/examples/validate_angle.rs` sweeps the modelled incidence
+angle `theta` from `0` to `75 deg` at the same 800 W / 175 mm/s / 20 ms operating
+point. The model scales delivered power by `cos(theta)`, clamped at zero — a
+geometric projection, not Aryan 2026's angle-resolved Fresnel + ray-tracing
+solver and not a measured path angle.
+
+```text
+theta   cos(theta)   keyhole depth   melt-pool depth   residual (model - published)
+  0.0      1.0000        0.088 mm         0.318 mm      -0.592 mm
+ 30.0      0.8660        0.076 mm         0.292 mm      -0.604 mm
+ 60.0      0.5000        0.029 mm         0.211 mm      -0.651 mm
+ 75.0      0.2588        0.000 mm         0.094 mm      -0.680 mm
+```
+
+The sweep is a diagnostic of one labelled model choice. It is **not a Fresnel
+law, not a calibration and not a measurement uncertainty**, and no number in it
+is a predicted weld penetration. At `75 deg` the modelled keyhole is `0.000 mm`,
+which is a projection effect, not evidence that a tilted real weld has no
+keyhole.
+
 ## Roadmap decision
 
 The roadmap's phase 2 posed an either/or: recalibrate the empirical map from

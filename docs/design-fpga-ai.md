@@ -3583,8 +3583,14 @@ quietly becomes dishonest:
   scales each cell's effective absorptivity by `A(T) = A0 * (1 + 0.0003 * (T -
   20 degC))`, a labelled small-signal slope whose idea comes from Aryan et al.
   2026 (doi:10.1016/j.jmatprotec.2026.119292), not a coefficient that paper prints.
-  It carries no angle dependence, no Fresnel law, no multiple reflections and no
+  It carries no angle-resolved Fresnel law, no multiple reflections and no
   plume chemistry; the slope is clamped at a positive floor.
+* **The incidence angle is a geometric projection, not Fresnel.** A second
+  Aryan-inspired term scales delivered power by `cos(theta)`, clamped at zero
+  (`Station2DConfig::beam_incidence_rad`, default `0`). This is a scalar
+  projection on an axisymmetric field, not their angle-resolved ray trace and not
+  a measured path angle. Setting it non-zero makes the station shallower; it is a
+  diagnostic of a labelled model choice, not a calibration.
 * **The grid is not a convergence statement.** 64 x 32 cells is what keeps the
   field cheap inside a control loop; no mesh study backs it, and none is
   claimed.
