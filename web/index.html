@@ -13,11 +13,12 @@
 </script>
 </head>
 <body>
+  <a class="skip-link" href="#viz">Skip to visualizations</a>
   <header>
     <h1>WeldScope</h1>
     <p class="synthetic">Synthetic data: simulated OCT, no real sensor.</p>
-    <p>In-process OCT for laser-weld quality monitoring — real-time FFT pipeline
-       in Rust (same code native + WASM), AI verdicts, Three.js visualization.</p>
+    <p>Synthetic OCT weld-depth visualizations: Rust/WASM FFT, defect verdicts
+       and a 3-D playback.</p>
     <nav><a href="index.html" aria-current="page">demo</a> ·
          <a href="simulation.html">whole-simulation map</a> ·
          <a href="docs-fft.html">Workflow docs (FFT)</a> ·
@@ -27,6 +28,38 @@
          <a href="e2e-weld.html">E2E weld playback</a> ·
          <a href="report/index.html">E2E report</a></nav>
   </header>
+
+  <section id="viz">
+    <div class="card">
+      <h2>A-scan depth profile</h2>
+      <canvas id="ascan" role="img" aria-label="Synthetic A-scan depth profile"></canvas>
+    </div>
+    <div class="card">
+      <h2>Keyhole depth trace <span id="trace-caption" class="caption"></span></h2>
+      <canvas id="trace" role="img" aria-label="Synthetic keyhole depth trace" data-y-axis="bins" data-x-axis="frames"></canvas>
+      <div class="legend" id="legend">
+        <span class="sw spatter"></span>spatter
+        <span class="sw incomplete"></span>incomplete
+        <span class="sw humping"></span>humping
+        <span class="sw pore"></span>pore
+      </div>
+    </div>
+  </section>
+  <section id="viz3d">
+    <div class="card wide">
+      <h2>B-scan volume (Three.js)</h2>
+      <div id="three" role="img" aria-label="Schematic 3-D B-scan volume"></div>
+    </div>
+  </section>
+
+  <section id="controls">
+    <button id="play">Play weld (recompute in-browser WASM)</button>
+    <label>Frame
+      <input id="frame" type="range" min="0" max="255" value="0" step="1">
+    </label>
+    <span id="readout" class="hint" aria-live="polite"></span>
+    <span id="status" aria-live="polite">loading wasm…</span>
+  </section>
 
   <section id="selectors">
     <label for="preset">Sensor preset</label>
@@ -41,38 +74,6 @@
       (<code>builtin_presets_json</code>); picking an entry replaces the active
       recipe and recomputes the run. The two lists are mutually exclusive:
       choosing one resets the other to <em>custom</em>.</span>
-  </section>
-
-  <section id="viz">
-    <div class="card">
-      <h2>A-scan depth profile</h2>
-      <canvas id="ascan"></canvas>
-    </div>
-    <div class="card">
-      <h2>Keyhole depth trace <span id="trace-caption" class="caption"></span></h2>
-      <canvas id="trace" data-y-axis="bins" data-x-axis="frames"></canvas>
-      <div class="legend" id="legend">
-        <span class="sw spatter"></span>spatter
-        <span class="sw incomplete"></span>incomplete
-        <span class="sw humping"></span>humping
-        <span class="sw pore"></span>pore
-      </div>
-    </div>
-  </section>
-  <section id="viz3d">
-    <div class="card wide">
-      <h2>B-scan volume (Three.js)</h2>
-      <div id="three"></div>
-    </div>
-  </section>
-
-  <section id="controls">
-    <button id="play">Play weld (recompute in-browser WASM)</button>
-    <label>Frame
-      <input id="frame" type="range" min="0" max="255" value="0" step="1">
-    </label>
-    <span id="readout" class="hint"></span>
-    <span id="status">loading wasm…</span>
   </section>
 
   <section id="report">
@@ -92,8 +93,7 @@
   <section id="showroom" class="showroom">
     <div class="showroom-head">
       <h2>Showroom</h2>
-      <p class="hint">The same synthetic model, from five angles. Every page is
-        static; nothing is a real sensor, a real weld or a live loop.</p>
+      <p class="hint">Five static views of the same synthetic model. No real sensor, weld or live loop.</p>
     </div>
     <div class="showroom-grid">
       <a class="show-card" href="simulation.html">
