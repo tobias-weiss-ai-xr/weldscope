@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>WeldScope — in-process OCT weld quality monitoring</title>
+<title>WeldScope — synthetic OCT weld-depth demo</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">
@@ -17,16 +17,18 @@
   <header>
     <h1>WeldScope</h1>
     <p class="synthetic">Synthetic data: simulated OCT, no real sensor.</p>
-    <p>Synthetic OCT weld-depth visualizations: Rust/WASM FFT, defect verdicts
-       and a 3-D playback.</p>
-    <nav><a href="index.html" aria-current="page">demo</a> ·
-         <a href="simulation.html">whole-simulation map</a> ·
-         <a href="docs-fft.html">Workflow docs (FFT)</a> ·
-         <a href="docs-pipeline.html">Pipeline &amp; architecture</a> ·
-         <a href="docs-detect.html">Pre-weld geometry check</a> ·
-         <a href="docs-defects.html">Weld defects</a> ·
-         <a href="e2e-weld.html">E2E weld playback</a> ·
-         <a href="report/index.html">E2E report</a></nav>
+    <p>Four browser views of one synthetic weld: A-scan, depth trace,
+       B-scan and a local seam record.</p>
+    <nav aria-label="Site pages">
+      <a href="index.html" aria-current="page">Demo</a>
+      <a href="simulation.html">Simulation map</a>
+      <a href="docs-fft.html">FFT workflow</a>
+      <a href="docs-pipeline.html">Pipeline</a>
+      <a href="docs-detect.html">Geometry check</a>
+      <a href="docs-defects.html">Defects</a>
+      <a href="e2e-weld.html">Weld playback</a>
+      <a href="report/index.html">Report</a>
+    </nav>
   </header>
 
   <section id="viz">
@@ -53,7 +55,7 @@
   </section>
 
   <section id="controls">
-    <button id="play">Play weld (recompute in-browser WASM)</button>
+    <button id="play">Play (recompute in WASM)</button>
     <label>Frame
       <input id="frame" type="range" min="0" max="255" value="0" step="1">
     </label>
@@ -70,10 +72,9 @@
     <select id="scenario">
       <option value="custom">custom (inline recipe)</option>
     </select>
-    <span class="hint">Both lists come from the WASM core
-      (<code>builtin_presets_json</code>); picking an entry replaces the active
-      recipe and recomputes the run. The two lists are mutually exclusive:
-      choosing one resets the other to <em>custom</em>.</span>
+    <span class="hint">Entries come from the WASM recipe list. Picking one
+      replaces the active recipe; the two lists are mutually exclusive, so a
+      preset resets the scenario to <em>custom</em>.</span>
   </section>
 
   <section id="report">
@@ -81,52 +82,16 @@
       <h2>Per-seam quality record</h2>
       <div id="report-body"><p class="hint">loading wasm…</p></div>
       <p><button id="download-report" disabled>Download seam record (JSON)</button></p>
-      <p class="hint">The record — depth statistics, defect events with their
-        time windows, verdict and a record hash — is computed in the browser by
-        the same WASM core that runs the pipeline (<code>seam_report_json</code>).
-        Every Play click reseeds the simulator, so each run gets its own record.
-        Nothing is fetched or uploaded: the download is generated locally as
-        <code>seam-&lt;record_hash&gt;.json</code>.</p>
+      <p class="hint">Computed locally by the WASM core. Each Play reseeds the run;
+        the download is generated as <code>seam-&lt;record_hash&gt;.json</code>.</p>
     </div>
   </section>
 
-  <section id="showroom" class="showroom">
-    <div class="showroom-head">
-      <h2>Showroom</h2>
-      <p class="hint">Five static views of the same synthetic model. No real sensor, weld or live loop.</p>
-    </div>
-    <div class="showroom-grid">
-      <a class="show-card" href="simulation.html">
-        <span class="tag">map</span>
-        <strong>Whole simulation</strong>
-        <span>Three chains, stage by stage, and what each stage is not.</span>
-      </a>
-      <a class="show-card" href="e2e-weld.html">
-        <span class="tag">playback</span>
-        <strong>E2E weld playback</strong>
-        <span>One recorded model run, scrubbed frame by frame.</span>
-      </a>
-      <a class="show-card" href="report/index.html">
-        <span class="tag">report</span>
-        <strong>E2E report</strong>
-        <span>Per-seam KPIs, natural variability, gaps and sources.</span>
-      </a>
-      <a class="show-card" href="docs-fft.html">
-        <span class="tag">workflow</span>
-        <strong>FFT workflow</strong>
-        <span>Native and WASM FFT, depth bins and the live demo.</span>
-      </a>
-      <a class="show-card" href="docs-pipeline.html">
-        <span class="tag">architecture</span>
-        <strong>Pipeline &amp; wire format</strong>
-        <span>The WS01 frames and the FPGA/transport boundaries.</span>
-      </a>
-    </div>
-  </section>
+
 
   <footer>
-    <p><strong>WeldScope</strong> — model-level synthetic demo. No real sensor,
-      no real weld, no live loop, no predicted weld penetration.</p>
+    <p><strong>WeldScope</strong> — synthetic model demo. No real sensor, weld,
+      live loop or predicted penetration.</p>
   </footer>
 
   <script type="module" src="app.js"></script>
