@@ -192,7 +192,7 @@ test('demo: presets/scenarios, physical units and the seam record', async ({ pag
     'custom', 'coaxial-oct-250khz', 'literature-generic',
   ]);
   expect(await page.$$eval('#scenario option', (os) => os.map((o) => o.value))).toEqual([
-    'custom', 'hairpin', 'busbar', 'battery-tab',
+    'custom', 'hairpin', 'busbar', 'battery-tab', 'dc-connector',
   ]);
 
   // the custom recipe has no physics block: bins and frames, no sensor figures

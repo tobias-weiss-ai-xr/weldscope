@@ -43,6 +43,11 @@ const BUILTIN: &[(&str, &str, &str)] = &[
         "scenario",
         include_str!("../../../config/presets/scenarios/battery-tab.json"),
     ),
+    (
+        "dc-connector",
+        "scenario",
+        include_str!("../../../config/presets/scenarios/dc-connector.json"),
+    ),
 ];
 
 #[wasm_bindgen]
@@ -106,7 +111,7 @@ mod tests {
         assert_eq!(kinds.len(), BUILTIN.len());
 
         let names: Vec<&str> = arr.iter().map(|e| e["name"].as_str().unwrap()).collect();
-        for name in ["hairpin", "busbar", "battery-tab"] {
+        for name in ["hairpin", "busbar", "battery-tab", "dc-connector"] {
             assert!(names.contains(&name), "{name} not embedded: {names:?}");
         }
         // each scenario is the file verbatim and carries its metadata keys

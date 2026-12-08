@@ -1,0 +1,45 @@
+{
+  "name": "dc-connector",
+  "material": "copper",
+  "application": "Laser welding a copper stranded-wire connector for data-centre cabling; a pore or spatter notch is a signal-integrity defect, so the seam needs inline depth documentation.",
+  "expected": [
+    "pore",
+    "spatter"
+  ],
+  "seed": 7,
+  "noise_amp": 4.0,
+  "dc_level": 50.0,
+  "peak_amp": 120.0,
+  "peak_width_bins": 5.333,
+  "depth0_bins": 400.0,
+  "osc_amp_bins": 13.333,
+  "osc_hz": 120.0,
+  "defects": [
+    [
+      0.000136,
+      0.000236,
+      "spatter"
+    ],
+    [
+      0.000784,
+      0.000888,
+      "pore"
+    ]
+  ],
+  "physics": {
+    "name": "Coaxial OCT weld-depth sensor, representative figures for a modern production class: measuring rate 250 kHz (A-scans/s), axial resolution 12 um, measuring range 0.5-5.0 mm, wavelength 820-860 nm. depth_bin_um 5.0 is a WeldScope model choice, not a fabricated figure: 1024 depth bins x 5 um = 5.12 mm, i.e. the sensor's range, so the nominal keyhole depth is 400 bins = 2.0 mm.",
+    "source": "WeldScope reference configuration — representative sensor-class figures; see docs/literature.md",
+    "ascan_rate_hz": 250000,
+    "axial_resolution_um": 12.0,
+    "depth_range_mm": [
+      0.5,
+      5.0
+    ],
+    "wavelength_nm": [
+      820,
+      860
+    ],
+    "depth_bin_um": 2.0
+  },
+  "description": "Data-centre connector scenario 'dc-connector' on the 250 kHz time base of the coaxial-oct-250khz reference preset: copper stranded-wire welding with pore and spatter as the dominant defects. Synthetic model data, not a measured connector weld."
+}
