@@ -15,6 +15,8 @@
 * Uncertainty boundary: `docs/measurement-uncertainty.md` — the 12 µm axial
   resolution, the 0.11 mm keyhole-mapping error and the unmeasured
   shape-dependent bias are three separate terms, not one uncertainty
+* Bayesian uncertainty layer: `docs/bayesian-uncertainty.md` — credible intervals
+  over labelled priors, not calibration and not a weld tolerance
 * Dependencies: none added — the audit uses `multiphysics` and `sim`, both
   workspace members already, and prints with `std`
 
