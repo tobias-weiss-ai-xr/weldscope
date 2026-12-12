@@ -3,9 +3,13 @@
 **Model name:** `machine-error-separated` (constant set v1)
 **Code:** `crates/sim/src/machine.rs` (`MachineError`, `WeldingMachine`,
 `MachineSample`, `fresnel_absorbance`), exported from `crates/sim/src/lib.rs`
-**Gate:** `python scripts/gates/gate_t64_machine_error.py`
+**Error budget:** `crates/sim/examples/machine_error.rs` — the printed budget
+and how to read it, §7
+**Gates:** `python scripts/gates/gate_t64_machine_error.py` (the model),
+`python scripts/gates/gate_t65_machine_error_budget.py` (the budget example)
 **Tests:** 17 unit tests inside `crates/sim/src/machine.rs`
-(`cargo test -p sim machine`)
+(`cargo test -p sim machine`), plus the ten relations the budget example
+asserts on its own output before it prints anything (§7)
 
 This page documents the model-level **machine** the closed loop welds through:
 a laser ([`Actuator`]) and a keyhole ([`KeyholeModel`]) with the machine's
@@ -263,6 +267,7 @@ step in that literature.
 | A wrapper that adds errors to the existing actuator and plant | A new plant, a new map, a new depth |
 | A runtime Fresnel calculation with caller-supplied `n`, `k` | Ray tracing, a measured optical constant, a predicted absorptance |
 | A way to attribute a depth change to one term | A predicted weld penetration, a process window, a validation |
+| A printed error budget, one line per source, checked before it is printed (§7) | A measured machine accuracy, an uncertainty budget of a real cell |
 
 ## 6. How it is checked
 
@@ -292,7 +297,185 @@ The four tests the task names are all there: power drift (delivered power and
 depth), tracking offset (measurement gain), calibration bias (measured depth),
 and finiteness of the error fields.
 
-## 7. What would falsify the model
+The budget example of §7 adds ten more, asserted on the numbers it is about to
+print (`cargo run -q -p sim --example machine_error`): the report error is
+exactly the calibration bias, alone and with every source on; a tracking offset
+and a defocus move no depth; a speed error moves no power; a positive power
+drift delivers more and digs deeper; spatter widens the depth and leaves its
+mean; an ideal machine delivers the operating point plus the laser's own
+offset; and nothing clips at the operating point.
+
+## 7. The error budget: run it and read it
+
+**Example:** `crates/sim/examples/machine_error.rs`
+**Gate:** `python scripts/gates/gate_t65_machine_error_budget.py`
+**Run:** `cargo run -q -p sim --example machine_error` (about a minute, debug
+build; deterministic — the recipe's seed fixes the A-scan noise, and no depth
+below depends on it)
+
+§2 separates the error sources; this section is that separation turned into
+arithmetic you can read. The example loads
+`config/presets/scenarios/battery-tab.json`, resolves every constant from
+`config/sources.json` through `sim::Sources`, builds a reactive `KeyholeModel`,
+an `Actuator` at the ledger's 650 W operating point
+(`joint.alcu.core_min_w`) and a `WeldingMachine` at the ledger's 175 mm/s
+(`joint.alcu.speed_mm_s`), applies one labelled `MachineError` — power drift,
+speed error, tracking offset, defocus, calibration bias and spatter — and runs
+2 500 A-scans (10 ms of seam), reading each run after the first 500 A-scans so
+the keyhole's own time constant is not mistaken for an error term.
+
+It builds the budget the only way a budget can be built honestly:
+
+1. **One source at a time.** Every error field is switched on alone, against
+   the same seam with every field off. A line is therefore one term's doing and
+   nothing else's.
+2. **Then all of them together**, because the interesting statement about a
+   budget is not its lines but whether they add up.
+3. **Checked before it is printed.** Ten relations the separation promises are
+   asserted on the numbers first (the report error is exactly the calibration
+   bias; a tracking offset moves no depth; a speed error moves no power; the
+   ideal machine delivers the operating point plus the laser's own offset;
+   nothing clips), so a change to the model that breaks one of them fails the
+   example instead of printing a plausible table.
+
+Output, verbatim (the example prints ASCII `um` for µm so its output survives
+any console code page):
+
+```text
+WeldScope machine error budget - SYNTHETIC
+  recipe    : config/presets/scenarios/battery-tab.json
+             250000 A-scans/s, 2.0 um per depth bin, 2500 A-scans = 10.0 ms of seam
+             read after the first 500 A-scans (2.0 ms), averaged over 2000
+  ledger    : joint.alcu.core_min_w = 650 W, joint.alcu.speed_mm_s = 175 mm/s, laser.power_offset_w = -30 W
+  joint     : Al 450 um on Ni-plated Cu 300 um (750 um total)
+  optics    : sensor.oct_spot_um = 34 um, 1024-sample spectra
+  scope     : error budget of a model - synthetic, not calibrated, no hardware.
+
+1. The chain, every error source off (an ideal machine)
+   command 650 W -> Actuator band 520-780 W, step limit 130 W, lag 24 ms
+   delivered = lagged command + the laser's own -30 W offset + the machine's power drift, never negative
+   true depth     = the keyhole's answer to the delivered power and the true speed
+   measured depth = true depth + the calibration bias, and nothing else
+
+   cross-check: a bare Actuator + reactive KeyholeModel reproduce the ideal machine
+               max |delivered W| deviation = 0.0e0, max |true depth| deviation = 0.0e0 um
+   saturation probe (a fresh machine, every error source off):
+   A-scan  requested W   command W  delivered W  saturated
+        0          650       650.0        620.0      false
+        1          900       780.0        620.0       true
+        2          900       780.0        620.0       true
+        3          650       650.0        620.0      false
+   the clamp is immediate, the answer is not: asked for the band's 780 W ceiling, a bare Actuator delivers 702.2 W after one tau (24 ms) and 750.0 W after ten. One tau is 6000 A-scans at this recipe's rate, so a four-A-scan probe shows the clamp and none of the lag; the budget below holds the command, so the lag is settled in every run.
+
+2. The error inputs - every one a labelled model choice, none measured
+   (kind: assumption. No amplitude below was measured, identified or fitted,
+    and this budget is not calibrated against any machine.)
+   power drift                  +60.0 W   delivered power     -> moves the true depth
+   power drift rate         +1500.0 W/s   delivered power     -> moves the true depth
+   speed error              +0.050 frac   true travel speed   -> moves the true depth
+   tracking offset              20.0 um   measurement gain    -> costs light, not weld (gain 0.654 of the 34 um spot)
+   defocus                      20.0 um   reflector width     -> widens the peak, no depth
+   calibration bias            +25.0 um   the reported number -> moves the report only
+   spatter            30.0 um at 500 Hz   the depth an A-scan shows -> a zero-mean excursion
+
+3. The budget: each source alone, then all of them together
+   term          input                    delivered W speed mm/s    true um measured um   gain spread um  sat
+   ideal         all sources off               620.0     175.0      638.0       638.0  1.000      0.0    0
+   power drift   +60 W, +1500 W/s              689.0     175.0      654.9       654.9  1.000      2.9    0
+   speed error   +5 %                          620.0     183.8      607.6       607.6  1.000      0.0    0
+   tracking      20 um off the keyhole         620.0     175.0      638.0       638.0  0.654      0.0    0
+   defocus       20 um focal offset            620.0     175.0      638.0       638.0  1.000      0.0    0
+   calibration   +25 um bias                   620.0     175.0      638.0       663.0  1.000      0.0    0
+   spatter       30 um at 500 Hz               620.0     175.0      638.0       638.0  1.000     59.4    0
+   all on        every source above, together      689.0     183.8      623.7       648.7  0.654     60.6    0
+
+   against the ideal machine (620.0 W delivered, 638.0 um true, 638.0 um reported):
+   term                  dW    d true um     d meas um report err um    gain
+   power drift      +69.0 W     +16.9 um      +16.9 um       +0.0 um   1.000
+   speed error       +0.0 W     -30.4 um      -30.4 um       +0.0 um   1.000
+   tracking          +0.0 W      +0.0 um       +0.0 um       +0.0 um   0.654
+   defocus           +0.0 W      +0.0 um       +0.0 um       +0.0 um   1.000
+   calibration       +0.0 W      +0.0 um      +25.0 um      +25.0 um   1.000
+   spatter           +0.0 W      +0.0 um       +0.0 um       +0.0 um   1.000
+   sum of terms                 -13.5 um      +11.5 um      +25.0 um       -
+   all on           +69.0 W     -14.3 um      +10.7 um      +25.0 um   0.654
+
+   checked: 10 relations asserted on the lines above - the separation promises them, and a model change that breaks one fails this example instead of printing a plausible table.
+
+4. Reading
+   * Power drift and speed error are the only terms that move the weld: a mean +69 W delivered (the +60 W drift plus its rate integrated over the read window) moves the true depth +16.9 um, and +5 % speed moves it -30.4 um. Both move the reported depth with them and neither leaves a report error (their report errors are +0.0 and +0.0 um).
+   * The tracking offset moves nothing but the light: the true depth is unchanged to 0.0e0 um while the measurement gain falls from 1.000 to 0.654. A report that reads a dark A-scan as a depth is reading noise, which is why the gain travels with every sample.
+   * Defocus widens the reflectors and touches no depth at all: true depth unchanged to 0.0e0 um, gain 1.000, report error +0.0 um.
+   * The calibration bias is the whole of the report error and nothing but the report error: measured depth +25.0 um, true depth unchanged to 0.0e0 um, report error +25.0 um for a +25 um bias.
+   * Spatter widens the true depth (spread 59.4 um against 0.0 um ideal) and leaves its mean where it was (+0.0 um) with the report error at +0.0 um: it is a zero-mean excursion of the depth the A-scan shows, not a bias.
+   * The budget is not additive. Summed term by term the true depth moves -13.5 um; all at once it moves -14.3 um. The depth map is a quarter power of the delivered power and inversely proportional to the speed, so a power drift and a speed error do not simply add, and no single scalar 'error' can stand in for the terms.
+   * Saturation: 0 of 2500 A-scans clipped in every budget run, because every run asks for the operating point, which sits inside the laser's band. The probe in section 1 asks the same machine for 900 W: clipped to the band's 780 W ceiling and flagged, never silent. Saturation is the laser's clamp, not a machine error.
+
+5. Status
+   synthetic   : no machine, no laser, no robot and no sensor behind any number;
+                every amplitude above is a labelled model choice (assumption).
+   not calibrated: nothing here was fitted to a real cell or to a cross-section,
+                and no measured machine accuracy is claimed or implied.
+   no predicted weld penetration: the depth is the model's own, from a
+                three-anchor map; no line above is a weld recipe or a process window.
+
+   An error budget is a statement about which term moved which number in this model.
+   Replace any amplitude with a measured one and the line it belongs to becomes a
+   statement about a machine; until then it is a statement about the model.
+```
+
+### The reading
+
+| Line | What moved | What did not | Why |
+|---|---|---|---|
+| power drift (`+60 W`, `+1500 W/s`) | delivered power `+69 W` (the drift plus its rate over the read window), true depth `+16.9 µm` | report error (`+0.0 µm`) | the drift enters the seam, so it moves the physics: `d ~ P^(1/4)`, which is why 69 W buys only 17 µm |
+| speed error (`+5 %`) | true speed `183.8 mm/s`, true depth `-30.4 µm` | delivered power, report error | energy per millimetre falls: `d ~ 1/v` |
+| tracking (`20 µm` off the keyhole) | measurement gain `1.000 → 0.654` | true depth, reported depth | a lateral miss costs light and not weld; the return falls as `max(0, 1 - (offset/spot)^2)` on the ledger's 34 µm spot |
+| defocus (`20 µm`) | the width of every depth reflector | true depth, gain, report error | a blurred peak is still a peak at the same depth |
+| calibration bias (`+25 µm`) | measured depth `+25.0 µm` | true depth, power, speed, gain | it is added to the reported number after the physics, and to nothing else |
+| spatter (`30 µm` at `500 Hz`) | spread of the true depth `0.0 → 59.4 µm` | the mean of the depth, the report error | a zero-mean excursion: variability, not bias |
+| all on | everything above at once | the report error, which is still exactly `+25 µm` | no error source adds report error but the one that is defined on the report |
+
+Three statements are worth keeping:
+
+* **The budget is not additive.** Summed term by term the true depth moves
+  `-13.5 µm`; all at once it moves `-14.3 µm`. The depth map is a quarter power
+  of the delivered power and inversely proportional to the speed, so a power
+  drift and a speed error do not simply add. That is the argument against a
+  single scalar "error": it would have to be re-measured for every combination
+  of terms.
+* **Saturation is not a machine error.** Every budget run clips 0 of 2 500
+  A-scans, because every run asks for the operating point and the operating
+  point is inside the laser's band. The probe in section 1 of the output asks the
+  same machine for 900 W: clipped to the band's 780 W ceiling and flagged, never
+  silent. The clamp is immediate; the *answer* is not — one laser time constant
+  is 6 000 A-scans at this recipe's rate, which is why the four-A-scan probe
+  shows the clamp and none of the lag, and why the budget holds the command
+  instead of stepping it.
+* **The two depths are the whole point.** `true_depth_um` is the keyhole's,
+  `measured_depth_um` is the report's, and their difference is the calibration
+  bias and nothing else. A run can therefore prove that a tracking offset moved
+  no depth, and a report can prove that its depth error is exactly its
+  calibration bias.
+
+### What this budget does not say
+
+* **It is not a measured machine accuracy.** No amplitude in it was measured,
+  identified or fitted: each is a round, labelled model choice (`assumption`
+  grade) that the example carries in a constant and names in its output. The
+  numbers say what the *model* does with those amplitudes, not what any cell
+  does.
+* **It is not calibrated.** Nothing here is compared with a cross-section, a
+  measured A-scan or a real machine, and there is no uncertainty attached to any
+  line: an error budget of a model is a decomposition, not a validation.
+* **It is not a predicted weld penetration.** Every depth is the model's own,
+  from the three-anchor map of §1; the deltas are relative statements between
+  two runs of the same model.
+* **It is not a scenario or a recipe.** The amplitudes live in the example so
+  they cannot be mistaken for a preset; a scenario that wants a machine error
+  states its own and labels it.
+
+## 8. What would falsify the model
 
 * **A measured machine.** Any measured power drift, spot offset, focal error or
   calibration bias would replace the corresponding `assumption` with a sourced
@@ -309,7 +492,7 @@ Until one of those exists, the honest statement is the one at the top of the
 page: **synthetic, not calibrated, no hardware, and no predicted weld
 penetration.**
 
-## 8. Related
+## 9. Related
 
 * `docs/literature.md` — every DOI quoted here, and the ledger's `kind` for
   every constant.
