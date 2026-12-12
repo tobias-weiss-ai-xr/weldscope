@@ -390,3 +390,135 @@ test('simulation map: the transport box keeps the fast loop FPGA-local and HTTP 
   expect(links.length).toBeGreaterThan(0);
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The OCT product design-sweep box (OCT-PRODUCT-SITE): the simulation page
+// publishes the software-only sweep as two compact tables of trade-offs —
+// rate, latency, area, drops — and keeps every caveat inside the same box, so
+// a model count can never be read as a measured product figure: synthetic,
+// not calibrated, a sensor-class reference, no hardware validation and no
+// predicted weld penetration. The numbers are the ones the example prints
+// (`cargo run -q -p pipeline --example oct_product_sweep`), pinned here so the
+// page cannot drift from the model, and the box names no vendor.
+const TERMS_OCT_PRODUCT = [
+  'design sweep', 'synthetic', 'not calibrated', 'sensor-class',
+  'no hardware validation', 'no predicted weld penetration', 'no vendor is named',
+  // the four trade-off axes the task names
+  'rate', 'latency', 'area', 'drops',
+  // the sensor-class reference the example reprints from the preset
+  '250 khz', '12 µm', '0.5–5 mm', '820–860 nm',
+  // the sensor-class design across the swept rates: period, demand, area
+  '25.000 µs', '10.000 µs', '4.000 µs', '3.205 µs', '2.000 µs', '2.852 µs',
+  '64 dsp48', '6 bram36', '6576', '11644',
+  // the trade-off rows: headroom bought with tiles, at both clocks
+  '13152', '23289', '26303', '46577', '128', '256',
+  '351 khz', '674 khz', '1351 khz', '842 khz', '1429 khz', '600 mhz',
+  // the caveats that keep those rows model-level
+  'stress anchor', '6 of 32', 'no timing closure', 'design point',
+  'estimate, not a synthesis result', '±20 %', 'assumption',
+  'docs/oct-product-design.md', 'oct_product_sweep', 'gate_t61_oct_product_design.py',
+];
+// wording that would turn the sweep into a claim it must not make
+const FORBIDDEN_OCT_PRODUCT = [
+  /measured product/, /silicon (proves|meets|shows)/,
+  /validated (the |this )?(design|sweep|mesh)/, /timing closure (met|achieved|proven|closed)/,
+  /accuracy of weldscope/, /calibrated (depth error|accuracy)/, /predicts? weld penetration/,
+];
+
+test('simulation map: the OCT product box publishes the design sweep with its caveats', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#oct-product');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/design sweep/i);
+  await expect(box.locator('h2')).toContainText(/synthetic/i);
+  await expect(box.locator('h2')).toContainText(/not calibrated/i);
+  await expect(box.locator('h2')).toContainText(/no hardware validation/i);
+
+  // the caveats, read as rendered text of the box itself
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_OCT_PRODUCT) {
+    expect(text, `the OCT product box must say '${term}'`).toContain(term);
+  }
+  for (const re of FORBIDDEN_OCT_PRODUCT) {
+    expect(re.test(text), `the OCT product box must not claim ${re}`).toBe(false);
+  }
+
+  // table 1: rate, latency, area and drops for the sensor-class design —
+  // five swept rates, the stress anchor last, and it is the row that drops
+  const tables = box.locator('table.audit');
+  await expect(tables).toHaveCount(2);
+  for (const table of [tables.nth(0), tables.nth(1)]) {
+    await expect(table.locator('caption')).toHaveCount(1);
+    const heads = await table.locator('thead th[scope="col"]').count();
+    expect(heads, 'every column has a scoped header').toBeGreaterThan(0);
+    for (let i = 0; i < heads; i++) {
+      await expect(table.locator('tbody tr').first().locator('td').nth(i)).toHaveCount(1);
+    }
+  }
+  const rates = tables.nth(0).locator('tbody tr');
+  await expect(rates).toHaveCount(5);
+  const rateRows = [];
+  for (let i = 0; i < 5; i++) {
+    rateRows.push((await rates.nth(i).innerText()).replace(/\s+/g, ' ').toLowerCase());
+  }
+  expect(rateRows[0]).toContain('40 khz');
+  expect(rateRows[1]).toContain('100 khz');
+  expect(rateRows[2]).toContain('250 khz');
+  expect(rateRows[3]).toContain('312 khz');
+  expect(rateRows[4]).toContain('500 khz');
+  // 250 kHz is 4 µs per A-scan, served by a 2.852 µs modelled demand
+  expect(rateRows[2]).toContain('4.000 µs');
+  expect(rateRows[2]).toContain('2.852 µs');
+  expect(rateRows[2]).toContain('64 dsp48');
+  expect(rateRows[2]).toContain('6 bram36');
+  // four rates keep the queue, the stress anchor does not: the last cell of
+  // each row is its drop count, read as its own cell so a period cannot pose
+  // as one
+  for (let i = 0; i < 4; i++) {
+    await expect(rates.nth(i).locator('td').last()).toHaveText('0');
+    await expect(rates.nth(i).locator('td.meets')).toHaveText('yes');
+    await expect(rates.nth(i).locator('td').nth(2)).toHaveText('2.852 µs');
+  }
+  await expect(rates.nth(4).locator('td').last()).toHaveText('6 of 32');
+  await expect(rates.nth(4).locator('td.meets')).toHaveText('no');
+  await expect(rates.nth(4)).toHaveClass(/gap/);
+
+  // table 2: the Pareto front — least DSP48 first, ceilings rising with tiles
+  const front = tables.nth(1).locator('tbody tr');
+  await expect(front).toHaveCount(5);
+  const designs = [];
+  for (let i = 0; i < 5; i++) {
+    designs.push((await front.nth(i).innerText()).replace(/\s+/g, ' ').toLowerCase());
+  }
+  expect(designs[0]).toContain('16 tiles × 4 dsp @ 250 mhz');
+  expect(designs[0]).toContain('351 khz');
+  expect(designs[1]).toContain('32 tiles × 4 dsp @ 250 mhz');
+  expect(designs[1]).toContain('674 khz');
+  expect(designs[2]).toContain('64 tiles × 4 dsp @ 250 mhz');
+  expect(designs[2]).toContain('1351 khz');
+  expect(designs[3]).toContain('600 mhz');
+  expect(designs[3]).toContain('842 khz');
+  expect(designs[4]).toContain('1429 khz');
+
+  // the box is linked from the banner and from the page's document list, and
+  // the full sweep is one click away as a document of this repository
+  await expect(page.locator('.banner a[href="#oct-product"]')).toHaveCount(1);
+  await expect(page.locator('.banner')).toContainText('sensor-class');
+  const docLinks = await page.$$eval('a[href*="docs/oct-product-design.md"]',
+    (as) => as.map((a) => a.href));
+  expect(docLinks.length).toBeGreaterThan(0);
+  await expect(box.locator('a[href*="docs/oct-product-design.md"]')).toHaveCount(1);
+
+  // the rest of the page kept its own disclaimers, and its link set is intact
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  expect(body).toContain('no real sensor');
+  expect(body).toContain('not to scale');
+  await expect(page.locator('ol.chain > li')).toHaveCount(7);
+  await expect(page.locator('ol.physical > li')).toHaveCount(8);
+  await expect(page.locator('ol.axisymmetric > li')).toHaveCount(11);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
