@@ -95,6 +95,21 @@
   section#frontier ul.plain, section#modality ul.plain, section#transport ul.plain { margin-top: .75rem; }
   section#frontier ul.plain b, section#modality ul.plain b, section#transport ul.plain b { color: #fbbf24; }
   section#frontier p.see, section#modality p.see, section#transport p.see { margin: .75rem 0 0; }
+  /* the OCT product design sweep box: a software-only design tool, drawn like
+     the boxes above — amber, because every figure in it is a model count or a
+     labelled assumption, and none of it is hardware */
+  section#oct-product { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+                        border-radius: 8px; background: #191008;
+                        border: 1px solid #5b430c; }
+  section#oct-product h2 { color: #fbbf24; }
+  section#oct-product p.where { margin: 0 0 .75rem; font-size: .8rem; color: #9fb2cc; }
+  section#oct-product p.status { margin: .75rem 0 0; font-size: .88rem; color: #fbbf24; }
+  section#oct-product ul.plain { margin-top: .75rem; }
+  section#oct-product ul.plain b { color: #fbbf24; }
+  section#oct-product p.see { margin: .75rem 0 0; }
+  section#oct-product p.ref { margin: 0 0 .5rem; font-size: .9rem; }
+  section#oct-product table.audit { margin: .25rem 0 .75rem; }
+  section#oct-product table.audit tr.gap td.meets { color: #f87171; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -152,7 +167,7 @@
      <strong>published-anchor audit</strong> further down compares the 2-D
      model with one published number (Sokolov 2020, 0.68 mm) and
      publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025\u20132026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature \u2014 published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration.</p>
+     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -1299,6 +1314,156 @@
       Gate: <code>python scripts/gates/gate_t48_transport.py</code>.</p>
   </section>
 
+  <section id="oct-product">
+    <h2>OCT product design sweep: synthetic, not calibrated, no hardware validation</h2>
+    <p class="where"><code>docs/oct-product-design.md</code> and
+      <code>cargo run -q -p pipeline --example oct_product_sweep</code> — a
+      software-only design tool, not a sensor, not silicon and not a product
+      datasheet</p>
+    <p>The question the sweep answers is narrow: <em>given the reference
+      2048-point mesh, which A-scan rate can which tile / DSP / clock
+      combination serve without dropping frames, and what does each
+      combination cost?</em> Every row below is arithmetic on models this
+      repository already had — the mesh, the pipeline and the area fit — run
+      on <strong>synthetic</strong> A-scans (a deterministic depth ramp). Each
+      figure is a model count or a labelled assumption; none is a measurement,
+      none is a synthesis result, and nothing is <strong>calibrated</strong>
+      against a cross-section.</p>
+    <p class="ref"><b>Sensor-class reference</b> (read at run time from
+      <code>config/presets/coaxial-oct-250khz.json</code>, never typed into
+      this page by hand): A-scan rate 250 kHz, axial resolution 12 µm,
+      measuring range 0.5–5 mm, wavelength 820–860 nm, depth bin 5 µm. These
+      are <strong>sensor-class reference figures, not measurements</strong> of
+      this repository, and <strong>no row of the sweep depends on them</strong>
+      — the mesh works in bins, and axial resolution never enters the timing
+      arithmetic. 12 µm is not a resolution this model achieves.</p>
+    <table class="audit">
+      <caption>Rate, latency, area and drops: the sensor-class design (16 tiles ×
+        4 DSP per tile at 250 MHz) across the swept rates</caption>
+      <thead>
+        <tr><th scope="col">Rate</th><th scope="col">Period</th>
+            <th scope="col">Latency: demand</th><th scope="col">Area</th>
+            <th scope="col">Meets rate</th><th scope="col">Drops</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">40 kHz</td><td class="num">25.000 µs</td>
+            <td class="num">2.852 µs</td>
+            <td class="src">64 DSP48 · 6 BRAM36 · ~6576 LUT / ~11644 FF</td>
+            <td class="meets">yes</td><td class="num">0</td></tr>
+        <tr><td class="num">100 kHz</td><td class="num">10.000 µs</td>
+            <td class="num">2.852 µs</td>
+            <td class="src">64 DSP48 · 6 BRAM36 · ~6576 LUT / ~11644 FF</td>
+            <td class="meets">yes</td><td class="num">0</td></tr>
+        <tr><td class="num">250 kHz</td><td class="num">4.000 µs</td>
+            <td class="num">2.852 µs</td>
+            <td class="src">64 DSP48 · 6 BRAM36 · ~6576 LUT / ~11644 FF</td>
+            <td class="meets">yes</td><td class="num">0</td></tr>
+        <tr><td class="num">312 kHz</td><td class="num">3.205 µs</td>
+            <td class="num">2.852 µs</td>
+            <td class="src">64 DSP48 · 6 BRAM36 · ~6576 LUT / ~11644 FF</td>
+            <td class="meets">yes</td><td class="num">0</td></tr>
+        <tr class="gap"><td class="num">500 kHz *</td><td class="num">2.000 µs</td>
+            <td class="num">2.852 µs</td>
+            <td class="src">64 DSP48 · 6 BRAM36 · ~6576 LUT / ~11644 FF</td>
+            <td class="meets">no</td><td class="num">6 of 32</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">* 500 kHz is a labelled stress anchor beyond the 250 kHz
+      sensor class: it is swept only to show where the modelled envelope ends,
+      and the row that drops frames is the point of it. <code>drops</code>
+      counts frames the queue could not take — they are counted, never served.
+      The demand is the slowest stage's demand in steady state and does not
+      depend on the rate; only the period does.</p>
+    <table class="audit">
+      <caption>The trade-off: where headroom comes from (DSP48 and LUT
+        minimised, modelled ceiling 1e6 / demand maximised)</caption>
+      <thead>
+        <tr><th scope="col">Design</th><th scope="col">DSP48</th>
+            <th scope="col">BRAM36</th><th scope="col">LUT / FF (est.)</th>
+            <th scope="col">Modelled ceiling</th><th scope="col">Meets 40–312 kHz</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>16 tiles × 4 DSP @ 250 MHz</td><td class="num">64</td>
+            <td class="num">6</td><td class="src">~6576 / ~11644</td>
+            <td class="num">351 kHz</td><td class="meets">yes</td></tr>
+        <tr><td>32 tiles × 4 DSP @ 250 MHz</td><td class="num">128</td>
+            <td class="num">6</td><td class="src">~13152 / ~23289</td>
+            <td class="num">674 kHz</td><td class="meets">yes</td></tr>
+        <tr><td>64 tiles × 4 DSP @ 250 MHz</td><td class="num">256</td>
+            <td class="num">6</td><td class="src">~26303 / ~46577</td>
+            <td class="num">1351 kHz</td><td class="meets">yes</td></tr>
+        <tr><td>16 tiles × 4 DSP @ 600 MHz †</td><td class="num">64</td>
+            <td class="num">6</td><td class="src">~6576 / ~11644</td>
+            <td class="num">842 kHz</td><td class="meets">yes</td></tr>
+        <tr><td>32 tiles × 4 DSP @ 600 MHz †</td><td class="num">128</td>
+            <td class="num">6</td><td class="src">~13152 / ~23289</td>
+            <td class="num">1429 kHz</td><td class="meets">yes</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">† 600 MHz is a labelled design point — a clock a modern
+      FPGA family reaches on paper. <strong>No timing closure is behind
+      it</strong>, and 250 MHz is a contract figure of the published model,
+      not a clock this repository closed. A reader who does not believe
+      600 MHz should read the 250 MHz rows only.</p>
+    <ul class="plain">
+      <li><b>The cheapest design already serves every swept rate.</b> 16 tiles
+        × 4 DSP at 250 MHz (64 DSP48, 6 BRAM36) has a modelled demand of
+        2.852 µs against the 4 µs period of the 250 kHz sensor class — about
+        29 % slack. That is a statement about <em>this model</em>, not proof
+        that 64 DSP48 suffices in silicon.</li>
+      <li><b>Headroom is bought with tiles, not with DSP per tile.</b> 32 tiles
+        buy a 674 kHz modelled ceiling for 128 DSP48 and 64 tiles 1351 kHz for
+        256 DSP48 — roughly linear in DSP. The 8-DSP-per-tile designs double
+        DSP48 and the fitted LUT/FF with no timing change at all (16 tiles × 8
+        DSP: 128 DSP48, ~13152 LUT / ~23289 FF, still 2.852 µs), so they are
+        dominated everywhere they appear.</li>
+      <li><b>BRAM36 never moves.</b> It depends only on the transform length
+        (2048 bins → 6 blocks), and that length is fixed, so the whole sweep
+        reports 6. Block RAM is not a lever here; tiles, DSP per tile and
+        clock are.</li>
+      <li><b>The stress anchor shows the edge.</b> At 500 kHz (2 µs period)
+        the 16-tile 250 MHz designs drop 6 of 32 frames; the 600 MHz designs
+        drop none. The failure mode is queueing, not a wrong answer — and
+        500 kHz is not a product rate.</li>
+      <li><b>The API becomes the ceiling.</b> Above ≈1429 kHz the
+        API + downstream stage (0.7 µs, an assumption) is slower than every
+        mesh in the sweep, so no tile count or clock lifts the ceiling
+        further; the next lever would be that assumption itself.</li>
+    </ul>
+    <p class="status"><b>Design sweep — synthetic, not calibrated, a
+      sensor-class reference, no hardware validation and no predicted weld
+      penetration.</b> The A-scans are synthetic, the mesh clocks are model
+      counts, the resources are an estimate, and nothing here was measured on
+      any device. The sweep has no depth output at all: it sizes a compute
+      pipeline and says nothing about how deep a weld goes, in any process, at
+      any rate.</p>
+    <ul class="plain">
+      <li><b>Synthetic.</b> A deterministic depth ramp stands in for every
+        A-scan. No camera, no spectrometer, no board, no bitstream, no
+        synthesis run and no timing report is behind any number above.</li>
+      <li><b>Not calibrated.</b> Nothing is calibrated against a
+        cross-section. The sweep has no depth error, no accuracy and no product
+        accuracy figure; the 12 µm axial resolution above is a sensor-class
+        reference, not a calibrated depth.</li>
+      <li><b>No hardware validation.</b> DSP48 and BRAM36 are counts of this
+        memory plan, not of a routed design; LUT and FF are a two-point fit to
+        two published out-of-context FFT synthesis rows with a ±20 % band — an
+        estimate, not a synthesis result. The realtime API cost (0.5 µs per
+        profile), the downstream chain (0.2 µs per frame), the queue capacity
+        (4 frames) and the sensor latency (3.3 µs) are assumptions, not
+        benchmarks.</li>
+      <li><b>No predicted weld penetration</b> — and no power figure, no
+        measured A-scan rate and no chosen part. No vendor is named in this
+        box and no component is recommended.</li>
+    </ul>
+    <p class="see">Full sweep, all 60 rows and its hardware-ready path:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-product-design.md">docs/oct-product-design.md</a>.
+      Gates: <code>python scripts/gates/gate_t61_oct_product_design.py</code>
+      (the model and its output) and
+      <code>python scripts/gates/gate_t62_oct_product_site.py</code> (this
+      box).</p>
+  </section>
+
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">
@@ -1553,8 +1718,9 @@
       <a href="docs-defects.html">weld defects</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md: every number's source</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/validation.md">docs/validation.md: the published-anchor audit and its 0.592 mm residual</a>
-      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/frontier-welding.md">docs/frontier-welding.md: the 2025\u20132026 frontier reading</a>
-      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/modality-audit.md">docs/modality-audit.md: the modality audit \u2014 OCT is not superseded, ML augments it</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/frontier-welding.md">docs/frontier-welding.md: the 2025–2026 frontier reading</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/modality-audit.md">docs/modality-audit.md: the modality audit — OCT is not superseded, ML augments it</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-product-design.md">docs/oct-product-design.md: the OCT product design sweep, software-only and not calibrated</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order 1-D physical model</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md#23-the-2-d-axisymmetric-step-provenance-first-and-what-it-still-is-not">design note §23: the 2-D axisymmetric step</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the 1-D multiphysics plan</a>
