@@ -37,6 +37,7 @@ dependencies = [
  "features",
  "fpgasim",
  "serde_json",
+ "sim",
 ]
 
 [[package]]

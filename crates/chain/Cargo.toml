@@ -3,14 +3,15 @@ name = "chain"
 version.workspace = true
 edition.workspace = true
 
-# The only dependencies this crate is allowed (workspace-inherited): the three
-# crates whose chain it simulates (fpgasim, features, ai) and the report
-# (serde_json). Nothing is added for a longer frame sequence, a different
-# window or a second classifier - those are runtime arguments (`run_chain`).
+# The dependencies are the three crates whose chain it simulates (fpgasim,
+# features, ai), the report (serde_json), and sim for the synthetic confidence
+# example. Nothing is added for a longer frame sequence, a different window or
+# a second classifier - those are runtime arguments (`run_chain`).
 [dependencies]
 fpgasim = { path = "../fpgasim" }
 features = { path = "../features" }
 ai = { path = "../ai" }
+sim = { path = "../sim" }
 serde_json.workspace = true
 
 [[bin]]
