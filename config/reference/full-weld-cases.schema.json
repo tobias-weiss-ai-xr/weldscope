@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:weldscope:config:reference:full-weld-cases.schema.json",
+  "title": "WeldScope offline full-weld reference case (a labelled schema, not data)",
+  "description": "One case extracted from an OFFLINE full welding simulation (LaserbeamFoam, beamWeldFoam or an equivalent CFD solver) and handed to WeldScope as an external reference. This file is a schema and nothing else: it defines the shape of a shared case record, it carries no values, and no file in this repository validates against it today. The record is solver output, never a measurement, never a calibration and never a predicted weld penetration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "power_w",
+    "speed_mm_s",
+    "material",
+    "thickness_um",
+    "focus",
+    "time_series",
+    "keyhole_depth_um",
+    "melt_pool_depth_um",
+    "temperature_c",
+    "spatter",
+    "source",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "full-weld-cases/1",
+      "description": "Version of this interface. Bump the suffix when a field changes meaning; never reinterpret a field in place."
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,47}$",
+      "description": "Stable, lower-case, hyphenated identifier of the case (for example `ref-alcu-800w-core-175`). It names the run, never a weld: two runs of one parameter set get two ids, and one id is never reused for a different parameter set."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["planned", "requested", "run-not-shared", "shared-unverified", "imported"],
+      "default": "planned",
+      "description": "Where the case is in its life. `planned` means the parameter set is declared and the outputs do not exist; a record in any state other than `imported` carries no extracted depth, temperature or spatter value."
+    },
+    "power_w": {
+      "type": "number",
+      "minimum": 0.0,
+      "description": "Nominal laser power of the run in W. Say in `power_mode` whether it is cw, pulsed, modulated or a core+ring split, and in `power_absorbed_w` what the workpiece actually absorbed - the two differ by the absorptance the solver computes."
+    },
+    "power_absorbed_w": {
+      "type": "number",
+      "minimum": 0.0,
+      "description": "Absorbed power in W as the solver reports it (ray-traced Fresnel absorption integrated over the keyhole wall). Strongly recommended: without it a depth cannot be compared with any other case."
+    },
+    "power_mode": {
+      "type": "string",
+      "enum": ["cw", "pulsed", "modulated", "core+ring"],
+      "description": "How the power was delivered. A `core+ring` case states the split in `ring_core_split_w`."
+    },
+    "ring_core_split_w": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["core_w", "ring_w"],
+      "properties": {
+        "core_w": { "type": "number", "minimum": 0.0 },
+        "ring_w": { "type": "number", "minimum": 0.0 }
+      },
+      "description": "Core and ring power in W for a `core+ring` run."
+    },
+    "speed_mm_s": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "description": "Travel speed of the beam over the workpiece in mm/s."
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Material or joint of the run, as a short name (for example `Al 1050 / Ni-plated Cu lap`)."
+        },
+        "grade": {
+          "type": "string",
+          "description": "Alloy or temper when the solver's property functions name one (for example `Al 1050-H14`)."
+        },
+        "product_form": {
+          "type": "string",
+          "description": "Foil, sheet, busbar, cell terminal, hairpin - the form the thickness refers to."
+        },
+        "coating": {
+          "type": "string",
+          "description": "Plating or coating (for example `Ni-plated`), or the empty string for a bare surface."
+        },
+        "stack": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The layers along the beam axis, top first: one entry for a bead-on-plate run, two or more for a lap joint.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "thickness_um"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "thickness_um": { "type": "number", "exclusiveMinimum": 0.0 }
+            }
+          }
+        },
+        "property_source": {
+          "type": "string",
+          "description": "Where the thermal, optical and thermodynamic property functions of this run come from (solver built-in, a named database, a cited paper). A property the solver guessed is not a property of the alloy, and the record says so here."
+        },
+        "ledger_keys": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 },
+          "description": "Optional map of this record's parameters to WeldScope provenance-ledger keys in `config/sources.json` (for example `top_um` -> `joint.alcu.top_um`), so a reader can see which of the case's inputs are corpus-`sourced` and which are labelled `assumption`."
+        }
+      },
+      "description": "What was welded, and which property functions the solver used for it."
+    },
+    "thickness_um": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "description": "Total thickness of the stack along the beam axis in um (the sum of `material.stack[].thickness_um`). Micrometres, because every thickness in the ledger and in the joint files is."
+    },
+    "focus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defocus_um"],
+      "properties": {
+        "defocus_um": {
+          "type": "number",
+          "description": "Focal-plane position along the beam axis in um, measured from the top surface of the workpiece. Sign convention: POSITIVE = focal plane above the top surface (towards the lens), NEGATIVE = focal plane below the top surface (inside the material), 0 = focal plane on the top surface. Every case states the value, even when it is 0: an unstated focus is an unlisted parameter."
+        },
+        "focal_length_mm": { "type": "number", "exclusiveMinimum": 0.0, "description": "Focal length of the focusing optics in mm, when the run models them." },
+        "spot_diameter_um": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "description": "Beam waist diameter on the workpiece in um, with the definition used (1/e^2, FWHM, ...) stated in `notes`."
+        },
+        "beam_profile": {
+          "type": "string",
+          "enum": ["gaussian", "top-hat", "ring+core", "bessel", "not-modelled"],
+          "description": "Intensity profile the solver applied."
+        },
+        "working_distance_mm": { "type": "number", "exclusiveMinimum": 0.0 }
+      },
+      "description": "The optical operating point of the run: focus position, spot and profile."
+    },
+    "time_series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time_s"],
+      "properties": {
+        "time_s": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "number", "minimum": 0.0 },
+          "description": "Sample times in seconds, strictly increasing, starting no earlier than 0. Every column below is parallel to this array and has the same length; a column with a different length is a broken record, not a resampled one."
+        },
+        "sample_interval_s": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "description": "Nominal sample interval in s when the sampling is uniform. Omit it for a non-uniform time base."
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "keyhole_depth_um": { "$ref": "#/$defs/column" },
+            "melt_pool_depth_um": { "$ref": "#/$defs/column" },
+            "melt_pool_width_um": { "$ref": "#/$defs/column" },
+            "melt_pool_length_um": { "$ref": "#/$defs/column" },
+            "temperature_c": { "$ref": "#/$defs/column" },
+            "spatter_count": { "$ref": "#/$defs/column" }
+          },
+          "description": "The sampled columns, one array per field, each parallel to `time_s`. Raw CFD fields stay in the solver's own output; a column here is the extracted scalar the interface promises."
+        }
+      },
+      "description": "The time base and the sampled columns of the case."
+    },
+    "keyhole_depth_um": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definition", "datum", "steady_window_s", "steady_mean_um"],
+      "properties": {
+        "definition": {
+          "type": "string",
+          "minLength": 12,
+          "description": "How the keyhole bottom was located in the solver output, in one sentence (for example `deepest cell on the beam axis with T >= boiling point and a gas fraction above 0.5`). Mandatory: two solvers' `keyhole depth` differ by their definition, and a depth without one is not comparable."
+        },
+        "datum": {
+          "type": "string",
+          "enum": ["top_surface", "interface", "bottom_surface"],
+          "description": "The plane the depth is measured from. For a lap joint the interface default is the top surface, and the record says which it used."
+        },
+        "steady_window_s": { "$ref": "#/$defs/steady_window" },
+        "steady_mean_um": { "$ref": "#/$defs/non_negative" },
+        "steady_std_um": { "$ref": "#/$defs/non_negative" },
+        "steady_min_um": { "$ref": "#/$defs/non_negative" },
+        "steady_max_um": { "$ref": "#/$defs/non_negative" },
+        "transient_peak_um": { "$ref": "#/$defs/non_negative" }
+      },
+      "description": "The extracted keyhole depth of the case: a quasi-steady summary over a declared window, plus the sampled column in `time_series.columns`. It is the depth an OCT beam would look down. It is NOT the melt-pool depth and NOT a weld penetration."
+    },
+    "melt_pool_depth_um": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definition", "datum", "steady_window_s", "steady_mean_um"],
+      "properties": {
+        "definition": {
+          "type": "string",
+          "minLength": 12,
+          "description": "How the melt-pool boundary was located (for example `liquid fraction 0.5 isosurface on the beam axis`). Mandatory, as for the keyhole."
+        },
+        "datum": { "type": "string", "enum": ["top_surface", "interface", "bottom_surface"] },
+        "steady_window_s": { "$ref": "#/$defs/steady_window" },
+        "steady_mean_um": { "$ref": "#/$defs/non_negative" },
+        "steady_std_um": { "$ref": "#/$defs/non_negative" },
+        "steady_min_um": { "$ref": "#/$defs/non_negative" },
+        "steady_max_um": { "$ref": "#/$defs/non_negative" },
+        "steady_width_um": { "$ref": "#/$defs/non_negative" },
+        "steady_length_um": { "$ref": "#/$defs/non_negative" }
+      },
+      "description": "The extracted melt-pool depth, width and length of the case. Keyhole depth and melt-pool depth are two different quantities - the melt film below the keyhole bottom separates them - and this interface keeps them in two fields so nobody has to equate them."
+    },
+    "temperature_c": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definition", "location", "peak_c"],
+      "properties": {
+        "definition": {
+          "type": "string",
+          "minLength": 12,
+          "description": "What was reduced to a scalar: which cells, which statistic, and whether the solver's boiling clamp was active."
+        },
+        "location": {
+          "type": "string",
+          "enum": ["keyhole_bottom", "melt_pool_surface", "pool_centre_axis", "max_over_domain", "named_probe"],
+          "description": "Where the reported temperature lives. `max_over_domain` is the solver's hottest cell, usually the keyhole wall and not a place a thermocouple could go."
+        },
+        "peak_c": {
+          "type": "number",
+          "description": "Peak temperature in degrees Celsius under `definition` and `location`. degC, not kelvin, because the rest of the model's temperature fields are in degC."
+        },
+        "steady_mean_c": { "type": "number" },
+        "steady_window_s": { "$ref": "#/$defs/steady_window" },
+        "cooling_rate_k_s": { "$ref": "#/$defs/non_negative", "description": "Mean cooling rate behind the keyhole in K/s, when the extraction computed one." }
+      },
+      "description": "The extracted temperature of the case, always with the definition and the location it belongs to. A solver field reduced to a scalar, not a pyrometer reading."
+    },
+    "spatter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "count"],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["vof-ligament-breakup", "geometric-criterion", "post-processed-stl", "not-resolved"],
+          "description": "How spatter was identified. `not-resolved` is a legitimate value and means the run says nothing about spatter; a case that reports a spatter count without a method is refused."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of spatter events the method found in the run, 0 included."
+        },
+        "count_per_s": { "$ref": "#/$defs/non_negative", "description": "Event rate over the simulated time in 1/s." },
+        "events": {
+          "type": "array",
+          "description": "The individual events, when the extraction kept them.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["time_s", "diameter_um"],
+            "properties": {
+              "time_s": { "type": "number", "minimum": 0.0 },
+              "diameter_um": { "type": "number", "exclusiveMinimum": 0.0 },
+              "ejection_velocity_m_s": { "$ref": "#/$defs/non_negative" },
+              "ejection_angle_deg": { "type": "number", "minimum": 0.0, "maximum": 180.0 },
+              "origin": { "type": "string", "enum": ["keyhole_rim", "keyhole_bottom", "melt_pool_tail", "unknown"] }
+            }
+          }
+        },
+        "molten_volume_lost_mm3": { "$ref": "#/$defs/non_negative", "description": "Melt volume that left the domain as spatter in mm^3, when the extraction integrated it." }
+      },
+      "description": "The extracted spatter of the case, with its detection method attached. A spatter count is a solver criterion applied to a free surface, not an observation of sparks."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "solver",
+        "solver_version",
+        "run_id",
+        "run_date",
+        "input_deck",
+        "extraction",
+        "extracted_by",
+        "licence",
+        "openfoam_run_performed_here",
+        "measured",
+        "calibrated"
+      ],
+      "properties": {
+        "solver": {
+          "type": "string",
+          "minLength": 2,
+          "description": "The solver that produced the fields: LaserbeamFoam, beamWeldFoam or an equivalent CFD solver, by name."
+        },
+        "solver_version": { "type": "string", "minLength": 1, "description": "Release tag, package version or build identifier of the solver." },
+        "repository": { "type": "string", "description": "URL of the solver source repository." },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "Commit hash of the solver source the run used. A reference case without a commit hash is not a reference: its numbers cannot be reproduced."
+        },
+        "run_id": { "type": "string", "minLength": 1, "description": "Identifier of the run in the group that performed it (case directory name, job id)." },
+        "run_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Date the run was performed, YYYY-MM-DD." },
+        "simulated_time_s": { "$ref": "#/$defs/non_negative", "description": "Simulated time the run covers, in s." },
+        "wall_time_s": { "$ref": "#/$defs/non_negative", "description": "Wall-clock time of the run in s - the honest price of the case." },
+        "mesh": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cells": { "type": "integer", "minimum": 1 },
+            "type": { "type": "string", "enum": ["structured", "unstructured", "adaptive", "not-stated"] },
+            "cell_size_min_um": { "type": "number", "exclusiveMinimum": 0.0 },
+            "cell_size_max_um": { "type": "number", "exclusiveMinimum": 0.0 },
+            "refinement_levels": { "type": "integer", "minimum": 0 }
+          },
+          "description": "The mesh of the run. A depth smaller than the cell size is not resolved, and the record must be able to show that."
+        },
+        "boundary_conditions": {
+          "type": "string",
+          "description": "The thermal and mechanical boundary conditions in one sentence, or a reference to the case directory (adiabatic top, fixed temperature bottom, ...)."
+        },
+        "input_deck": { "type": "string", "minLength": 1, "description": "Path or archive name of the solver input (the case directory, `constant/` and `system/` of an OpenFOAM case)." },
+        "input_deck_sha256": { "$ref": "#/$defs/sha256" },
+        "extraction": {
+          "type": "string",
+          "minLength": 12,
+          "description": "How the raw fields became this record: the script or tool, its version, and where it lives. The extraction is part of the result - a different isosurface gives a different depth."
+        },
+        "extracted_by": { "type": "string", "minLength": 1, "description": "Person or agent that produced this record." },
+        "licence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Licence of the solver and of the shared case data (both OpenFOAM weld solvers named here are GPL-3.0). WeldScope copies no solver code and keeps no field data; the licence is recorded so nobody has to guess."
+        },
+        "url": { "type": "string", "description": "Where the run, the input deck or the extraction script can be fetched, when it can be fetched at all." },
+        "data_sha256": { "$ref": "#/$defs/sha256" },
+        "published_anchor_doi": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^10\\.[0-9]{4,9}/\\S+$" },
+          "description": "DOIs of published work this case is meant to sit next to. A DOI here does not turn the case into a measurement of that paper's experiment; it makes it a comparison target."
+        },
+        "openfoam_run_performed_here": {
+          "const": false,
+          "description": "Always false. WeldScope runs no OpenFOAM: the run happens outside this repository, on someone else's machine, and only the record travels."
+        },
+        "measured": {
+          "const": false,
+          "description": "Always false. The values in a case record are solver output. No measured data enters through this interface, and no field of this schema is a sensor, cross-section or pyrometer reading."
+        },
+        "calibrated": {
+          "const": false,
+          "description": "Always false. Importing a case does not calibrate anything: it is one more solver output with a stated provenance, and it stays not calibrated however well it agrees."
+        }
+      },
+      "description": "Provenance of the case: which solver, which version, which commit, which inputs, which extraction, which licence. A record that cannot fill this object is not a reference case."
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the case does and does not claim, in the words of whoever extracted it: the definitions that did not fit a field, the caveats, the parameter that was guessed. The one free-text field, and it is required, because every case has a caveat."
+    }
+  },
+  "$defs": {
+    "steady_window": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number", "minimum": 0.0 },
+      "description": "The [start_s, end_s] window over which the quasi-steady statistics were taken. Declared, never implicit: the steady value of a transient run depends on the window."
+    },
+    "non_negative": { "type": "number", "minimum": 0.0 },
+    "column": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "number" },
+      "description": "One sampled column, parallel to `time_series.time_s` and of the same length."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 checksum in lower-case hex."
+    }
+  },
+  "x-weldscope": {
+    "kind": "schema",
+    "contains_data": false,
+    "state": "external reference interface only",
+    "scope": "How an offline full welding simulation (LaserbeamFoam, beamWeldFoam or an equivalent CFD solver) would hand WeldScope one reference case. Nothing in this repository runs the solver, ships the fields or reads a case file.",
+    "no openfoam run": true,
+    "no measured data": true,
+    "not calibrated": true,
+    "no predicted weld penetration": true,
+    "container": {
+      "file": "config/reference/full-weld-cases.json",
+      "exists": false,
+      "type": "array",
+      "items": "one object that validates against this schema"
+    },
+    "consumer": "None implemented. No crate reads config/reference; a reader, a residual report and a site page are follow-up work and must not be implied by this file.",
+    "gate": "scripts/gates/gate_t73_full_weld_reference.py"
+  }
+}
