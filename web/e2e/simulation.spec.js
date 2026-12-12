@@ -694,3 +694,199 @@ test('simulation map: the machine error box publishes the sources, the budget an
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The OCT software value box (OCT-VALUE-SITE): the simulation page publishes
+// the four software-only layers of docs/oct-software.md — the virtual OCT
+// bench, the sensitivity band, the software-in-the-loop replay and the decision
+// matrix with its Pareto front — as compact tables of what the examples print
+// (`cargo run -q -p core --example virtual_oct_bench`, `--example
+// oct_sensor_sensitivity`, `cargo run -q -p pipeline --example oct_software_hil`
+// and `--example oct_decision_matrix`), and keeps every caveat inside the same
+// box: synthetic, not calibrated, no hardware validation, no predicted weld
+// penetration and no vendor named. Nothing in it is a measured OCT accuracy:
+// every residual is a processing-chain residual on synthetic A-scans, and every
+// band an envelope of stated label errors.
+const TERMS_OCT_VALUE = [
+  // the four layers the task names
+  'virtual oct', 'sensitivity band', 'software-in-the-loop', 'decision matrix',
+  'pareto',
+  // the caveats, each one visible in the box itself
+  'synthetic', 'not calibrated', 'no hardware validation',
+  'no predicted weld penetration', 'no vendor is named',
+  'processing-chain residual', 'measurement uncertainty',
+  // the virtual bench: the depth that was written, and the depth that came back
+  '5.8738 µm', '250.0 µm', '2000.0 µm', '0.201 µm', '0.034 depth bins',
+  '0.151 µm', '2.938 µm', '24.37 pixels', '9.744 µm', '5 depth bins',
+  // the sensitivity band: one labelled sensor assumption moved at a time
+  'refractive index', 'k-grid misalignment', 'calibration bias',
+  'detector noise', 'source noise', '80.03 µm', '42.75 µm', '20.17 µm',
+  '13.62', '7.28', '3.43', '160.06 µm', '±4 % of depth', '16 %', '27×',
+  // the software-in-the-loop replay: one synthetic seam, two controllers
+  'in-tolerance fraction', '1.000', '0.679', '50.3 µm', '62.0 µm', '0.929',
+  'pass', 'scrap', '5.7 µm', '0.71 depth bins', '520.0–650.0 w', '6.86 µs',
+  '8960 a-scans',
+  // the decision matrix, its ranking and its Pareto front
+  'stage speed error', 'spatter / instability', 'sample-arm refractive index',
+  'laser power drift', 'k-grid span label', 'depth-scale calibration factor',
+  'chain read resolution', 'fixed-point fft', 'defocus', 'tracking / beam offset',
+  '638 µm', '30.4 µm', '29.7 µm', '25.5 µm', '16.9 µm', '12.8 µm', '6.4 µm',
+  '2.5 µm', '80.0 µm', '40.0 µm', '20.0 µm', '7 of 12 designs are dominated',
+  '351 / 674 / 1351 khz', '842 / 1429 khz', '351 khz', 'a1', '64 dsp48',
+  // the provenance of every row
+  'docs/oct-software.md', 'virtual_oct_bench', 'oct_sensor_sensitivity',
+  'oct_software_hil', 'oct_decision_matrix', 'gate_t68_virtual_oct.py',
+  'gate_t69_oct_sensitivity.py', 'gate_t70_oct_software_hil.py',
+  'gate_t71_oct_decision.py', 'gate_t72_oct_value_site.py',
+];
+// wording that would turn the box into a claim it must not make
+const FORBIDDEN_OCT_VALUE = [
+  /measured (oct |sensor |depth )?accuracy/, /accuracy of weldscope/,
+  /validated (the |this )?(bench|chain|loop|model)/, /calibrated against/,
+  /measurement uncertainty of (the |this |our )?(sensor|chain|bench)/,
+  /predicts? weld penetration/, /hardware validated/, /in silicon/,
+];
+
+// the cells of one row, whitespace-collapsed, in the table's column order
+const rowCells = async (row) => {
+  const out = [];
+  const tds = row.locator('td');
+  for (let i = 0; i < await tds.count(); i++) {
+    out.push((await tds.nth(i).innerText()).replace(/\s+/g, ' '));
+  }
+  return out;
+};
+
+test('simulation map: the OCT value box publishes the four software layers and their caveats', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#oct-value');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/virtual oct/i);
+  await expect(box.locator('h2')).toContainText(/sensitivity band/i);
+  await expect(box.locator('h2')).toContainText(/decision/i);
+  await expect(box.locator('h2')).toContainText(/synthetic/i);
+  await expect(box.locator('h2')).toContainText(/not calibrated/i);
+  await expect(box.locator('h2')).toContainText(/no hardware validation/i);
+
+  // the four layers and every caveat, read as rendered text of the box itself
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_OCT_VALUE) {
+    expect(text, `the OCT value box must say '${term}'`).toContain(term);
+  }
+  for (const re of FORBIDDEN_OCT_VALUE) {
+    expect(re.test(text), `the OCT value box must not claim ${re}`).toBe(false);
+  }
+
+  // five tables, one per layer: the bench, the band by axis, the band per
+  // target, the loop and the ranking — every column with a scoped header and
+  // no ragged row
+  const tables = box.locator('table.audit');
+  await expect(tables).toHaveCount(5);
+  for (let t = 0; t < 5; t++) {
+    const table = tables.nth(t);
+    await expect(table.locator('caption')).toHaveCount(1);
+    const heads = await table.locator('thead th[scope="col"]').count();
+    expect(heads, `table ${t + 1}: every column has a scoped header`).toBeGreaterThan(0);
+    const rows = table.locator('tbody tr');
+    for (let i = 0; i < await rows.count(); i++) {
+      await expect(rows.nth(i).locator('td'), `table ${t + 1} row ${i + 1}`)
+        .toHaveCount(heads);
+    }
+  }
+
+  // table 1 — the virtual bench: six synthetic depths, and the worst residual
+  // of the run is the 1500 µm target's 0.201 µm
+  const bench = tables.nth(0).locator('tbody tr');
+  await expect(bench).toHaveCount(6);
+  expect(await rowCells(bench.nth(0)), 'the 250 µm target').toEqual(
+    ['250.0 µm', '249.86 µm', '−0.136 µm', '0.068 µm', '2.938 µm', '0.05', '100 %']);
+  expect(await rowCells(bench.nth(4)), 'the worst residual of the bench').toEqual(
+    ['1500.0 µm', '1500.20 µm', '+0.201 µm', '0.151 µm', '2.941 µm', '0.07', '100 %']);
+  expect(await rowCells(bench.nth(5)), 'the deepest synthetic target').toEqual(
+    ['2000.0 µm', '2000.01 µm', '+0.011 µm', '0.016 µm', '2.937 µm', '0.00', '100 %']);
+
+  // table 2 — the band by axis: the depth-proportional labels first, the two
+  // noise axes at 0.03 depth bins and last
+  const axes = tables.nth(1).locator('tbody tr');
+  await expect(axes).toHaveCount(5);
+  expect(await rowCells(axes.nth(0)), 'a wrong index is the widest axis').toEqual(
+    ['sample-arm refractive index', 'group index written 1.44 / 1.56, 1.50 assumed (±4 %)',
+      '80.03 µm', '13.62', 'z · ε — proportional to depth']);
+  expect(await rowCells(axes.nth(4)), 'noise widens, it does not bias').toEqual(
+    ['detector noise', 'read + shot noise at 0.2×, 1×, 3×, 5× the nominal level',
+      '0.18 µm', '0.03', 'scatter — widens, does not bias']);
+
+  // table 3 — the band per target: the envelope is 16 % of the depth at 250 µm
+  // and ±4 % of it from 750 µm out
+  const bands = tables.nth(2).locator('tbody tr');
+  await expect(bands).toHaveCount(6);
+  expect(await rowCells(bands.nth(0)), 'the shallow target').toEqual(
+    ['250.0 µm', '249.83 µm', '−20.17 µm', '+19.83 µm', '40.00 µm', '16.00 %']);
+  expect(await rowCells(bands.nth(5)), 'the deep anchor').toEqual(
+    ['2000.0 µm', '2000.03 µm', '−80.03 µm', '+80.03 µm', '160.06 µm', '8.00 %']);
+
+  // table 4 — the loop: the only comparison it supports, controller p against
+  // the open loop on one synthetic seam
+  const loop = tables.nth(3).locator('tbody tr');
+  await expect(loop).toHaveCount(4);
+  expect(await rowCells(loop.nth(0))).toEqual(
+    ['in-tolerance fraction', '1.000', '0.679']);
+  expect(await rowCells(loop.nth(1))).toEqual(
+    ['mean |depth − target|', '50.3 µm', '62.0 µm']);
+  expect(await rowCells(loop.nth(3)), 'the verdicts differ').toEqual(
+    ['verdict', 'pass', 'scrap']);
+
+  // table 5 — the ranking: twelve sources, largest amplitude first at the
+  // reference depth, and the proportional label first at the deep anchor
+  const ranking = tables.nth(4).locator('tbody tr');
+  await expect(ranking).toHaveCount(12);
+  for (let i = 0; i < 12; i++) {
+    expect((await rowCells(ranking.nth(i)))[0], `row ${i + 1} carries its rank`)
+      .toBe(String(i + 1));
+  }
+  expect(await rowCells(ranking.nth(0)), 'the top row at 638 µm').toEqual(
+    ['1', 'stage speed error', 'machine / physics', '30.4 µm', '30.4 µm',
+      'additive (constant)']);
+  expect(await rowCells(ranking.nth(2)), 'the label that takes over at 2000 µm').toEqual(
+    ['3', 'sample-arm refractive index', 'sensor label / scale', '25.5 µm',
+      '80.0 µm', 'z · ε (proportional)']);
+  expect(await rowCells(ranking.nth(11)), 'the last row is still ranked').toEqual(
+    ['12', 'tracking / beam offset', 'machine / optics', '0.0 µm', '0.0 µm',
+      'additive (constant)']);
+
+  // the caveats are five named bullets of the box, not a footnote elsewhere:
+  // synthetic, not calibrated, no hardware validation, no predicted weld
+  // penetration, and no vendor named
+  const caveatLeads = await box.locator('ul.plain').last().locator('li > b')
+    .allInnerTexts();
+  expect(caveatLeads.map((s) => s.replace(/\s+/g, ' ').toLowerCase())).toEqual([
+    'synthetic.', 'not calibrated.', 'no hardware validation.',
+    'no predicted weld penetration.', 'no vendor is named',
+  ]);
+
+  // the box is linked from the banner and from the page's list of what it is
+  // not, points at the two boxes whose axes it ranks, and the full model is one
+  // click away as a document of this repository
+  await expect(page.locator('.banner a[href="#oct-value"]')).toHaveCount(1);
+  await expect(page.locator('.banner')).toContainText('OCT software value box');
+  await expect(page.locator('section#not a[href="#oct-value"]')).toHaveCount(1);
+  await expect(box.locator('a[href="#oct-product"]')).toHaveCount(1);
+  await expect(box.locator('a[href="#machine-error"]')).toHaveCount(1);
+  await expect(box.locator('a[href*="docs/oct-software.md"]')).toHaveCount(1);
+  const docLinks = await page.$$eval('a[href*="docs/oct-software.md"]',
+    (as) => as.map((a) => a.href));
+  expect(docLinks.length).toBeGreaterThan(0);
+
+  // the rest of the page kept its own disclaimers and its three chains
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  expect(body).toContain('no real sensor');
+  expect(body).toContain('not to scale');
+  await expect(page.locator('ol.chain > li')).toHaveCount(7);
+  await expect(page.locator('ol.physical > li')).toHaveCount(8);
+  await expect(page.locator('ol.axisymmetric > li')).toHaveCount(11);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
