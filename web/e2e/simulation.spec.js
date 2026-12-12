@@ -522,3 +522,175 @@ test('simulation map: the OCT product box publishes the design sweep with its ca
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The simulated machine box (MACHINE-ERROR-SITE): the simulation page publishes
+// the machine between the actuator and the plant as seven separated error
+// sources — power drift, speed error, tracking offset, defocus, calibration
+// bias, spatter and the actuator's own lag and saturation — plus the error
+// budget the example prints (`cargo run -q -p sim --example machine_error`).
+// Every number is model-level and comes from docs/machine-error.md §7; none is
+// a measured error, no vendor is named, and every caveat stays inside the same
+// box: synthetic, not calibrated, no hardware validation, no predicted weld
+// penetration.
+const TERMS_MACHINE = [
+  'machine error', 'error sources', 'error budget', 'power drift',
+  'speed error', 'tracking', 'defocus', 'calibration bias', 'spatter',
+  'actuator lag and saturation', 'synthetic', 'not calibrated',
+  'no hardware validation', 'no predicted weld penetration', 'no vendor is named',
+  'assumption', 'model choice', 'none measured',
+  // the operating point, the recipe and the read window the budget runs on
+  '650 w', 'battery-tab.json', '250 khz', '2500', '10.0 ms',
+  // the inputs, one labelled model choice each
+  '+60.0 w', '+1500.0 w/s', '+0.050 frac', '20.0 µm off the keyhole',
+  '20.0 µm focal offset', '+25.0 µm', '30.0 µm at 500 hz',
+  // the actuator's own clamp and lag
+  '520–780 w', '130 w', '24 ms', '900 w', '702.2 w', '750.0 w',
+  // the provenance of every line
+  'docs/machine-error.md', 'machine_error', 'crates/sim/src/machine.rs',
+  'config/scenarios/machine-error.json', 'gate_t67_machine_site.py',
+];
+// wording that would turn the budget into a claim it must not make
+const FORBIDDEN_MACHINE = [
+  /measured (machine )?error/, /machine accuracy of weldscope/,
+  /validated (the |this )?machine/, /calibrated against a (real )?machine/,
+  /predicts? weld penetration/, /all sources add up/,
+];
+
+test('simulation map: the machine error box publishes the sources, the budget and its caveats', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#machine-error');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/machine/i);
+  await expect(box.locator('h2')).toContainText(/synthetic/i);
+  await expect(box.locator('h2')).toContainText(/not calibrated/i);
+  await expect(box.locator('h2')).toContainText(/no hardware validation/i);
+
+  // the caveats, read as rendered text of the box itself
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_MACHINE) {
+    expect(text, `the machine error box must say '${term}'`).toContain(term);
+  }
+  for (const re of FORBIDDEN_MACHINE) {
+    expect(re.test(text), `the machine error box must not claim ${re}`).toBe(false);
+  }
+
+  // three tables: the sources, the budget against the ideal machine, and what
+  // each term moved — every column with a scoped header and no ragged row
+  const tables = box.locator('table.audit');
+  await expect(tables).toHaveCount(3);
+  for (const table of [tables.nth(0), tables.nth(1), tables.nth(2)]) {
+    await expect(table.locator('caption')).toHaveCount(1);
+    const heads = await table.locator('thead th[scope="col"]').count();
+    expect(heads, 'every column has a scoped header').toBeGreaterThan(0);
+    const rows = table.locator('tbody tr');
+    for (let i = 0; i < await rows.count(); i++) {
+      await expect(rows.nth(i).locator('td')).toHaveCount(heads);
+    }
+  }
+
+  // table 1: the seven sources, in the order the model separates them, and
+  // the last one is the actuator — the laser's clamp, not a machine error
+  const sources = tables.nth(0).locator('tbody tr');
+  await expect(sources).toHaveCount(7);
+  const names = [];
+  for (let i = 0; i < 7; i++) {
+    names.push((await sources.nth(i).locator('td').first().innerText()).toLowerCase());
+  }
+  expect(names[0]).toContain('power drift');
+  expect(names[1]).toContain('speed error');
+  expect(names[2]).toContain('tracking');
+  expect(names[3]).toContain('defocus');
+  expect(names[4]).toContain('calibration bias');
+  expect(names[5]).toContain('spatter');
+  expect(names[6]).toContain('actuator lag and saturation');
+  await expect(sources.nth(6)).toContainText("laser's clamp");
+  // only the physics-moving sources say they move the true depth
+  for (const i of [0, 1, 5]) {
+    await expect(sources.nth(i).locator('td').last()).toContainText(/^yes/);
+  }
+  for (const i of [2, 3, 4]) {
+    await expect(sources.nth(i).locator('td').last()).toHaveText('no');
+  }
+
+  // the numeric cells of a row, read in the table's column order
+  const cells = async (row) => {
+    const out = [];
+    const tds = row.locator('td.num');
+    for (let i = 0; i < await tds.count(); i++) {
+      out.push((await tds.nth(i).innerText()).replace(/\s+/g, ' '));
+    }
+    return out;
+  };
+
+  // table 2: the budget, each source alone against the same ideal machine
+  const budget = tables.nth(1).locator('tbody tr');
+  await expect(budget).toHaveCount(8);
+  expect(await cells(budget.nth(0)), 'the ideal machine').toEqual(
+    ['620.0', '175.0', '638.0', '638.0', '1.000', '0.0']);
+  expect(await cells(budget.nth(1)), 'power drift digs deeper').toEqual(
+    ['689.0', '175.0', '654.9', '654.9', '1.000', '2.9']);
+  expect(await cells(budget.nth(2)), 'a speed error goes faster and shallower').toEqual(
+    ['620.0', '183.8', '607.6', '607.6', '1.000', '0.0']);
+  expect(await cells(budget.nth(3)), 'tracking costs the gain and no depth').toEqual(
+    ['620.0', '175.0', '638.0', '638.0', '0.654', '0.0']);
+  expect(await cells(budget.nth(5)), 'calibration moves the report only').toEqual(
+    ['620.0', '175.0', '638.0', '663.0', '1.000', '0.0']);
+  expect(await cells(budget.nth(6)), 'spatter widens the depth, not its mean').toEqual(
+    ['620.0', '175.0', '638.0', '638.0', '1.000', '59.4']);
+  expect(await cells(budget.nth(7)), 'all sources at once').toEqual(
+    ['689.0', '183.8', '623.7', '648.7', '0.654', '60.6']);
+
+  // table 3: what each term moved against that ideal machine — the report
+  // error is the calibration bias alone, and the terms do not simply add
+  const deltas = tables.nth(2).locator('tbody tr');
+  await expect(deltas).toHaveCount(8);
+  expect(await cells(deltas.nth(0)), 'power drift').toEqual(
+    ['+69.0', '+16.9', '+16.9', '+0.0', '1.000']);
+  expect(await cells(deltas.nth(1)), 'speed error').toEqual(
+    ['+0.0', '−30.4', '−30.4', '+0.0', '1.000']);
+  expect(await cells(deltas.nth(2)), 'tracking').toEqual(
+    ['+0.0', '+0.0', '+0.0', '+0.0', '0.654']);
+  expect(await cells(deltas.nth(4)), 'calibration').toEqual(
+    ['+0.0', '+0.0', '+25.0', '+25.0', '1.000']);
+  // the last two rows carry two non-numeric cells, so read every cell of
+  // them: term, dW, d true, d measured, report error, gain
+  const everyCell = async (row) => {
+    const out = [];
+    const tds = row.locator('td');
+    for (let i = 0; i < await tds.count(); i++) {
+      out.push((await tds.nth(i).innerText()).replace(/\s+/g, ' '));
+    }
+    return out;
+  };
+  const summed = await everyCell(deltas.nth(6));
+  const together = await everyCell(deltas.nth(7));
+  expect(summed).toEqual(['sum of terms', '—', '−13.5', '+11.5', '+25.0', '—']);
+  expect(together).toEqual(['all on', '+69.0', '−14.3', '+10.7', '+25.0', '0.654']);
+  expect(summed[2], 'the budget is not additive: the sum is not the whole')
+    .not.toBe(together[2]);
+  // with every source on, the report error is still exactly the bias
+  expect(together[4]).toBe('+25.0');
+
+  // the box is linked from the banner and from the page's list of what it is
+  // not, and the full model is one click away as a document of this repository
+  await expect(page.locator('.banner a[href="#machine-error"]')).toHaveCount(1);
+  await expect(page.locator('section#not a[href="#machine-error"]')).toHaveCount(1);
+  await expect(box.locator('a[href*="docs/machine-error.md"]')).toHaveCount(1);
+  const docLinks = await page.$$eval('a[href*="docs/machine-error.md"]',
+    (as) => as.map((a) => a.href));
+  expect(docLinks.length).toBeGreaterThan(0);
+
+  // the rest of the page kept its own disclaimers and its three chains
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  expect(body).toContain('no real sensor');
+  expect(body).toContain('not to scale');
+  await expect(page.locator('ol.chain > li')).toHaveCount(7);
+  await expect(page.locator('ol.physical > li')).toHaveCount(8);
+  await expect(page.locator('ol.axisymmetric > li')).toHaveCount(11);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+});
