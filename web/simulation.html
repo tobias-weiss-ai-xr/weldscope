@@ -84,17 +84,17 @@
   section#validation ul.plain b { color: #fbbf24; }
   /* the frontier and the modality box: readings of the literature, drawn like
      the audit box above them — amber, because nothing in them is ours */
-  section#frontier, section#modality, section#transport { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+  section#frontier, section#modality, section#transport, section#machine-error { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
                        border-radius: 8px; background: #191008;
                        border: 1px solid #5b430c; }
-  section#frontier h2, section#modality h2, section#transport h2 { color: #fbbf24; }
-  section#frontier p.where, section#modality p.where, section#transport p.where { margin: 0 0 .75rem;
+  section#frontier h2, section#modality h2, section#transport h2, section#machine-error h2 { color: #fbbf24; }
+  section#frontier p.where, section#modality p.where, section#transport p.where, section#machine-error p.where { margin: 0 0 .75rem;
                                font-size: .8rem; color: #9fb2cc; }
-  section#frontier p.status, section#modality p.status, section#transport p.status { margin: .75rem 0 0;
+  section#frontier p.status, section#modality p.status, section#transport p.status, section#machine-error p.status { margin: .75rem 0 0;
                                font-size: .88rem; color: #fbbf24; }
-  section#frontier ul.plain, section#modality ul.plain, section#transport ul.plain { margin-top: .75rem; }
-  section#frontier ul.plain b, section#modality ul.plain b, section#transport ul.plain b { color: #fbbf24; }
-  section#frontier p.see, section#modality p.see, section#transport p.see { margin: .75rem 0 0; }
+  section#frontier ul.plain, section#modality ul.plain, section#transport ul.plain, section#machine-error ul.plain { margin-top: .75rem; }
+  section#frontier ul.plain b, section#modality ul.plain b, section#transport ul.plain b, section#machine-error ul.plain b { color: #fbbf24; }
+  section#frontier p.see, section#modality p.see, section#transport p.see, section#machine-error p.see { margin: .75rem 0 0; }
   /* the OCT product design sweep box: a software-only design tool, drawn like
      the boxes above — amber, because every figure in it is a model count or a
      labelled assumption, and none of it is hardware */
@@ -167,7 +167,7 @@
      <strong>published-anchor audit</strong> further down compares the 2-D
      model with one published number (Sokolov 2020, 0.68 mm) and
      publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration.</p>
+     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -1464,6 +1464,242 @@
       box).</p>
   </section>
 
+  <section id="machine-error">
+    <h2>The simulated machine and its error sources: synthetic, not calibrated, no hardware validation</h2>
+    <p class="where"><code>docs/machine-error.md</code> and
+      <code>cargo run -q -p sim --example machine_error</code> — a model-level
+      machine (<code>crates/sim/src/machine.rs</code>), not a welding machine,
+      a laser, a robot or a sensor</p>
+    <p>Stage 2 (the plant) and stage 6 (the actuator) of the model chain above
+      are joined by a <strong>machine</strong>, and this box publishes it: every
+      error source the model carries, one field of <code>MachineError</code> per
+      line, each one switched on alone, so a run can say <em>which</em>
+      imperfection moved a depth instead of folding them into one opaque
+      "error" — and, in the same table, the actuator's own lag and clamp. The
+      split is the point. <strong>Laser</strong> errors (power drift) and
+      <strong>stage</strong> errors (travel speed) enter the seam and therefore
+      move the physics. <strong>Optics</strong> errors (tracking, defocus) never
+      touch the weld — they only change what the OCT chain can see of it. A
+      <strong>measurement</strong> error (calibration bias) moves the number a
+      report prints and nothing else. Every amplitude below is a
+      <strong>labelled model choice</strong> of kind <code>assumption</code> —
+      no amplitude was measured, identified or fitted — and this budget is
+      <strong>not calibrated</strong> against any machine, any cross-section or
+      any sensor trace.</p>
+    <table class="audit">
+      <caption>The error sources and the actuator's clamp, with the input each
+        one carries — every one a labelled model choice, none measured</caption>
+      <thead>
+        <tr><th scope="col">Source</th><th scope="col">Field</th>
+            <th scope="col">Input (model choice)</th><th scope="col">Acts on</th>
+            <th scope="col">Moves the true depth?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Power drift</td>
+            <td class="src"><code>power_drift_w</code>, <code>power_drift_rate_w_s</code></td>
+            <td class="num">+60.0 W · +1500.0 W/s</td>
+            <td class="src">delivered power</td>
+            <td class="src">yes — d ~ P<sup>1/4</sup></td></tr>
+        <tr><td>Speed error</td><td class="src"><code>speed_error_frac</code></td>
+            <td class="num">+0.050 frac (+5 %)</td>
+            <td class="src">true travel speed</td>
+            <td class="src">yes — d ~ 1/v</td></tr>
+        <tr><td>Tracking offset</td><td class="src"><code>tracking_offset_um</code></td>
+            <td class="num">20.0 µm off the keyhole</td>
+            <td class="src">measurement gain only</td>
+            <td class="src">no</td></tr>
+        <tr><td>Defocus</td><td class="src"><code>defocus_um</code></td>
+            <td class="num">20.0 µm focal offset</td>
+            <td class="src">reflector width only</td>
+            <td class="src">no</td></tr>
+        <tr><td>Calibration bias</td><td class="src"><code>calibration_bias_um</code></td>
+            <td class="num">+25.0 µm</td>
+            <td class="src">the reported number only</td>
+            <td class="src">no</td></tr>
+        <tr><td>Spatter</td>
+            <td class="src"><code>spatter_amp_um</code>, <code>spatter_freq_hz</code></td>
+            <td class="num">30.0 µm at 500 Hz</td>
+            <td class="src">the depth an A-scan shows</td>
+            <td class="src">yes — a zero-mean excursion</td></tr>
+        <tr><td>Actuator lag and saturation</td>
+            <td class="src">the plant's own <code>Actuator</code>, not a machine error</td>
+            <td class="num">band 520–780 W · step limit 130 W · lag 24 ms · offset −30 W</td>
+            <td class="src">delivered power</td>
+            <td class="src">no error source: it is the laser's clamp</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">The actuator is not a machine error. It clamps every ask to
+      base ± 20 % and to one step limit, remembers whether it did
+      (<code>saturated</code>), and lags with τ = 24 ms — one τ is 6 000 A-scans
+      at this recipe's 250 kHz rate, so a four-A-scan probe shows the clamp and
+      none of the lag. The budget below holds the command, so the lag is
+      settled in every run: asked for the band's 780 W ceiling, a bare actuator
+      delivers 702.2 W after one τ and 750.0 W after ten.</p>
+    <table class="audit">
+      <caption>The error budget: each source alone, then all of them together —
+        recipe <code>config/presets/scenarios/battery-tab.json</code>, 2500
+        A-scans = 10.0 ms of seam at 250 kHz, read after the first 500, every
+        run asking for the 650 W operating point</caption>
+      <thead>
+        <tr><th scope="col">Term</th><th scope="col">Input</th>
+            <th scope="col">Delivered W</th><th scope="col">Speed mm/s</th>
+            <th scope="col">True depth µm</th><th scope="col">Measured depth µm</th>
+            <th scope="col">Gain</th><th scope="col">Spread µm</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ideal</td><td class="src">all sources off</td>
+            <td class="num">620.0</td><td class="num">175.0</td>
+            <td class="num">638.0</td><td class="num">638.0</td>
+            <td class="num">1.000</td><td class="num">0.0</td></tr>
+        <tr><td>power drift</td><td class="src">+60 W, +1500 W/s</td>
+            <td class="num">689.0</td><td class="num">175.0</td>
+            <td class="num">654.9</td><td class="num">654.9</td>
+            <td class="num">1.000</td><td class="num">2.9</td></tr>
+        <tr><td>speed error</td><td class="src">+5 %</td>
+            <td class="num">620.0</td><td class="num">183.8</td>
+            <td class="num">607.6</td><td class="num">607.6</td>
+            <td class="num">1.000</td><td class="num">0.0</td></tr>
+        <tr><td>tracking</td><td class="src">20 µm off the keyhole</td>
+            <td class="num">620.0</td><td class="num">175.0</td>
+            <td class="num">638.0</td><td class="num">638.0</td>
+            <td class="num">0.654</td><td class="num">0.0</td></tr>
+        <tr><td>defocus</td><td class="src">20 µm focal offset</td>
+            <td class="num">620.0</td><td class="num">175.0</td>
+            <td class="num">638.0</td><td class="num">638.0</td>
+            <td class="num">1.000</td><td class="num">0.0</td></tr>
+        <tr><td>calibration</td><td class="src">+25 µm bias</td>
+            <td class="num">620.0</td><td class="num">175.0</td>
+            <td class="num">638.0</td><td class="num">663.0</td>
+            <td class="num">1.000</td><td class="num">0.0</td></tr>
+        <tr><td>spatter</td><td class="src">30 µm at 500 Hz</td>
+            <td class="num">620.0</td><td class="num">175.0</td>
+            <td class="num">638.0</td><td class="num">638.0</td>
+            <td class="num">1.000</td><td class="num">59.4</td></tr>
+        <tr><td>all on</td><td class="src">every source above, together</td>
+            <td class="num">689.0</td><td class="num">183.8</td>
+            <td class="num">623.7</td><td class="num">648.7</td>
+            <td class="num">0.654</td><td class="num">60.6</td></tr>
+      </tbody>
+    </table>
+    <table class="audit">
+      <caption>Against the ideal machine (620.0 W delivered, 638.0 µm true,
+        638.0 µm reported): what each term moved, and what it left alone</caption>
+      <thead>
+        <tr><th scope="col">Term</th><th scope="col">Δ delivered W</th>
+            <th scope="col">Δ true depth µm</th><th scope="col">Δ measured µm</th>
+            <th scope="col">Report error µm</th><th scope="col">Gain</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>power drift</td><td class="num">+69.0</td><td class="num">+16.9</td>
+            <td class="num">+16.9</td><td class="num">+0.0</td><td class="num">1.000</td></tr>
+        <tr><td>speed error</td><td class="num">+0.0</td><td class="num">−30.4</td>
+            <td class="num">−30.4</td><td class="num">+0.0</td><td class="num">1.000</td></tr>
+        <tr><td>tracking</td><td class="num">+0.0</td><td class="num">+0.0</td>
+            <td class="num">+0.0</td><td class="num">+0.0</td><td class="num">0.654</td></tr>
+        <tr><td>defocus</td><td class="num">+0.0</td><td class="num">+0.0</td>
+            <td class="num">+0.0</td><td class="num">+0.0</td><td class="num">1.000</td></tr>
+        <tr><td>calibration</td><td class="num">+0.0</td><td class="num">+0.0</td>
+            <td class="num">+25.0</td><td class="num">+25.0</td><td class="num">1.000</td></tr>
+        <tr><td>spatter</td><td class="num">+0.0</td><td class="num">+0.0</td>
+            <td class="num">+0.0</td><td class="num">+0.0</td><td class="num">1.000</td></tr>
+        <tr><td>sum of terms</td><td class="src">—</td><td class="num">−13.5</td>
+            <td class="num">+11.5</td><td class="num">+25.0</td><td class="src">—</td></tr>
+        <tr><td>all on</td><td class="num">+69.0</td><td class="num">−14.3</td>
+            <td class="num">+10.7</td><td class="num">+25.0</td><td class="num">0.654</td></tr>
+      </tbody>
+    </table>
+    <ul class="plain">
+      <li><b>Power drift and speed error are the only terms that move the
+        weld.</b> A mean +69 W delivered — the +60 W drift plus its rate
+        integrated over the read window — moves the true depth +16.9 µm, which
+        is all a quarter power buys for 69 W, and +5 % speed (183.8 mm/s) moves
+        it −30.4 µm, because the energy per millimetre falls. Both move the
+        reported depth with them and neither leaves a report error.</li>
+      <li><b>A tracking offset costs light, not weld.</b> The true depth does
+        not move by a micrometre (unchanged to 0.0 µm) while the measurement
+        gain falls from 1.000 to 0.654: the return falls as
+        <code>max(0, 1 − (offset / spot)²)</code> on the ledger's 34 µm spot.
+        A report that reads a dark A-scan as a depth is reading noise, which is
+        why the gain travels with every sample.</li>
+      <li><b>Defocus widens the peak and touches no depth at all</b>: true
+        depth unchanged to 0.0 µm, gain 1.000, report error +0.0 µm. A blurred
+        peak is still a peak at the same depth.</li>
+      <li><b>The calibration bias is the whole of the report error and nothing
+        but the report error</b>: measured depth +25.0 µm for a +25 µm bias,
+        true depth unchanged to 0.0 µm. It is added to the reported number after
+        the physics, and to nothing else.</li>
+      <li><b>Spatter is variability, not bias.</b> It widens the true depth
+        (spread 59.4 µm against 0.0 µm ideal) and leaves its mean where it was
+        (+0.0 µm), with the report error at +0.0 µm: a zero-mean excursion of
+        the depth the A-scan shows.</li>
+      <li><b>The budget is not additive.</b> Summed term by term the true depth
+        moves −13.5 µm; all at once it moves −14.3 µm. The depth map is a
+        quarter power of the delivered power and inversely proportional to the
+        speed, so a power drift and a speed error do not simply add — which is
+        the argument against a single scalar "error": it would have to be
+        re-measured for every combination of terms.</li>
+      <li><b>Saturation is the laser's clamp, not a machine error.</b> 0 of
+        2500 A-scans clipped in every budget run, because every run asks for
+        the operating point, which sits inside the laser's band. The saturation
+        probe asks the same machine for 900 W: clipped to the band's 780 W
+        ceiling and flagged, never silent.</li>
+      <li><b>Ten relations are asserted on these numbers before they are
+        printed</b> — the report error is exactly the calibration bias, alone
+        and with every source on; a tracking offset and a defocus move no depth;
+        a speed error moves no power; an ideal machine delivers the operating
+        point plus the laser's own offset; nothing clips — so a model change
+        that breaks one of them fails the example instead of printing a
+        plausible table.</li>
+    </ul>
+    <p class="status"><b>An error budget of a model — synthetic, not
+      calibrated, no hardware validation, no predicted weld penetration.</b>
+      There is no welding machine, no laser, no robot and no sensor behind any
+      number above. Every amplitude is a labelled model choice, nothing was
+      identified or fitted, and the depth underneath comes from the plant's
+      three-anchor map (Sokolov et al. 2020, doi:10.2351/7.0000336), not from a
+      fit to cross-sections. Replace any amplitude with a measured one and the
+      line it belongs to becomes a statement about a machine; until then it is a
+      statement about the model.</p>
+    <ul class="plain">
+      <li><b>Synthetic.</b> The seam is the simulator's own: 2500 synthetic
+        A-scans of one joint (Al 450 µm on Ni-plated Cu 300 µm) at 250 kHz. No
+        machine was measured, no cross-section was cut and no sensor trace was
+        taken to produce any figure in this box.</li>
+      <li><b>Not calibrated.</b> Nothing here was fitted to a real cell or to a
+        cross-section, and no measured machine accuracy is claimed or implied.
+        Every field of <code>MachineError</code> defaults to zero — the default
+        machine is an ideal one — and any non-zero amplitude is labelled in the
+        scenario or the example that carries it.</li>
+      <li><b>No hardware validation.</b> The machine is a wrapper around this
+        repository's own actuator and plant: it is not silicon, not a weld
+        recipe, not a process window, and no hardware was driven, timed or
+        validated. The runtime Fresnel helper of the same module is deliberately
+        not wired into it, so a delivered watt stays a delivered watt.</li>
+      <li><b>No predicted weld penetration.</b> The depth is the model's own,
+        from a three-anchor map and its shape. No line above is a weld recipe, a
+        process window or a prediction of how deep a real weld goes.</li>
+      <li><b>No vendor is named</b> in this box, and no laser, robot, optics or
+        component is characterised, recommended or compared here.</li>
+    </ul>
+    <p class="hint">The scenario counterpart is
+      <code>config/scenarios/machine-error.json</code>: three of these sources
+      staggered on one 36 ms synthetic seam (spatter ±60 µm at 1.2 kHz at 6 ms,
+      a further −30 W drift at 12 ms, a 20 µm offset at 18 ms), every amplitude
+      a labelled model choice. That run drives the same actuator and the same
+      plant through the pipeline's own chain and <em>not</em> through
+      <code>WeldingMachine</code>, and its KPIs (mean absolute error 36.2 µm
+      open loop, 27.3 µm with the P controller, 27.1 µm with PI) are relative
+      statements between controllers on a synthetic seam — never a machine
+      accuracy, never a validation, never a predicted penetration.</p>
+    <p class="see">Full model, the separation and the reading:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/machine-error.md">docs/machine-error.md</a>.
+      Gates: <code>python scripts/gates/gate_t64_machine_error.py</code> (the
+      model), <code>python scripts/gates/gate_t65_machine_error_budget.py</code>
+      (the budget example), <code>python scripts/gates/gate_t66_machine_scenario.py</code>
+      (the scenario) and <code>python scripts/gates/gate_t67_machine_site.py</code>
+      (this box).</p>
+  </section>
+
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">
@@ -1700,6 +1936,16 @@
         entered it, and a residual is not an accuracy figure, not an error bar
         and not a pass. Quoting a published anchor on this page makes no
         curve on it a measurement.</li>
+      <li><b>Not a machine error measurement.</b> The
+        <a href="#machine-error">simulated machine box</a> publishes seven
+        error sources — power drift, speed error, tracking offset, defocus,
+        calibration bias, spatter, and the actuator's own lag and clamp — with
+        the error budget of each one alone and of all of them together. Every
+        amplitude in it is a labelled model choice of kind
+        <code>assumption</code>: no machine, laser, robot or sensor was
+        measured to get one, the module is <strong>not calibrated</strong>
+        against anything, and its depth is the plant's own map — no hardware
+        validation and <strong>no predicted weld penetration</strong>.</li>
       <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
         control stages are models and counts — not synthesis, not
         place-and-route, not timing closure, and no hardware is driven.</li>
@@ -1721,6 +1967,7 @@
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/frontier-welding.md">docs/frontier-welding.md: the 2025–2026 frontier reading</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/modality-audit.md">docs/modality-audit.md: the modality audit — OCT is not superseded, ML augments it</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-product-design.md">docs/oct-product-design.md: the OCT product design sweep, software-only and not calibrated</a>
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/machine-error.md">docs/machine-error.md: the simulated machine, its seven separated error sources and the error budget</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md">design note §21–22: the reduced-order 1-D physical model</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/design-fpga-ai.md#23-the-2-d-axisymmetric-step-provenance-first-and-what-it-still-is-not">design note §23: the 2-D axisymmetric step</a>
       <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/plan-multiphysics.md">the 1-D multiphysics plan</a>
