@@ -72,7 +72,7 @@ function pareto(doc) {
   out.push(`<line x1="${m.l}" y1="${yT}" x2="${W - m.r}" y2="${yT}" ` +
     `stroke="#f87171" stroke-dasharray="6 4"/>`);
   out.push(`<text x="${W - m.r - 6}" y="${yT - 6}" fill="#f87171" font-size="11" ` +
-    `text-anchor="end">${lit("T_crit " + tcrit.toFixed(0) + " degC")}</text>`);
+    `text-anchor="end">${esc("T_crit " + tcrit.toFixed(0) + " degC")}</text>`);
   for (const s of doc.scenarios) {
     const o = s.open_loop.kpis, c = s.kpis;
     const x1 = X(o.mean_abs_error_um), y1 = Y(o.peak_temp_c);
@@ -86,12 +86,12 @@ function pareto(doc) {
       `stroke="#0b6ea8"><title>${esc(s.name)} closed loop: ` +
       `${c.mean_abs_error_um.toFixed(1)} um, ${c.peak_temp_c.toFixed(1)} degC</title></circle>`);
     out.push(`<text x="${x2 + 9}" y="${y2 + 4}" fill="#c8d3e6" font-size="11">` +
-      `<a href="#s-${esc(s.name)}">${esc(s.name)}</a></text>`);
+      `${esc(s.name)}</text>`);
   }
   out.push(`<text x="${m.l}" y="${m.t - 8}" fill="#9fb2cc" font-size="11">` +
-    `${lit("peak temperature (degC)")}</text>`);
+    `${esc("peak temperature (degC)")}</text>`);
   out.push(`<text x="${W - m.r}" y="${H - 8}" fill="#9fb2cc" font-size="11" ` +
-    `text-anchor="end">${lit("mean |depth error| (um)")}</text>`);
+    `text-anchor="end">${esc("mean |depth error| (um)")}</text>`);
   svg.innerHTML = out.join("");
   $("#pareto-legend").innerHTML =
     `<span><span class="sw" style="background:#9fb2cc"></span>open loop (no controller)</span>` +
