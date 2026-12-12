@@ -5,8 +5,11 @@
 `MachineSample`, `fresnel_absorbance`), exported from `crates/sim/src/lib.rs`
 **Error budget:** `crates/sim/examples/machine_error.rs` — the printed budget
 and how to read it, §7
+**Scenario:** `config/scenarios/machine-error.json` — three machine-like error
+sources on one synthetic seam, §10
 **Gates:** `python scripts/gates/gate_t64_machine_error.py` (the model),
-`python scripts/gates/gate_t65_machine_error_budget.py` (the budget example)
+`python scripts/gates/gate_t65_machine_error_budget.py` (the budget example),
+`python scripts/gates/gate_t66_machine_scenario.py` (the scenario)
 **Tests:** 17 unit tests inside `crates/sim/src/machine.rs`
 (`cargo test -p sim machine`), plus the ten relations the budget example
 asserts on its own output before it prints anything (§7)
@@ -305,6 +308,13 @@ drift delivers more and digs deeper; spatter widens the depth and leaves its
 mean; an ideal machine delivers the operating point plus the laser's own
 offset; and nothing clips at the operating point.
 
+The scenario of §9 adds the third check, and it is the weakest of the three
+on purpose: `python scripts/gates/gate_t66_machine_scenario.py` asserts that
+`config/scenarios/machine-error.json` exists, carries the three kinds and
+labels its amplitudes, and that the pipeline's `e2e` run **accepts** the file
+and reports a seam. It proves the scenario is well formed and runnable — not
+that its amplitudes are right, which nothing can prove without a machine.
+
 ## 7. The error budget: run it and read it
 
 **Example:** `crates/sim/examples/machine_error.rs`
@@ -473,7 +483,8 @@ Three statements are worth keeping:
   two runs of the same model.
 * **It is not a scenario or a recipe.** The amplitudes live in the example so
   they cannot be mistaken for a preset; a scenario that wants a machine error
-  states its own and labels it.
+  states its own and labels it — which is what
+  `config/scenarios/machine-error.json` does, in §10.
 
 ## 8. What would falsify the model
 
@@ -492,8 +503,98 @@ Until one of those exists, the honest statement is the one at the top of the
 page: **synthetic, not calibrated, no hardware, and no predicted weld
 penetration.**
 
-## 9. Related
+## 9. The scenario: three machine-like disturbances on one seam
 
+**File:** `config/scenarios/machine-error.json`
+**Gate:** `python scripts/gates/gate_t66_machine_scenario.py`
+**Run:** `cargo run -q -p pipeline --bin e2e -- --scenario machine-error --controller p --report`
+
+§2 separates the sources and §7 turns them into a printed budget. This section
+is the same three sources as a **seam the closed loop actually runs**: one
+36 ms weld of the Al-Cu battery tab (Sokolov et al. 2020,
+doi:10.2351/7.0000336 — Al 1050 450 µm on Ni-plated Cu 300 µm at 175 mm/s, so
+6.3 mm of seam), staggered 6 ms apart so that each one can be read on its own
+stretch of seam before the next one lands.
+
+| `at_s` | `kind` | `amount` | What it touches | Where it is applied |
+|---|---|---|---|---|
+| 0.006 s | `spatter` | `amp_um` 60, `freq_hz` 1200 | the depth the A-scan shows (a zero-mean excursion) | `KeyholeModel::set_spatter` |
+| 0.012 s | `power_drift` | `-30.0` (a number in W) | delivered power, and through `d ~ P^(1/4)` the true depth | `Actuator::set_offset_w` |
+| 0.018 s | `beam_offset` | `20.0` (a number in µm) | the measurement gain only — never the weld | `KeyholeModel::set_beam_offset_um` |
+
+The amounts are deliberately the three shapes the scenario format carries: an
+object with `amp_um` + `freq_hz` for the scheduled excursion, and a bare number
+for each scalar disturbance, which is what the `power_drift` and `beam_offset`
+kinds are (`crates/pipeline/src/scenario.rs`). A fourth source — the machine's
+calibration bias — is not in the file, and cannot be: no scenario `kind` maps
+onto it (see the end of this section), and it moves only the reported number,
+which a verdict on the depth could not tell from a depth error anyway.
+
+> **Model choices, not measured, synthetic.** Every amplitude above is a
+> **model choice**: no machine, laser, robot or sensor was measured to get it,
+> none of the three was identified or fitted, and the seam is **synthetic**.
+> The 60 µm / 1.2 kHz excursion is the ledger's `spatter.excursion_amp_um` and
+> `spatter.osc_freq_hz` (both `kind: assumption`): Will, Jeron, Hoelbling et al.
+> 2022 (doi:10.3390/mi13111937) couple spatter to melt-pool *fluctuation*, which
+> is the mechanism modelled, and state no amplitude and no frequency for a
+> keyhole-depth excursion. The -30 W drift is the magnitude of the ledger's
+> `laser.power_offset_w` (Schmoeller et al. 2022, doi:10.3390/pr10071422 —
+> outside the embedded corpus snapshot, so a labelled assumption). The 20 µm
+> offset is chosen **below one spot diameter** (`sensor.oct_spot_um` = 34 µm,
+> Dib et al. 2026, doi:10.1016/j.jajp.2026.100396) so the loop is degraded
+> rather than blinded: the overlap law `max(0, 1 - (offset / spot)^2)` is a
+> model choice, not a measured reflectivity-versus-offset curve, and it leaves
+> about 65 % of the keyhole return at 20 µm. One *full* spot is the separate
+> `beam-offset` scenario, and that is the one that goes dark.
+
+### What the run shows, and what it does not
+
+The open loop is the honest trace to read, because it does not trim:
+
+| Stretch of seam | Command → delivered | True depth | Mean \|measured − true\| |
+|---|---|---|---|
+| 0–6 ms (nothing yet) | 650 → 620 W | flat at 638 µm | 2.0 µm |
+| 6–12 ms (spatter on) | 650 → 620 W | 596 … 684 µm, mean 636 µm | 2.6 µm |
+| 12–18 ms (drift added) | 650 → 592 W | 574 … 678 µm, mean 629 µm | 2.0 µm |
+| 18–36 ms (offset added) | 650 → 590 W | 576 … 686 µm, mean 631 µm | 2.1 µm |
+
+* **The drift moves the weld.** The delivered power loses 30 W (620 → 592 W, on
+  top of the actuator's own -30 W offset) and the mean true depth falls by about
+  7 µm — a quarter-power law's worth, which is all a 5 % power step can buy.
+* **The spatter moves the depth the A-scan shows**, by ±60 µm about a mean that
+  barely moves: a zero-mean excursion, exactly as §2 separates it.
+* **The offset does not move the weld.** The true depth keeps wobbling on the
+  same excursion after 18 ms, and the reading still follows it within ~2 µm:
+  `dark_frac` is 0.0 for every controller, because 20 µm costs 35 % of the
+  return and not the peak. What the offset would cost at one spot diameter is
+  documented by `config/scenarios/beam-offset.json`, not asserted here.
+* **The controllers differ, and only relatively.** Mean absolute error on the
+  seam is 36.2 µm open, 27.3 µm with the P controller and 27.1 µm with PI; the P
+  controller saturates for half its windows and PI for 95 % of them, because the
+  loop has been at the floor of its ±20 % band since about 3 ms — long before
+  the drift lands — and the drift is one more reason it cannot go lower.
+  `in_tolerance_frac` is 1.0 and the verdict is `pass` for all three, with
+  `peak_temp_c` 63.2 °C against the scenario's 65 °C limit. Those are
+  **relative statements between controllers on a synthetic seam** — not a
+  machine accuracy, not a validation, and no predicted penetration.
+
+One thing the run does **not** do: it does not route the seam through
+`WeldingMachine`. The pipeline's closed loop drives the same `Actuator` and the
+same `KeyholeModel` through its own chain (`apply_disturbance` in
+`crates/pipeline/src/closed_loop.rs`), so this file is the *scenario-file
+counterpart* of the three separated sources — same fields, same units, same
+separation — while the machine wrapper itself is exercised by the error-budget
+example of §7. A scenario file therefore cannot switch on a speed error or a
+calibration bias: those two live in `MachineError`, and no scenario kind maps
+onto them yet.
+
+## 10. Related
+
+* `config/scenarios/machine-error.json` — the seam of §9: the same three
+  sources, staggered on one 36 ms weld, every amplitude labelled.
+* `config/scenarios/beam-offset.json`, `config/scenarios/spatter.json`,
+  `config/scenarios/power-drift.json` — the same three sources one at a
+  time, each on its own seam, which is what §9 puts on one weld.
 * `docs/literature.md` — every DOI quoted here, and the ledger's `kind` for
   every constant.
 * `docs/plan-multiphysics.md`, `docs/plan-multiphysics2d.md` — the physics the

@@ -1,0 +1,36 @@
+{
+  "name": "machine-error",
+  "joint": "alcu-foil",
+  "seam_mm": 6.3,
+  "speed_mm_s": 175.0,
+  "duration_s": 0.036,
+  "disturbances": [
+    {
+      "at_s": 0.006,
+      "kind": "spatter",
+      "amount": {
+        "amp_um": 60.0,
+        "freq_hz": 1200.0
+      }
+    },
+    {
+      "at_s": 0.012,
+      "kind": "power_drift",
+      "amount": -30.0
+    },
+    {
+      "at_s": 0.018,
+      "kind": "beam_offset",
+      "amount": 20.0
+    }
+  ],
+  "tcrit_c": 65.0,
+  "open_loop_warmup_s": 0.0,
+  "sources": [
+    "10.2351/7.0000336",
+    "10.3390/mi13111937",
+    "10.3390/pr10071422",
+    "10.1016/j.jajp.2026.100396"
+  ],
+  "notes": "Three machine-like disturbances on ONE seam, staggered so each can be read on its own: the keyhole starts wobbling (spatter, +/-60 um at 1.2 kHz) at 6 ms, the laser's delivery drops a further -30 W at 12 ms, and the measuring spot moves 20 um off the keyhole at 18 ms. The joint and the travel speed are Sokolov et al. 2020 (doi:10.2351/7.0000336): Al 1050 450 um on Ni-plated Cu 300 um at 175 mm/s, and 6.3 mm of seam at 175 mm/s = 36 ms, which is what leaves 6 ms of seam between one disturbance and the next. EVERY AMPLITUDE IS A MODEL CHOICE, NOT MEASURED, and the seam is SYNTHETIC: no welding machine, laser, robot or sensor stands behind any of the four numbers, none of them was identified, fitted or calibrated, and none is a predicted weld penetration. The spatter excursion (60 um, 1.2 kHz) is the ledger's spatter.excursion_amp_um and spatter.osc_freq_hz, both kind: assumption - Will, Jeron, Hoelbling et al. 2022 (doi:10.3390/mi13111937) couple spatter to melt-pool fluctuation, which is the mechanism modelled, but state no amplitude and no frequency for a keyhole-depth excursion. The -30 W drift is the magnitude of the ledger's laser.power_offset_w (Schmoeller et al. 2022, doi:10.3390/pr10071422 - outside the embedded corpus snapshot, a labelled assumption): it is added on top of the -30 W the actuator already carries, so the delivered power sits about 60 W under the command. The 20 um beam offset is a model choice too, sized deliberately BELOW one spot diameter (the ledger's sensor.oct_spot_um, 34 um, Dib et al. 2026, doi:10.1016/j.jajp.2026.100396): the model scales the returning keyhole light with the leftover overlap, max(0, 1 - (offset / spot)^2) - a model choice, not a measured reflectivity-versus-offset curve - so 20 um leaves about 65 % of the keyhole return instead of blinding the loop outright (that is the separate beam-offset scenario, at one full spot). WHAT THE MODEL DOES, and what it does not: the closed loop applies the three sources where they belong, exactly as docs/machine-error.md separates them - the power drift moves the DELIVERED power and therefore the true depth (d ~ P^(1/4)), the spatter moves the depth the A-scan shows (a zero-mean excursion), and the beam offset moves ONLY the measurement gain, never the weld: the true depth does not move by a micrometre when the spot goes off the keyhole. What the pipeline's e2e run does NOT do is route the seam through sim::WeldingMachine: it drives the same actuator and the same plant through its own closed-loop chain (apply_disturbance in crates/pipeline/src/closed_loop.rs calls Actuator::set_offset_w, KeyholeModel::set_beam_offset_um and KeyholeModel::set_spatter), so this file is the scenario-file counterpart of the same three separated sources, and the machine wrapper itself is exercised by the error-budget example of docs/machine-error.md section 7. Every KPI this seam produces is a RELATIVE statement between controllers on a synthetic seam - never a machine accuracy, never a validation, never a predicted penetration."
+}
