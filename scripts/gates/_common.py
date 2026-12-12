@@ -78,12 +78,18 @@ def run(cmd, cwd=None, env=None, timeout=2400):
     if env:
         e.update(env)
     try:
-        proc = subprocess.run(cmd, cwd=str(cwd or REPO), env=e, timeout=timeout)
+        proc = subprocess.run(cmd, cwd=str(cwd or REPO), env=e, timeout=timeout,
+                              capture_output=True, text=True)
     except subprocess.TimeoutExpired:
         fail(f"timeout after {timeout}s: {' '.join(cmd)[:160]}")
     except FileNotFoundError as ex:
         fail(f"tool missing: {ex}")
+    if proc.stdout:
+        print(proc.stdout, end="", flush=True)
+    if proc.stderr:
+        print(proc.stderr, end="", file=sys.stderr, flush=True)
     need(proc.returncode == 0, f"exit {proc.returncode} from: {' '.join(cmd)[:200]}")
+    return proc
 
 
 def cargo(*args, timeout=2400):
