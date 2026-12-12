@@ -110,6 +110,21 @@
   section#oct-product p.ref { margin: 0 0 .5rem; font-size: .9rem; }
   section#oct-product table.audit { margin: .25rem 0 .75rem; }
   section#oct-product table.audit tr.gap td.meets { color: #f87171; font-weight: 600; }
+  /* the OCT software value box (OCT-VALUE-SITE): the four software-only
+     examples of docs/oct-software.md — the virtual OCT bench, the sensitivity
+     band, the software-in-the-loop replay and the decision matrix — drawn like
+     the boxes above them: amber, because every figure in it is a model count,
+     a model residual or a labelled assumption, and none of it is hardware */
+  section#oct-value { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+                      border-radius: 8px; background: #191008;
+                      border: 1px solid #5b430c; }
+  section#oct-value h2 { color: #fbbf24; }
+  section#oct-value p.where { margin: 0 0 .75rem; font-size: .8rem; color: #9fb2cc; }
+  section#oct-value p.status { margin: .75rem 0 0; font-size: .88rem; color: #fbbf24; }
+  section#oct-value ul.plain { margin-top: .75rem; }
+  section#oct-value ul.plain b { color: #fbbf24; }
+  section#oct-value p.see { margin: .75rem 0 0; }
+  section#oct-value table.audit { margin: .25rem 0 .75rem; }
 </style>
 </head>
 <body>
@@ -167,7 +182,7 @@
      <strong>published-anchor audit</strong> further down compares the 2-D
      model with one published number (Sokolov 2020, 0.68 mm) and
      publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration.</p>
+     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration. The <a href="#oct-value">OCT software value box</a> publishes four software-only layers over those models — the virtual OCT bench, the sensitivity band, the software-in-the-loop replay and the decision matrix: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every residual a processing-chain residual and never a sensor accuracy, and no predicted weld penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -1700,6 +1715,309 @@
       (this box).</p>
   </section>
 
+  <section id="oct-value">
+    <h2>OCT software value: the virtual OCT bench, the sensitivity band, the loop and the decision — synthetic, not calibrated, no hardware validation</h2>
+    <p class="where"><code>docs/oct-software.md</code> and its four examples —
+      <code>cargo run -q -p core --example virtual_oct_bench</code>,
+      <code>cargo run -q -p core --example oct_sensor_sensitivity</code>,
+      <code>cargo run -q -p pipeline --example oct_software_hil</code> and
+      <code>cargo run -q -p pipeline --example oct_decision_matrix</code> — a
+      software-only value layer over the models this page already maps: not a
+      sensor, not silicon and not a product</p>
+    <p>Four questions a bench exists to answer, answered with no hardware at
+      all. The <strong>virtual OCT bench</strong> writes a physical
+      interferogram at a known synthetic depth and asks whether the real
+      <code>SdOct</code> chain hands that depth back. The <strong>sensitivity
+      band</strong> moves one labelled sensor assumption at a time and reports
+      how far the recovered depth moves. The <strong>software-in-the-loop</strong>
+      replay closes the whole loop — sensor, FFT, depth rule, classifier,
+      controller, actuator and plant — through models, with no hardware in it.
+      The <strong>decision matrix</strong> puts the architecture costs and the
+      error sources on one scale and prints the ranking and its Pareto front.
+      Every figure below is one of those four examples printing its own output
+      — a model count, a model residual or a labelled assumption, on
+      <strong>synthetic</strong> A-scans — and none of it is a measurement.</p>
+    <table class="audit">
+      <caption>The virtual OCT bench: six synthetic depths written into an
+        interferogram and read back by the chain (8 noise realisations each,
+        48 measurements, deterministic)</caption>
+      <thead>
+        <tr><th scope="col">Known depth</th><th scope="col">Measured depth</th>
+            <th scope="col">Residual</th><th scope="col">Scatter</th>
+            <th scope="col">Self-check band u</th>
+            <th scope="col">|r| / u</th><th scope="col">Blind search agrees</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">250.0 µm</td><td class="num">249.86 µm</td>
+            <td class="num">−0.136 µm</td><td class="num">0.068 µm</td>
+            <td class="num">2.938 µm</td><td class="num">0.05</td>
+            <td>100 %</td></tr>
+        <tr><td class="num">500.0 µm</td><td class="num">499.99 µm</td>
+            <td class="num">−0.008 µm</td><td class="num">0.053 µm</td>
+            <td class="num">2.937 µm</td><td class="num">0.00</td>
+            <td>100 %</td></tr>
+        <tr><td class="num">750.0 µm</td><td class="num">749.91 µm</td>
+            <td class="num">−0.088 µm</td><td class="num">0.113 µm</td>
+            <td class="num">2.939 µm</td><td class="num">0.03</td>
+            <td>100 %</td></tr>
+        <tr><td class="num">1000.0 µm</td><td class="num">1000.12 µm</td>
+            <td class="num">+0.124 µm</td><td class="num">0.093 µm</td>
+            <td class="num">2.938 µm</td><td class="num">0.04</td>
+            <td>100 %</td></tr>
+        <tr><td class="num">1500.0 µm</td><td class="num">1500.20 µm</td>
+            <td class="num">+0.201 µm</td><td class="num">0.151 µm</td>
+            <td class="num">2.941 µm</td><td class="num">0.07</td>
+            <td>100 %</td></tr>
+        <tr><td class="num">2000.0 µm</td><td class="num">2000.01 µm</td>
+            <td class="num">+0.011 µm</td><td class="num">0.016 µm</td>
+            <td class="num">2.937 µm</td><td class="num">0.00</td>
+            <td>100 %</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">The depth bin is <strong>derived, never typed in</strong>:
+      <code>π / (n · Δk · N)</code> = 5.8738 µm from the synthetic k-grid (2048
+      pixels over 860 → 820 nm, group index 1.5). The self-check band is
+      <code>√((0.5 · depth bin)² + scatter²)</code> ≈ 2.94 µm — half a depth
+      bin plus the noise scatter, deliberately conservative at ~15× the worst
+      residual it contains. Peak prominence over the profile's median floor:
+      42.0–43.7 dB.</p>
+    <table class="audit">
+      <caption>The sensitivity band: one labelled sensor assumption moved at a
+        time, worst |depth shift| over the six synthetic targets</caption>
+      <thead>
+        <tr><th scope="col">Axis moved</th><th scope="col">The label that was wrong</th>
+            <th scope="col">Worst shift</th><th scope="col">In depth bins</th>
+            <th scope="col">How it scales</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>sample-arm refractive index</td>
+            <td class="src">group index written 1.44 / 1.56, 1.50 assumed (±4 %)</td>
+            <td class="num">80.03 µm</td><td class="num">13.62</td>
+            <td class="src">z · ε — proportional to depth</td></tr>
+        <tr><td>k-grid misalignment</td>
+            <td class="src">believed pixel → wavelength span off by ±2 %</td>
+            <td class="num">42.75 µm</td><td class="num">7.28</td>
+            <td class="src">z · ε — proportional to depth</td></tr>
+        <tr><td>calibration bias</td>
+            <td class="src">depth scale ×0.99 / ×1.01, zero offset ±20 µm</td>
+            <td class="num">20.17 µm</td><td class="num">3.43</td>
+            <td class="src">scale × depth, offset constant</td></tr>
+        <tr><td>source noise</td>
+            <td class="src">0 %, 0.2 %, 1 %, 3 % of the source level</td>
+            <td class="num">0.18 µm</td><td class="num">0.03</td>
+            <td class="src">scatter — widens, does not bias</td></tr>
+        <tr><td>detector noise</td>
+            <td class="src">read + shot noise at 0.2×, 1×, 3×, 5× the nominal level</td>
+            <td class="num">0.18 µm</td><td class="num">0.03</td>
+            <td class="src">scatter — widens, does not bias</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">The band is an <strong>envelope of stated label errors</strong>,
+      not a probability and not a coverage claim: it carries no distribution and
+      no degrees of freedom. Noise moves the mean recovered depth by
+      0.18 µm = 0.03 depth bins while the scatter grows from 0.058 µm to
+      0.318 µm and the prominence falls from 45.2 dB to 35.7 dB — a precision
+      term here, not an accuracy term.</p>
+    <table class="audit">
+      <caption>The same band per synthetic target: a sensitivity band is only
+        meaningful next to the depth it was taken at</caption>
+      <thead>
+        <tr><th scope="col">Known depth</th><th scope="col">Nominal recovered</th>
+            <th scope="col">Band min</th><th scope="col">Band max</th>
+            <th scope="col">Band width</th><th scope="col">Width / depth</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">250.0 µm</td><td class="num">249.83 µm</td>
+            <td class="num">−20.17 µm</td><td class="num">+19.83 µm</td>
+            <td class="num">40.00 µm</td><td class="num">16.00 %</td></tr>
+        <tr><td class="num">500.0 µm</td><td class="num">499.99 µm</td>
+            <td class="num">−20.07 µm</td><td class="num">+20.03 µm</td>
+            <td class="num">40.10 µm</td><td class="num">8.02 %</td></tr>
+        <tr><td class="num">750.0 µm</td><td class="num">749.92 µm</td>
+            <td class="num">−30.13 µm</td><td class="num">+29.98 µm</td>
+            <td class="num">60.11 µm</td><td class="num">8.01 %</td></tr>
+        <tr><td class="num">1000.0 µm</td><td class="num">1000.07 µm</td>
+            <td class="num">−39.86 µm</td><td class="num">+40.01 µm</td>
+            <td class="num">79.86 µm</td><td class="num">7.99 %</td></tr>
+        <tr><td class="num">1500.0 µm</td><td class="num">1500.12 µm</td>
+            <td class="num">−59.96 µm</td><td class="num">+59.82 µm</td>
+            <td class="num">119.78 µm</td><td class="num">7.99 %</td></tr>
+        <tr><td class="num">2000.0 µm</td><td class="num">2000.03 µm</td>
+            <td class="num">−80.03 µm</td><td class="num">+80.03 µm</td>
+            <td class="num">160.06 µm</td><td class="num">8.00 %</td></tr>
+      </tbody>
+    </table>
+    <table class="audit">
+      <caption>Software-in-the-loop, the only comparison the loop supports: one
+        synthetic seam (an alcu-foil joint, 6.3 mm at 175 mm/s = 36 ms, one
+        thickness step at 24 ms), two controllers, 112 windows</caption>
+      <thead>
+        <tr><th scope="col">Metric</th><th scope="col">Controller p</th>
+            <th scope="col">Open loop</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>in-tolerance fraction</td><td class="num">1.000</td>
+            <td class="num">0.679</td></tr>
+        <tr><td>mean |depth − target|</td><td class="num">50.3 µm</td>
+            <td class="num">62.0 µm</td></tr>
+        <tr><td>saturated windows</td><td class="num">0.929</td>
+            <td class="num">0.000</td></tr>
+        <tr><td>verdict</td><td class="meets">pass</td><td>scrap</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Leg A — the sensor replay — reads every one of its 240
+      synthetic A-scans back with <strong>0.0 µm = 0.00 depth bins</strong> of
+      error, at 504, 600 and 696 µm. Leg B — the closed loop, the plant in
+      software and the actuator's 6.86 µs loop latency — tracks the model depth
+      to <strong>5.7 µm = 0.71 depth bins</strong> over 8960 A-scans, its
+      command spans 520.0–650.0 W against the joint's nominal 650 W, and the
+      ±20 % actuator band clips it in 92.9 % of the windows. Both figures are
+      chain-consistency statements, not measurement uncertainties.</p>
+    <table class="audit">
+      <caption>The decision matrix: twelve error sources on one scale — the
+        amplitude a term puts on one reported depth, in µm, largest first at the
+        638 µm reference depth</caption>
+      <thead>
+        <tr><th scope="col">Rank</th><th scope="col">Error source</th>
+            <th scope="col">Group</th><th scope="col">Amplitude at 638 µm</th>
+            <th scope="col">Amplitude at 2000 µm</th>
+            <th scope="col">Scales with</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">1</td><td>stage speed error</td>
+            <td class="src">machine / physics</td><td class="num">30.4 µm</td>
+            <td class="num">30.4 µm</td><td class="src">additive (constant)</td></tr>
+        <tr><td class="num">2</td><td>spatter / instability</td>
+            <td class="src">machine / physics</td><td class="num">29.7 µm</td>
+            <td class="num">29.7 µm</td><td class="src">zero-mean excursion</td></tr>
+        <tr><td class="num">3</td><td>sample-arm refractive index</td>
+            <td class="src">sensor label / scale</td><td class="num">25.5 µm</td>
+            <td class="num">80.0 µm</td><td class="src">z · ε (proportional)</td></tr>
+        <tr><td class="num">4</td><td>calibration bias</td>
+            <td class="src">machine / measurement</td><td class="num">25.0 µm</td>
+            <td class="num">25.0 µm</td><td class="src">additive (constant)</td></tr>
+        <tr><td class="num">5</td><td>laser power drift</td>
+            <td class="src">machine / physics</td><td class="num">16.9 µm</td>
+            <td class="num">16.9 µm</td><td class="src">additive (constant)</td></tr>
+        <tr><td class="num">6</td><td>k-grid span label</td>
+            <td class="src">sensor label / scale</td><td class="num">12.8 µm</td>
+            <td class="num">40.0 µm</td><td class="src">z · ε (proportional)</td></tr>
+        <tr><td class="num">7</td><td>depth-scale calibration factor</td>
+            <td class="src">sensor label / scale</td><td class="num">6.4 µm</td>
+            <td class="num">20.0 µm</td><td class="src">z · ε (proportional)</td></tr>
+        <tr><td class="num">8</td><td>chain read resolution (one bin)</td>
+            <td class="src">chain / compute</td><td class="num">2.5 µm</td>
+            <td class="num">2.5 µm</td><td class="src">scatter, not a bias</td></tr>
+        <tr><td class="num">9</td><td>detector / source noise</td>
+            <td class="src">chain / compute</td><td class="num">2.5 µm</td>
+            <td class="num">2.5 µm</td><td class="src">scatter, not a bias</td></tr>
+        <tr><td class="num">10</td><td>compute quantisation (fixed-point FFT)</td>
+            <td class="src">chain / compute</td><td class="num">0.0 µm</td>
+            <td class="num">0.0 µm</td><td class="src">scatter, not a bias</td></tr>
+        <tr><td class="num">11</td><td>defocus</td>
+            <td class="src">machine / optics</td><td class="num">0.0 µm</td>
+            <td class="num">0.0 µm</td><td class="src">additive (constant)</td></tr>
+        <tr><td class="num">12</td><td>tracking / beam offset</td>
+            <td class="src">machine / optics</td><td class="num">0.0 µm</td>
+            <td class="num">0.0 µm</td><td class="src">additive (constant)</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">The terms do <strong>not</strong> add: all of them together
+      move the true depth by −14.3 µm where the term-by-term sum is −13.5 µm,
+      because the depth map is a quarter power of the delivered power and
+      inversely proportional to the speed. The two optics rows are ranked at
+      0.0 µm because the model gives them no depth to move — their cost is the
+      measurement gain (0.654 against 1.000 ideal) and the reflector width
+      (4.0 bins against 0.0) printed beside them.</p>
+    <ul class="plain">
+      <li><b>The chain returns the depth it is given.</b> Worst residual over the
+        six synthetic targets: <strong>0.201 µm = 0.034 depth bins</strong>; worst
+        noise scatter 0.151 µm = 0.026 depth bins; every residual inside the
+        self-check band, worst ratio 0.07; and the blind, ungated search agrees
+        with the gated one on 100 % of the 48 measurements.</li>
+      <li><b>The explicit k-grid is what keeps it there.</b> The synthetic
+        spectrometer's wavelength → k mapping sits up to 24.37 pixels away from a
+        linear grid. Pretending the native pixels are already uniform in k turns
+        that into a depth <em>scale</em> error: up to 9.744 µm = 5 depth bins at
+        1497 µm on the wider control spectrometer, against under 0.038 µm for the
+        explicit grid.</li>
+      <li><b>The labels dominate, the chain's own floor does not.</b> The
+        sensitivity band is ±4 % of depth from 750 µm out — 160.06 µm wide at
+        2000 µm, 27× the processing-chain band — and 16 % of the depth at
+        250 µm, where the ±20 µm zero-offset bias is a fixed number while every
+        other axis is proportional. A 4 % index error is worth 80.03 µm =
+        13.62 depth bins at the deep target, a 2 % k-grid error 42.75 µm, and no
+        noise level swept here lifts the read above 0.18 µm = 0.03 depth
+        bins.</li>
+      <li><b>The loop runs end to end in software.</b> Sensor, FFT, depth rule,
+        classifier, controller, actuator and plant are all models, and the loop
+        is closed through them: the controller's 1.000 in-tolerance fraction
+        against the open loop's 0.679 is a relative statement between two
+        controllers on one synthetic seam — never a machine accuracy and never a
+        validation.</li>
+      <li><b>Cost decides the architecture, labels decide the accuracy.</b> The
+        Pareto front holds three designs per clock — 16 / 32 / 64 tiles × 4 DSP
+        at 250 MHz (64 / 128 / 256 DSP48, 6 BRAM36, modelled ceilings 351 / 674 /
+        1351 kHz) and the first two of them at 600 MHz (842 / 1429 kHz) — and
+        <strong>7 of 12 designs are dominated</strong> at their own clock. The
+        cheapest design, A1 (16 tiles × 4 DSP at 250 MHz: 64 DSP48, 6 BRAM36,
+        ~6576 LUT, 351 kHz), serves every rate the sweep asks about, and the
+        fixed-point read is the float read on all twelve designs — 0.0 µm apart
+        — so the architecture axis moves no depth at all.</li>
+      <li><b>One measurement would change the ranking.</b> Pin the top row first:
+        a true travel-speed measurement — an encoder or a line scale — is the one
+        purchase that moves the ranking, and it promotes spatter / instability
+        (29.7 µm) to the top. The measurement that would change the
+        <em>architecture</em> ranking is not a depth measurement at all: it is an
+        A-scan rate above the cheapest design's 351 kHz modelled ceiling, below
+        which every design serves and cost alone decides.</li>
+    </ul>
+    <p class="status"><b>Software value layer — synthetic, not calibrated, no
+      hardware validation and no predicted weld penetration.</b> The four
+      examples answer bench questions about <em>this model's</em> chain: whether
+      it returns the depth it was given, which of its own labels matters most,
+      whether its loop still closes in software, and where a hardware build
+      would have to spend first. None of the four is a statement about an
+      instrument, a sensor or a weld, and none of them measures anything.</p>
+    <ul class="plain">
+      <li><b>Synthetic.</b> Every A-scan on this box is written by a model. There
+        is no spectrometer, no camera, no light source, no sample arm, no FPGA,
+        no acquisition, no laser and no weld behind any number above; the bench
+        invents its spectrometer, its source spectrum, its noise and its sample
+        arm out of labelled model choices.</li>
+      <li><b>Not calibrated.</b> No measured k-grid, no measured A-scan, no
+        reference artefact and no cross-section enters any of the four examples,
+        so every residual here is a <em>processing-chain</em> residual: not a
+        sensor accuracy, not a depth calibration and not a validation. The
+        sensitivity band is a diagnostic of labelled model choices — an envelope
+        of stated label errors with no probability and no coverage — and it must
+        never be quoted as a measurement uncertainty of any instrument.</li>
+      <li><b>No hardware validation.</b> No timing closure, no bitstream, no
+        measured rate, no measured drift and no sensor measurement of any kind
+        stands behind a figure here. The resource columns are exact DSP48 and
+        BRAM36 counts of a memory plan plus a LUT / FF fit to two published
+        synthesis rows inside a ±20 % band — an estimate, not a synthesis result
+        — and every ceiling is arithmetic on a labelled API cost.</li>
+      <li><b>No predicted weld penetration.</b> The six depth targets and the two
+        reference depths (638 µm from the plant's own map, 2000 µm an anchor both
+        recipes quote) are numbers typed into constants. No row is a weld recipe,
+        a process window or a penetration claim, and the loop's KPIs are relative
+        statements between two controllers on one synthetic seam.</li>
+      <li><b>No vendor is named</b> in this box and nothing in it is a
+        recommendation: no spectrometer, no source, no detector, no part and no
+        design is picked here.</li>
+    </ul>
+    <p class="see">Full model, all four runs and what would falsify each:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-software.md">docs/oct-software.md</a>.
+      Gates: <code>python scripts/gates/gate_t68_virtual_oct.py</code> (the
+      bench), <code>python scripts/gates/gate_t69_oct_sensitivity.py</code> (the
+      band), <code>python scripts/gates/gate_t70_oct_software_hil.py</code> (the
+      loop), <code>python scripts/gates/gate_t71_oct_decision.py</code> (the
+      matrix) and <code>python scripts/gates/gate_t72_oct_value_site.py</code>
+      (this box). The two boxes above it supply the axes the matrix ranks:
+      <a href="#oct-product">the OCT product design sweep</a> and
+      <a href="#machine-error">the simulated machine</a>.</p>
+  </section>
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">
@@ -1946,6 +2264,18 @@
         measured to get one, the module is <strong>not calibrated</strong>
         against anything, and its depth is the plant's own map — no hardware
         validation and <strong>no predicted weld penetration</strong>.</li>
+      <li><b>Not a measured OCT accuracy.</b> The
+        <a href="#oct-value">OCT software value box</a> publishes four
+        software-only layers — the virtual OCT bench, the sensitivity band, the
+        software-in-the-loop replay and the decision matrix — over the models
+        this page maps. Every residual in it is a processing-chain residual on
+        synthetic A-scans, the band is an envelope of stated label errors and
+        not a measurement uncertainty, the loop's KPIs are relative statements
+        between two controllers on one synthetic seam, and the ranking is a
+        ranking of labelled assumptions: nothing in it is
+        <strong>calibrated</strong>, <strong>no hardware validation</strong>
+        exists for any figure in it, and it states <strong>no predicted weld
+        penetration</strong>.</li>
       <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
         control stages are models and counts — not synthesis, not
         place-and-route, not timing closure, and no hardware is driven.</li>
