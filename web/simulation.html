@@ -125,6 +125,18 @@
   section#oct-value ul.plain b { color: #fbbf24; }
   section#oct-value p.see { margin: .75rem 0 0; }
   section#oct-value table.audit { margin: .25rem 0 .75rem; }
+  /* the full-weld OCT production station box: the same amber model-only
+     treatment, with a visible reading order rather than an implied data feed */
+  section#full-weld-oct-station { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+                                 border-radius: 8px; background: #191008;
+                                 border: 1px solid #5b430c; }
+  section#full-weld-oct-station h2 { color: #fbbf24; }
+  section#full-weld-oct-station p.where { margin: 0 0 .75rem; font-size: .8rem;
+                                          color: #9fb2cc; }
+  section#full-weld-oct-station table.audit { margin: .25rem 0 .75rem; }
+  section#full-weld-oct-station p.station-path { color: #c8d3e6;
+                                                  font-size: .92rem; }
+  section#full-weld-oct-station p.station-path strong { color: var(--acc); }
 </style>
 </head>
 <body>
@@ -182,7 +194,7 @@
      <strong>published-anchor audit</strong> further down compares the 2-D
      model with one published number (Sokolov 2020, 0.68 mm) and
      publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration. The <a href="#oct-value">OCT software value box</a> publishes four software-only layers over those models — the virtual OCT bench, the sensitivity band, the software-in-the-loop replay and the decision matrix: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every residual a processing-chain residual and never a sensor accuracy, and no predicted weld penetration.</p>
+     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration. The <a href="#oct-value">OCT software value box</a> publishes four software-only layers over those models — the virtual OCT bench, the sensitivity band, the software-in-the-loop replay and the decision matrix: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every residual a processing-chain residual and never a sensor accuracy, and no predicted weld penetration. The <a href="#full-weld-oct-station">full-weld OCT production station box</a> follows the offline reference, surrogate, virtual OCT e2e and production-KPI reading chain: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, <strong>no full CFD run</strong>, no measured production data and no predicted weld penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -2018,6 +2030,126 @@
       <a href="#oct-product">the OCT product design sweep</a> and
       <a href="#machine-error">the simulated machine</a>.</p>
   </section>
+  <section id="full-weld-oct-station">
+    <h2>Full-weld → surrogate → virtual OCT → production KPIs — synthetic, not calibrated, no hardware validation, no full CFD run</h2>
+    <p class="where"><code>docs/full-weld-reference.md</code>,
+      <code>docs/weld-surrogate.md</code>, <code>docs/oct-station-e2e.md</code> and
+      <code>docs/production-station.md</code>, with their four examples — a
+      model-level reading chain, not a station commissioning report</p>
+
+    <p class="station-path"><strong>Offline reference → surrogate → virtual OCT
+      e2e → production KPIs.</strong> This is the order in which the four
+      artefacts are read, <strong>not four implemented data handoffs</strong>.
+      No reference case feeds the surrogate, because no case record exists.
+      The OCT e2e example does query the surrogate table; the production-KPI
+      example is a separate <code>run_closed_loop</code> batch over the
+      empirical map, not over that table.</p>
+
+    <table class="audit">
+      <caption>The publication chain and the boundary that each row keeps</caption>
+      <thead>
+        <tr><th scope="col">Order</th><th scope="col">Stage and example</th>
+            <th scope="col">What it publishes</th><th scope="col">What it does not claim</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="num">1</td>
+            <td>Offline full-weld reference<br><code>config/reference/full-weld-cases.schema.json</code></td>
+            <td>A provenance-bearing interface for a case extracted elsewhere:
+              schema present, <strong>0 case records</strong>, no extracted depth,
+              temperature or spatter value</td>
+            <td>No solver was run here and no fields entered this repository;
+              nothing is trained, fitted or calibrated from this interface</td></tr>
+        <tr><td class="num">2</td>
+            <td>Reduced-order weld surrogate<br><code>cargo run -q -p pipeline --example weld_surrogate</code></td>
+            <td><strong>8 × 5 × 4 = 160 cold runs</strong>, 40 ms simulated time
+              each, of a 1-D thermal column; keyhole depth and <em>t</em>90 per
+              point, trilinear between eight corners</td>
+            <td>Not full CFD, not trained and not a replacement for the empty
+              reference column; every depth is the reduced-order model's own</td></tr>
+        <tr><td class="num">3</td>
+            <td>Virtual OCT e2e<br><code>cargo run -q -p pipeline --example oct_station_e2e</code></td>
+            <td>Surrogate query → keyhole state → actuator and machine errors →
+              virtual OCT with <strong>256 k-samples</strong> per A-scan → mesh
+              FFT, 80-frame features, classifier and controller; 18 relations over
+              six runs and <strong>26,880 chain-answered A-scans</strong></td>
+            <td>Software-in-the-loop, not a spectrometer or welding machine;
+              5.03 µs exposure-to-action is model timing, not a measured latency,
+              and the nominal queue's 0 drops is not a hardware rate test</td></tr>
+        <tr><td class="num">4</td>
+            <td>Production-station KPIs<br><code>cargo run -q -p pipeline --example production_station</code></td>
+            <td>Arithmetic over <strong>15 synthetic joints</strong>: 9 pass and
+              6 scrap, first-pass yield <strong>0.600</strong>, scrap rate
+              <strong>0.400</strong>, cycle time, throughput and availability
+              below</td>
+            <td>Not measured factory data or a product mix: the batch replays the
+              empirical map, part-to-part weld variation is not modelled, and
+              the non-weld handling time is a labelled assumption</td></tr>
+      </tbody>
+    </table>
+
+    <table class="audit">
+      <caption>Production-station example output: synthetic joints and model arithmetic, not measured production data</caption>
+      <thead>
+        <tr><th scope="col">KPI</th><th scope="col">Published model output</th>
+            <th scope="col">How to read it</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Batch and verdicts</td><td class="num">15 joints: 9 pass, 6 scrap</td>
+            <td>A deterministic stimulus set, not a frequency-weighted factory sample</td></tr>
+        <tr><td>First-pass yield / scrap rate</td><td class="num">0.600 / 0.400</td>
+            <td>9 / 15 passed and 6 / 15 scrapped; no rework or field inspection</td></tr>
+        <tr><td>Cycle time</td><td class="num">1.5304 s / joint</td>
+            <td>0.0304 s mean weld + <strong>1.50 s handling (labelled assumption)</strong>;
+              not a measured takt</td></tr>
+        <tr><td>Throughput</td><td class="num">2352 attempted joints/h; 1411 good joints/h</td>
+            <td>3600 / cycle time, then × the model yield; not a station capability</td></tr>
+        <tr><td>Handling sensitivity</td><td class="num">118421 / 2352 / 1188 joints/h</td>
+            <td>At 0.0 / 1.5 / 3.0 s handling; the weld-only bound is not a factory,
+              and the assumption owns the headline throughput</td></tr>
+        <tr><td>Availability</td><td class="num">0.140 dark; 0.860 with reported depth</td>
+            <td>16 000 / 114 000 A-scans dark; not a sensor-availability measurement</td></tr>
+        <tr><td>Chain share and queue</td><td class="num">5.03 µs / 320 µs = 1.57 %; 0 drops</td>
+            <td>Exposure-to-action over one 80-A-scan control window at the nominal
+              API; model timing and queue arithmetic, not silicon validation</td></tr>
+      </tbody>
+    </table>
+
+    <ul class="plain">
+      <li><b>Synthetic.</b> Every seam, A-scan, verdict and KPI is generated by
+        the examples. No weld was made, no line was timed and no sensor,
+        spectrometer, welding machine or acquisition hardware stands behind a
+        number in this box.</li>
+      <li><b>Not calibrated.</b> No constant was fitted to a cross-section, a
+        published figure, another plant or a reference case. The separate
+        full-weld validation report is a residual report, not a validation
+        success; its full-CFD reference column remains empty.</li>
+      <li><b>No hardware validation.</b> No timing closure, bitstream, sensor
+        measurement, machine trial or production run validates these models.
+        Controller differences and queue counts are statements about synthetic
+        replays only.</li>
+      <li><b>No full CFD run.</b> The offline reference is a schema with zero
+        case records, not an executed stage. There is no solver field, mesh,
+        extracted depth, temperature or spatter data behind this box.</li>
+      <li><b>No predicted weld penetration.</b> Depths are model keyhole depths,
+        never a penetration prediction, a weld recipe or a number to weld by;
+        a blow-through flag is only a model leaving its modelled joint.</li>
+      <li><b>No vendor is named</b> in this box, and no product or solver is
+        recommended or implied.</li>
+      <li><b>Model numbers only.</b> Every value above is printed by the cited
+        docs/examples; no measured production data are invented. In particular,
+        1.50 s of handling and the throughput sensitivity rows are labelled
+        assumptions, not observations.</li>
+    </ul>
+
+    <p class="see">Full reading and reproduction:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/full-weld-reference.md">docs/full-weld-reference.md</a>,
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/full-weld-validation.md">docs/full-weld-validation.md</a>,
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/weld-surrogate.md">docs/weld-surrogate.md</a>,
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-station-e2e.md">docs/oct-station-e2e.md</a> and
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/production-station.md">docs/production-station.md</a>.
+      Gate: <code>python scripts/gates/gate_t78_station_site.py</code>.</p>
+  </section>
+
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">

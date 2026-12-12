@@ -890,3 +890,137 @@ test('simulation map: the OCT value box publishes the four software layers and t
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
 });
+
+// The full-weld OCT production station box (STATION-SITE) publishes the four
+// model-level artefacts in reading order: the empty offline reference, the
+// reduced-order surrogate, the surrogate-driven virtual-OCT loop and the
+// separate empirical-map production-KPI batch. Its numbers come only from the
+// cited docs/examples; none is measured production data.
+const TERMS_FULL_WELD_STATION = [
+  'offline reference → surrogate → virtual oct e2e → production kpis',
+  'not four implemented data handoffs', '0 case records', '160 cold runs',
+  '40 ms simulated time', '256 k-samples', '18 relations', '26,880 chain-answered a-scans',
+  '15 synthetic joints', '0.600 / 0.400', '1.5304 s / joint',
+  '2352 attempted joints/h; 1411 good joints/h', '118421 / 2352 / 1188 joints/h',
+  '0.140 dark; 0.860 with reported depth', '5.03 µs / 320 µs = 1.57 %; 0 drops',
+  '1.50 s handling (labelled assumption)', 'synthetic', 'not calibrated',
+  'no hardware validation', 'no full cfd run', 'no predicted weld penetration',
+  'no vendor is named', 'model numbers only',
+  'docs/full-weld-reference.md', 'docs/full-weld-validation.md',
+  'docs/weld-surrogate.md', 'docs/oct-station-e2e.md', 'docs/production-station.md',
+  'gate_t78_station_site.py',
+];
+// wording that would turn the reading chain into an executed CFD reference, a
+// measured production result or a validation/calibration claim
+const FORBIDDEN_FULL_WELD_STATION = [
+  /measured (throughput|yield|scrap rate|first-pass yield)/,
+  /validation (passed|succeeded)/, /full cfd run (performed|completed)/,
+  /predicts? weld penetration/, /hardware validated/, /calibrated against/,
+  /trained on (the )?(full[- ]weld|cfd|reference) data/,
+  /openfoam|laserbeamfoam|beamweldfoam|trumpf/i,
+];
+
+test('simulation map: the full-weld OCT station publishes the chain, model KPIs and every caveat', async ({ page }) => {
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#full-weld-oct-station');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/full-weld.*surrogate.*virtual oct.*production kpis/i);
+  for (const caveat of ['synthetic', 'not calibrated', 'no hardware validation', 'no full CFD run']) {
+    await expect(box.locator('h2')).toContainText(caveat);
+  }
+
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_FULL_WELD_STATION) {
+    expect(text, `the full-weld station box must say '${term}'`).toContain(term);
+  }
+  for (const re of FORBIDDEN_FULL_WELD_STATION) {
+    expect(re.test(text), `the full-weld station box must not claim ${re}`).toBe(false);
+  }
+
+  // two accessible tables: the four-stage reading chain and seven production
+  // KPI rows, with a scoped header for every cell in every row
+  const tables = box.locator('table.audit');
+  await expect(tables).toHaveCount(2);
+  for (let t = 0; t < 2; t++) {
+    const table = tables.nth(t);
+    await expect(table.locator('caption')).toHaveCount(1);
+    const heads = await table.locator('thead th[scope="col"]').count();
+    expect(heads, `station table ${t + 1}: every column has a scoped header`).toBeGreaterThan(0);
+    const rows = table.locator('tbody tr');
+    for (let i = 0; i < await rows.count(); i++) {
+      await expect(rows.nth(i).locator('td'), `station table ${t + 1} row ${i + 1}`)
+        .toHaveCount(heads);
+    }
+  }
+
+  // the reference stays empty, the surrogate stays reduced-order, the OCT loop
+  // uses that table, and production remains a separate empirical-map batch
+  const chain = tables.nth(0).locator('tbody tr');
+  await expect(chain).toHaveCount(4);
+  const stages = [
+    'offline full-weld reference', 'reduced-order weld surrogate',
+    'virtual oct e2e', 'production-station kpis',
+  ];
+  for (let i = 0; i < stages.length; i++) {
+    const cells = await rowCells(chain.nth(i));
+    expect(cells[0], `chain row ${i + 1} keeps its order`).toBe(String(i + 1));
+    expect(cells[1].toLowerCase()).toContain(stages[i]);
+  }
+  await expect(chain.nth(0)).toContainText('0 case records');
+  await expect(chain.nth(1)).toContainText('Not full CFD, not trained');
+  await expect(chain.nth(2)).toContainText('Surrogate query');
+  await expect(chain.nth(3)).toContainText('empirical map');
+
+  // the production figures are the example's model arithmetic, including the
+  // assumption-owned sensitivity row, not a factory capability claim
+  const kpis = tables.nth(1).locator('tbody tr');
+  await expect(kpis).toHaveCount(7);
+  for (const modelOutput of [
+    '15 joints: 9 pass, 6 scrap', '0.600 / 0.400', '1.5304 s / joint',
+    '2352 attempted joints/h; 1411 good joints/h',
+    '118421 / 2352 / 1188 joints/h', '0.140 dark; 0.860 with reported depth',
+    '5.03 µs / 320 µs = 1.57 %; 0 drops',
+  ]) {
+    await expect(tables.nth(1)).toContainText(modelOutput);
+  }
+  await expect(kpis.nth(2)).toContainText('labelled assumption');
+  await expect(kpis.nth(4)).toContainText('the weld-only bound is not a factory');
+
+  // all seven caveats are named inside this box, not inherited from the banner
+  const caveatLeads = await box.locator('ul.plain > li > b').allInnerTexts();
+  expect(caveatLeads.map((s) => s.replace(/\s+/g, ' ').toLowerCase())).toEqual([
+    'synthetic.', 'not calibrated.', 'no hardware validation.',
+    'no full cfd run.', 'no predicted weld penetration.', 'no vendor is named',
+    'model numbers only.',
+  ]);
+
+  // the box is discoverable from the banner and every source remains one click
+  // away as a repository document
+  await expect(page.locator('.banner a[href="#full-weld-oct-station"]')).toHaveCount(1);
+  await expect(page.locator('.banner')).toContainText('no full CFD run');
+  for (const doc of [
+    'full-weld-reference.md', 'full-weld-validation.md', 'weld-surrogate.md',
+    'oct-station-e2e.md', 'production-station.md',
+  ]) {
+    await expect(box.locator(`a[href*="docs/${doc}"]`)).toHaveCount(1);
+  }
+
+  // the existing model chains and page-level caveats survived the new box
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  expect(body).toContain('no real sensor');
+  expect(body).toContain('not to scale');
+  await expect(page.locator('ol.chain > li')).toHaveCount(7);
+  await expect(page.locator('ol.physical > li')).toHaveCount(8);
+  await expect(page.locator('ol.axisymmetric > li')).toHaveCount(11);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+  expect(consoleErrors, 'console errors').toEqual([]);
+});
