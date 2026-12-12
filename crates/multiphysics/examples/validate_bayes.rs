@@ -1,9 +1,9 @@
 //! A small Bayesian uncertainty layer around the published anchor.
 //!
 //! **Not a calibration, not a measurement, not a validation.** It conditions a
-//! reduced-order model on one published depth anchor and a labelled
-//! modality-offset prior, then reports posterior credible intervals and their
-//! sensitivity to the prior. No cross-section, sensor trace or fit is used.
+//! reduced-order model on one published depth anchor and labelled priors over
+//! absorptivity, beam divergence, incidence angle and modality offset, then
+//! reports posterior credible intervals and their sensitivity to the priors.
 //!
 //! Run:
 //!   cargo run -p multiphysics --example validate_bayes
@@ -14,22 +14,31 @@ use sim::Sources;
 const ANCHOR_KEY: &str = "joint.alcu.pwc_core_only_mm";
 const ANCHOR_SIGMA_MM: f64 = 0.03;
 const RUN_S: f64 = 0.020;
+
 const A_MIN: f64 = 0.5;
 const A_MAX: f64 = 16.0;
-const A_STEPS: usize = 48;
+const A_STEPS: usize = 8;
+const DIV_MIN: f64 = 0.0;
+const DIV_MAX: f64 = 0.15;
+const DIV_STEPS: usize = 5;
+const INC_MIN: f64 = 0.0;
+const INC_MAX: f64 = 1.0;
+const INC_STEPS: usize = 5;
 const DELTA_MIN: f64 = 0.0;
 const DELTA_MAX: f64 = 0.44;
-const DELTA_STEPS: usize = 25;
+const DELTA_STEPS: usize = 8;
 
 fn keyhole_mm(station: &StationModel2D) -> f64 {
     f64::from(station.depth_um()) * 1.0e-3
 }
 
-fn model_depth_mm(sources: &Sources, a: f64) -> f64 {
+fn model_depth_mm(sources: &Sources, a: f64, div: f64, inc: f64) -> f64 {
     let mut cfg = Station2DConfig::alcu_tab(sources);
     for layer in &mut cfg.layers {
         layer.material.absorptivity *= a;
     }
+    cfg.beam_divergence_m_per_m = div;
+    cfg.beam_incidence_rad = inc;
     let mut station = StationModel2D::new(cfg);
     let power_w = sources.value("joint.alcu.core_min_w") + sources.value("laser.power_step_limit_w");
     let speed_mm_s = sources.value("joint.alcu.speed_mm_s");
@@ -41,31 +50,53 @@ fn log_uniform_prior(a: f64) -> f64 {
     1.0 / a
 }
 
-fn normal_prior(a: f64) -> f64 {
-    // Sensitivity prior: centred at the default a = 1.0. Labeled model choice.
+fn normal_a_prior(a: f64) -> f64 {
     (-0.5 * ((a - 1.0) / 0.5).powi(2)).exp()
 }
 
+fn narrow_div_prior(div: f64) -> f64 {
+    (-0.5 * ((div - 0.05) / 0.02).powi(2)).exp()
+}
+
 fn modality_prior(delta: f64) -> f64 {
-    // Uniform over the published OCT-vs-penetration error range 0.11 .. 0.22 mm,
-    // widened to 0 .. 0.44 mm as a labelled sensitivity range. Not a distribution
-    // measured by this repository.
     if delta < DELTA_MIN || delta > DELTA_MAX { return 0.0; }
     1.0
 }
 
-fn posterior(sources: &Sources, anchor_mm: f64, prior_a: fn(f64) -> f64) -> Vec<(f64, f64, f64, f64)> {
+struct Sample {
+    a: f64,
+    div: f64,
+    inc: f64,
+    delta: f64,
+    discrepancy: f64,
+    w: f64,
+}
+
+fn posterior(
+    sources: &Sources,
+    anchor_mm: f64,
+    prior_a: fn(f64) -> f64,
+    prior_div: fn(f64) -> f64,
+) -> Vec<Sample> {
     let mut out = Vec::new();
     for i in 0..A_STEPS {
         let t = i as f64 / (A_STEPS - 1) as f64;
         let a = A_MIN * (A_MAX / A_MIN).powf(t);
-        let d = model_depth_mm(sources, a);
-        for j in 0..DELTA_STEPS {
-            let delta = DELTA_MIN + (DELTA_MAX - DELTA_MIN) * (j as f64 / (DELTA_STEPS - 1) as f64);
-            let pred = d + delta;
-            let lik = (-0.5 * ((pred - anchor_mm) / ANCHOR_SIGMA_MM).powi(2)).exp();
-            let w = lik * prior_a(a) * modality_prior(delta);
-            if w > 0.0 { out.push((a, delta, pred - anchor_mm, w)); }
+        for j in 0..DIV_STEPS {
+            let div = DIV_MIN + (DIV_MAX - DIV_MIN) * (j as f64 / (DIV_STEPS - 1) as f64);
+            for k in 0..INC_STEPS {
+                let inc = INC_MIN + (INC_MAX - INC_MIN) * (k as f64 / (INC_STEPS - 1) as f64);
+                let d = model_depth_mm(sources, a, div, inc);
+                for l in 0..DELTA_STEPS {
+                    let delta = DELTA_MIN + (DELTA_MAX - DELTA_MIN) * (l as f64 / (DELTA_STEPS - 1) as f64);
+                    let pred = d + delta;
+                    let lik = (-0.5 * ((pred - anchor_mm) / ANCHOR_SIGMA_MM).powi(2)).exp();
+                    let w = lik * prior_a(a) * prior_div(div) * modality_prior(delta);
+                    if w > 0.0 {
+                        out.push(Sample { a, div, inc, delta, discrepancy: pred - anchor_mm, w });
+                    }
+                }
+            }
         }
     }
     out
@@ -90,6 +121,27 @@ fn ci(values: &[(f64, f64)]) -> (f64, f64, f64) {
     (lo, mid, hi)
 }
 
+fn report(name: &str, samples: &[Sample]) {
+    let a: Vec<(f64, f64)> = samples.iter().map(|s| (s.a, s.w)).collect();
+    let div: Vec<(f64, f64)> = samples.iter().map(|s| (s.div, s.w)).collect();
+    let inc: Vec<(f64, f64)> = samples.iter().map(|s| (s.inc, s.w)).collect();
+    let delta: Vec<(f64, f64)> = samples.iter().map(|s| (s.delta, s.w)).collect();
+    let disc: Vec<(f64, f64)> = samples.iter().map(|s| (s.discrepancy, s.w)).collect();
+    let (a_lo, a_mid, a_hi) = ci(&a);
+    let (d_lo, d_mid, d_hi) = ci(&div);
+    let (i_lo, i_mid, i_hi) = ci(&inc);
+    let (x_lo, x_mid, x_hi) = ci(&delta);
+    let (r_lo, r_mid, r_hi) = ci(&disc);
+
+    println!("  {name}:");
+    println!("    a           [{a_lo:.2}, {a_hi:.2}]  median {a_mid:.2}");
+    println!("    divergence  [{d_lo:.3}, {d_hi:.3}] m/m  median {d_mid:.3}");
+    println!("    incidence   [{i_lo:.2}, {i_hi:.2}] rad  median {i_mid:.2}");
+    println!("    delta       [{x_lo:.3}, {x_hi:.3}] mm  median {x_mid:.3}");
+    println!("    discrepancy [{r_lo:+.3}, {r_hi:+.3}] mm  median {r_mid:+.3}");
+    println!("    (discrepancy = model keyhole + assumed modality offset - published anchor)");
+}
+
 fn main() {
     let sources = Sources::load();
     let anchor_mm = sources.value(ANCHOR_KEY);
@@ -100,41 +152,28 @@ fn main() {
     println!("WeldScope Bayesian uncertainty layer (one anchor, labelled priors)");
     println!("  model   : {MODEL_NAME_2D} (reduced-order axisymmetric 2-D)");
     println!("  anchor  : {anchor_mm:.3} mm +/- {ANCHOR_SIGMA_MM:.2} mm");
-    println!("  priors  : absorptivity multiplier a in [{A_MIN}, {A_MAX}], log-uniform;");
-    println!("            modality offset delta in [{DELTA_MIN}, {DELTA_MAX}] mm, uniform.");
+    println!("  priors  : a in [{A_MIN}, {A_MAX}] log-uniform;");
+    println!("            divergence in [{DIV_MIN}, {DIV_MAX}] m/m uniform;");
+    println!("            incidence in [{INC_MIN}, {INC_MAX}] rad uniform;");
+    println!("            delta in [{DELTA_MIN}, {DELTA_MAX}] mm uniform.");
     println!("  likelihood: Gaussian on the published anchor, sigma = {ANCHOR_SIGMA_MM:.2} mm.");
     println!();
 
-    let post = posterior(&sources, anchor_mm, log_uniform_prior);
-    let a_vals: Vec<(f64, f64)> = post.iter().map(|r| (r.0, r.3)).collect();
-    let deltas: Vec<(f64, f64)> = post.iter().map(|r| (r.1, r.3)).collect();
-    let disc: Vec<(f64, f64)> = post.iter().map(|r| (r.2, r.3)).collect();
-    let (a_lo, a_mid, a_hi) = ci(&a_vals);
-    let (d_lo, d_mid, d_hi) = ci(&deltas);
-    let (r_lo, r_mid, r_hi) = ci(&disc);
+    let base = posterior(&sources, anchor_mm, log_uniform_prior, |_| 1.0);
+    report("base priors", &base);
 
-    println!("  posterior, 95% credible intervals:");
-    println!("    a       [{a_lo:.2}, {a_hi:.2}]  median {a_mid:.2}");
-    println!("    delta   [{d_lo:.3}, {d_hi:.3}] mm  median {d_mid:.3} mm");
-    println!("    discrepancy [{r_lo:+.3}, {r_hi:+.3}] mm  median {r_mid:+.3} mm");
-    println!("    (discrepancy = model keyhole + assumed modality offset - published anchor)");
+    let a_sens = posterior(&sources, anchor_mm, normal_a_prior, |_| 1.0);
+    report("a-prior sensitivity (normal centred at a=1, sd=0.5)", &a_sens);
+
+    let div_sens = posterior(&sources, anchor_mm, log_uniform_prior, narrow_div_prior);
+    report("divergence-prior sensitivity (normal centred at 0.05, sd=0.02)", &div_sens);
+
     println!();
-
-    // Prior sensitivity: same likelihood, different prior on a.
-    let post2 = posterior(&sources, anchor_mm, normal_prior);
-    let a2: Vec<(f64, f64)> = post2.iter().map(|r| (r.0, r.3)).collect();
-    let d2: Vec<(f64, f64)> = post2.iter().map(|r| (r.2, r.3)).collect();
-    let (a2_lo, a2_mid, a2_hi) = ci(&a2);
-    let (r2_lo, r2_mid, r2_hi) = ci(&d2);
-    println!("  prior sensitivity (normal prior centred at a=1, sd=0.5):");
-    println!("    a       [{a2_lo:.2}, {a2_hi:.2}]  median {a2_mid:.2}");
-    println!("    discrepancy [{r2_lo:+.3}, {r2_hi:+.3}] mm  median {r2_mid:+.3} mm");
-    println!();
-
-    println!("  What this does: it reports how a single published anchor plus labelled");
-    println!("  priors constrain the model. The posterior is prior-dominated and wide;");
-    println!("  it is not a calibration, not a measurement, and not a weld prediction.");
-    println!("  A credible interval here is an interval over assumptions, not a weld tolerance.");
+    println!("  What this does: it reports how one published anchor plus labelled priors");
+    println!("  constrain the model. The posterior is prior-dominated and wide; divergence");
+    println!("  and incidence are not identified by one anchor. It is not a calibration,");
+    println!("  not a measurement, and not a weld prediction. A credible interval here is");
+    println!("  an interval over assumptions, not a weld tolerance.");
     println!("  NOT CALIBRATED: no cross-section, no sensor trace and no fit was used.");
     println!("  No predicted weld penetration.");
     println!();
