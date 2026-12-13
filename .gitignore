@@ -12,3 +12,6 @@ target-wasm/
 
 node_modules/
 web/e2e/test-results/
+
+# Pages staging directory
+pages-site/

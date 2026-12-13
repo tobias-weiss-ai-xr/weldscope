@@ -47,10 +47,17 @@ jobs:
         run: python3 scripts/report/build_report.py
       - name: Verify the report is what this build produces
         run: python3 scripts/report/build_report.py --check
+      - name: Stage the static Pages artifact
+        # Do not publish the e2e harness: its node_modules is ~22 MB and its
+        # specs/config are development-only. The artifact is the static site.
+        run: |
+          rm -rf pages-site
+          mkdir pages-site
+          rsync -a web/ pages-site/ --exclude 'e2e'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: pages-site
 
   # deploy-pages lists artifacts immediately; in the same job the upload is
   # often not visible yet (actions/deploy-pages#451). A separate job sees it
