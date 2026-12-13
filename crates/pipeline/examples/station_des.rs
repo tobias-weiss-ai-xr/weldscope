@@ -153,6 +153,10 @@ const P_PASS_FIRST: f64 = 0.90;
 /// `1 - 0.90 - 0.06 = 0.04` for the non-reworkable scrap ([`P_SCRAP_FIRST`],
 /// derived, not a third choice).
 const P_REWORK_FIRST: f64 = 0.06;
+/// Four inspection splits used by the §4b sensitivity block. Each keeps
+/// pass + rework <= 1; scrap is the remainder.
+const INSPECTION_SENSITIVITY: [(f64, f64); 4] =
+    [(0.70, 0.20), (0.90, 0.06), (0.96, 0.03), (0.99, 0.005)];
 
 /// Fraction of first inspections that **scrap** the joint outright: a defect the
 /// model has no rework for. Derived, so the three outcomes always sum to 1.
@@ -600,6 +604,9 @@ struct Config {
     mtbf_s: Option<f64>,
     mttr_s: f64,
     seed: u64,
+    pass_first: f64,
+    rework_first: f64,
+    rework_pass: f64,
 }
 
 impl Config {
@@ -613,6 +620,9 @@ impl Config {
                 mtbf_s: None,
                 mttr_s: WELD_MTTR_S,
                 seed: SEED,
+                pass_first: P_PASS_FIRST,
+                rework_first: P_REWORK_FIRST,
+                rework_pass: REWORK_PASS,
             },
             Config {
                 name: "seeded",
@@ -623,6 +633,9 @@ impl Config {
                 mtbf_s: None,
                 mttr_s: WELD_MTTR_S,
                 seed: SEED,
+                pass_first: P_PASS_FIRST,
+                rework_first: P_REWORK_FIRST,
+                rework_pass: REWORK_PASS,
             },
             Config {
                 name: "overload",
@@ -633,6 +646,9 @@ impl Config {
                 mtbf_s: None,
                 mttr_s: WELD_MTTR_S,
                 seed: SEED,
+                pass_first: P_PASS_FIRST,
+                rework_first: P_REWORK_FIRST,
+                rework_pass: REWORK_PASS,
             },
             Config {
                 name: "downtime",
@@ -643,6 +659,9 @@ impl Config {
                 mtbf_s: Some(WELD_MTBF_S),
                 mttr_s: WELD_MTTR_S,
                 seed: SEED,
+                pass_first: P_PASS_FIRST,
+                rework_first: P_REWORK_FIRST,
+                rework_pass: REWORK_PASS,
             },
         ]
     }
@@ -660,6 +679,21 @@ impl Config {
     /// The same case with a different horizon (§8).
     fn with_horizon(&self, horizon_s: f64) -> Config {
         Config { horizon_s, ..*self }
+    }
+
+    /// The same case with a different first-inspection split. Scrap is the
+    /// remainder; the call refuses a split that would make it negative.
+    fn with_inspection(&self, pass_first: f64, rework_first: f64) -> Config {
+        assert!(pass_first >= 0.0 && rework_first >= 0.0);
+        assert!(
+            pass_first + rework_first <= 1.0,
+            "pass + rework must be <= 1"
+        );
+        Config {
+            pass_first,
+            rework_first,
+            ..*self
+        }
     }
 
     fn downtime(&self) -> &'static str {
@@ -897,15 +931,15 @@ impl Model {
         let first = self.jobs[job].reworks == 0;
         let u = self.rng.unit();
         if first {
-            if u < P_PASS_FIRST {
+            if u < self.cfg.pass_first {
                 Outcome::Good
-            } else if u < P_PASS_FIRST + P_REWORK_FIRST {
+            } else if u < self.cfg.pass_first + self.cfg.rework_first {
                 Outcome::InFlight
             } else {
                 self.exit(job, Outcome::Scrap, Some(Reason::NonReworkable));
                 Outcome::Scrap
             }
-        } else if u < REWORK_PASS {
+        } else if u < self.cfg.rework_pass {
             Outcome::Good
         } else if self.jobs[job].reworks < MAX_REWORK {
             Outcome::InFlight
@@ -1319,6 +1353,7 @@ fn main() {
     print_bottleneck(&reports);
     print_downtime_sensitivity(&seams);
     print_takt_sensitivity(&seams);
+    print_inspection_sensitivity(&seams);
     print_horizon_sensitivity(&seams);
     print_checks(&checks);
     print_cost(started, &reports);
@@ -1737,6 +1772,34 @@ fn print_takt_sensitivity(seams: &[Seam]) {
     println!("  upstream and the output is the bottleneck's: a station cannot weld faster");
     println!("  than its cycle, and no buffer makes it. That is the whole content of this");
     println!("  page's throughput claim, and every number in it is an assumption.");
+    println!();
+}
+
+/// §4b of the printout: inspection-split sensitivity.
+fn print_inspection_sensitivity(seams: &[Seam]) {
+    println!("4b. INSPECTION SENSITIVITY — the same seeded line at four pass/rework splits");
+    println!();
+    println!(
+        "  {:<8} {:<8} {:>8} {:>9} {:>9} {:>9} {:>9}",
+        "pass", "rework", "scrap", "good/h", "attempt/h", "scrap rate", "rework/100"
+    );
+    let base = Config::cases()[1];
+    for (pass, rework) in INSPECTION_SENSITIVITY {
+        let r = run(base.with_inspection(pass, rework), seams);
+        println!(
+            "  {:<8.2} {:<8.2} {:>8.2} {:>9.0} {:>9.0} {:>9.3} {:>9.1}",
+            pass,
+            rework,
+            1.0 - pass - rework,
+            r.good_per_h(),
+            r.attempted_per_h(),
+            r.scrap_rate(),
+            r.rework_per_100_good()
+        );
+    }
+    println!();
+    println!("  These are four labelled inspection splits, not four measured yields.");
+    println!("  The scrap rate moves with the split; the weld cycle does not.");
     println!();
 }
 
