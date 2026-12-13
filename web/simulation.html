@@ -188,35 +188,22 @@
        <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/literature.md">docs/literature.md</a></nav>
 </header>
 <main>
-  <p class="banner"><b>Model-level, synthetic — read this first.</b> Every
-     stage below is a simulation of synthetic data. There is no real sensor and
-     no real weld behind any of it; nothing on this site is real time, live
-     data or a streamed loop; the chain is not a weld recipe; and nothing it
-     produces is a predicted weld penetration. The physical multiphysics chain
-     further down is a <strong>reduced-order physical model</strong> — one
-     depth-resolved column with an energy balance, a latent-heat sink and two
-     isotherms — and it is <strong>not a validated CFD/FEA simulation</strong>:
-     no mesh beyond that column, no melt-pool flow, no recoil pressure, no
-     measured material data, and no cross-section to calibrate against. The
-     <strong>2-D axisymmetric chain</strong> below it widens that column into
-     a disc and adds recoil pressure, Marangoni-like radial spread, plume
-     attenuation and temperature-dependent properties as <strong>four labelled
-     coefficients</strong> — phenomenological terms, not solved fields — and it
-     is <strong>not a validated CFD/FEA simulation either</strong>: no
-     Navier-Stokes melt flow, no free surface, no resolved plume, no mesh
-     study, and nothing measured in it. The station drawing on the playback
-     page is schematic and <strong>not to scale</strong>. The
-     <strong>published-anchor audit</strong> further down compares the 2-D
-     model with one published number (Sokolov 2020, 0.68 mm) and
-     publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration. The <a href="#oct-value">OCT software value box</a> publishes four software-only layers over those models — the virtual OCT bench, the sensitivity band, the software-in-the-loop replay and the decision matrix: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every residual a processing-chain residual and never a sensor accuracy, and no predicted weld penetration. The <a href="#full-weld-oct-station">full-weld OCT production station box</a> follows the offline reference, surrogate, virtual OCT e2e and production-KPI reading chain: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, <strong>no full CFD run</strong>, no measured production data and no predicted weld penetration. The
-     <a href="#station-next">next-level station box</a> adds the three layers
-     over it — the <strong>discrete-event</strong> queue with its scrap and
-     rework, the <strong>OCT error propagation</strong> of four sensor errors
-     through the station loop, and the reference ingest that today ingests
-     nothing: <strong>synthetic</strong>, <strong>not calibrated</strong>,
-     <strong>no hardware validation</strong>, <strong>no reference data</strong>
-     and no predicted weld penetration.</p>
+  <p class="banner"><b>Model-level, synthetic — read this first.</b>
+     Synthetic OCT and weld models: no real sensor, no real time, no streamed
+     loop, no weld recipe, and no predicted weld penetration. The physical
+     chain is reduced-order multiphysics, not a validated CFD/FEA simulation;
+     the 2-D axisymmetric chain is also not a validated CFD/FEA simulation
+     either, with four labelled phenomenological terms. The station drawing is
+     schematic and not to scale. The published-anchor audit is a comparison,
+     not calibration. The <a href="#frontier">2025–2026 frontier</a>,
+     <a href="#modality">modality</a>,
+     <a href="#oct-product">OCT product</a> (sensor-class),
+     <a href="#machine-error">machine error</a>,
+     <a href="#oct-value">OCT software value box</a>,
+     <a href="#full-weld-oct-station">full-weld station</a> (no full CFD run)
+     and <a href="#station-next">station-next box</a> (no reference data) are
+     synthetic, not calibrated, no hardware validation and no predicted weld
+     penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
