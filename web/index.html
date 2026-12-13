@@ -57,26 +57,24 @@
   </section>
 
   <section id="controls">
-    <button id="play">Play (recompute in WASM)</button>
+    <button id="play">Play</button>
     <label>Frame
       <input id="frame" type="range" min="0" max="255" value="0" step="1">
     </label>
+    <div id="selectors">
+      <label for="preset">Sensor preset</label>
+      <select id="preset">
+        <option value="custom">custom (inline recipe)</option>
+      </select>
+      <label for="scenario">Welding scenario</label>
+      <select id="scenario">
+        <option value="custom">custom (inline recipe)</option>
+      </select>
+    </div>
     <span id="readout" class="hint" aria-live="polite"></span>
     <span id="status" aria-live="polite">loading wasm…</span>
-  </section>
-
-  <section id="selectors">
-    <label for="preset">Sensor preset</label>
-    <select id="preset">
-      <option value="custom">custom (inline recipe)</option>
-    </select>
-    <label for="scenario">Welding scenario</label>
-    <select id="scenario">
-      <option value="custom">custom (inline recipe)</option>
-    </select>
-    <span class="hint">Entries come from the WASM recipe list. Picking one
-      replaces the active recipe; the two lists are mutually exclusive, so a
-      preset resets the scenario to <em>custom</em>.</span>
+    <span class="hint control-note">Presets and scenarios replace the active
+      recipe; they are mutually exclusive.</span>
   </section>
 
   <section id="report">

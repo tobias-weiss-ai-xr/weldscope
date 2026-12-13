@@ -436,8 +436,9 @@ function renderReport(recipeJson) {
     fmtNum(event.end_ms) + " ms</td><td>" + (event.expected ? "expected (recipe)" : "detected (depth trace)") +
     "</td></tr>").join("");
   const defectTable = defects.length
-    ? '<table class="defects"><thead><tr><th>defect</th><th>start</th><th>end</th><th>source</th></tr></thead><tbody>' +
-      defectRows + "</tbody></table>"
+    ? '<details class="record-details"><summary>Defect events (' + defects.length + ')</summary>' +
+      '<table class="defects"><thead><tr><th>defect</th><th>start</th><th>end</th><th>source</th></tr></thead><tbody>' +
+      defectRows + "</tbody></table></details>"
     : '<p class="hint">no defect events</p>';
 
   body.innerHTML =
