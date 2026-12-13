@@ -272,15 +272,16 @@ crosses at is 98 % handling assumption.
 ```text
   pass     rework      scrap    good/h  attempt/h  scrap rate  rework/100
   0.70     0.20         0.10      1772      2010     0.118      29.1
+  0.87     0.06         0.07      1869      2024     0.077       8.3
   0.90     0.06         0.04      1919      2011     0.045       8.2
   0.96     0.03         0.01      1978      2005     0.013       3.6
   0.99     0.005        0.005     1996      2007     0.006       0.9
 ```
 
-The scrap rate moves from 0.006 to 0.118 across the four labelled splits while the
+The scrap rate moves from 0.006 to 0.118 across the five labelled splits while the
 weld cycle stays the same. That is the point: the output is bounded by the weld
 station, but the **good-part rate** is set by an inspection assumption this model
-does not measure. **No row is a measured yield.**
+does not measure. **No row is a measured yield.** The 0.87 and 0.96 rows are published classifier accuracies from the oct-research snapshot (OCT + photodiode fusion and SWIR/audio gas tightness), used as decision bounds, not as station pass rates or calibration.
 
 **Downtime**: §7's table. **Horizon**, which is the transient and not a property of a
 station:

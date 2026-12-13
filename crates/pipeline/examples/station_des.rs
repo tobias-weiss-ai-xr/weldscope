@@ -155,8 +155,17 @@ const P_PASS_FIRST: f64 = 0.90;
 const P_REWORK_FIRST: f64 = 0.06;
 /// Four inspection splits used by the §4b sensitivity block. Each keeps
 /// pass + rework <= 1; scrap is the remainder.
-const INSPECTION_SENSITIVITY: [(f64, f64); 4] =
-    [(0.70, 0.20), (0.90, 0.06), (0.96, 0.03), (0.99, 0.005)];
+const INSPECTION_SENSITIVITY: [(f64, f64); 5] = [
+    (0.70, 0.20),
+    // The 0.87 row is the published OCT + photodiode classifier accuracy
+    // (10.2351/7.0000803); it is a decision bound, not a station yield.
+    (0.87, 0.06),
+    (0.90, 0.06),
+    // The 0.96 row is the published SWIR/audio gas-tightness accuracy
+    // (10.1016/j.optlastec.2025.113441); again a classifier accuracy, not a yield.
+    (0.96, 0.03),
+    (0.99, 0.005),
+];
 
 /// Fraction of first inspections that **scrap** the joint outright: a defect the
 /// model has no rework for. Derived, so the three outcomes always sum to 1.
@@ -1777,7 +1786,7 @@ fn print_takt_sensitivity(seams: &[Seam]) {
 
 /// §4b of the printout: inspection-split sensitivity.
 fn print_inspection_sensitivity(seams: &[Seam]) {
-    println!("4b. INSPECTION SENSITIVITY — the same seeded line at four pass/rework splits");
+    println!("4b. INSPECTION SENSITIVITY — the same seeded line at five pass/rework splits");
     println!();
     println!(
         "  {:<8} {:<8} {:>8} {:>9} {:>9} {:>9} {:>9}",
@@ -1798,7 +1807,9 @@ fn print_inspection_sensitivity(seams: &[Seam]) {
         );
     }
     println!();
-    println!("  These are four labelled inspection splits, not four measured yields.");
+    println!("  These are five labelled inspection splits, not five measured yields.");
+    println!("  0.87 and 0.96 are published classifier accuracies from oct-research;");
+    println!("  they are decision bounds, not station yields and not calibration.");
     println!("  The scrap rate moves with the split; the weld cycle does not.");
     println!();
 }
