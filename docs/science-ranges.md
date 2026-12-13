@@ -45,7 +45,7 @@ This is the empirical map's `d ~ P/v` shape, not a validated weld at 800 mm/s.
 - **90 % pass is inside 87–96 % classifier accuracy**, but classifier accuracy is
   not a station yield and not a production pass rate.
 - **Keyhole fluctuations (0.35–0.70 mm) and keyhole lag increasing with speed**
-  are published observations this model does not implement. They remain open gaps.
+  are published observations now modelled as labelled choices (0.10 µm/(mm/s) lag, 20 µm fluctuation), not as transferred Ti80 values.
 
 ## 4. Caveats
 

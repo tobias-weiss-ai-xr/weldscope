@@ -364,3 +364,55 @@ fn panic_message<T>(err: std::thread::Result<T>) -> String {
         .or_else(|| payload.downcast_ref::<&str>().map(|s| s.to_string()))
         .unwrap_or_default()
 }
+
+#[test]
+fn keyhole_lag_and_fluctuation_are_labelled_model_choices() {
+    let mut m = plant(450.0, 300.0);
+    assert_eq!(m.keyhole_lag_um(175.0), 0.0, "lag is off by default");
+    m.set_keyhole_lag_um_per_mm_s(0.10);
+    assert!((m.keyhole_lag_um(175.0) - 17.5).abs() < 1e-9);
+    assert!((m.keyhole_lag_um(800.0) - 80.0).abs() < 1e-9);
+
+    m.set_keyhole_fluctuation_std_um(20.0);
+    let f = m.keyhole_fluctuation_um(0);
+    assert!(f.abs() <= 20.0);
+
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        m.set_keyhole_lag_um_per_mm_s(-1.0)
+    }))
+    .is_err());
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        m.set_keyhole_fluctuation_std_um(f64::NAN)
+    }))
+    .is_err());
+}
+
+#[test]
+fn keyhole_lag_reduces_the_shown_depth_at_speed() {
+    let mut m = plant(450.0, 300.0);
+    m.set_keyhole_lag_um_per_mm_s(0.10);
+    run(&mut m, 650.0, 175.0, 2_000);
+    let shown = m.true_depth_um();
+    let map = m.map_depth_um();
+    assert!(
+        (shown - (map - 17.5)).abs() < 1e-6,
+        "shown {shown}, map {map}"
+    );
+}
+
+#[test]
+fn keyhole_fluctuation_spreads_the_shown_depth_without_changing_the_map() {
+    let mut m = plant(450.0, 300.0);
+    m.set_keyhole_fluctuation_std_um(20.0);
+    let mut lo = f64::MAX;
+    let mut hi = f64::MIN;
+    for _ in 0..400 {
+        let _ = m.advance_with_input(650.0, 175.0);
+        let d = m.true_depth_um();
+        lo = lo.min(d);
+        hi = hi.max(d);
+    }
+    assert!(hi - lo > 0.0, "fluctuation should spread the shown depth");
+    assert!(lo >= m.map_depth_um() - 20.0 - 1e-6);
+    assert!(hi <= m.map_depth_um() + 20.0 + 1e-6);
+}

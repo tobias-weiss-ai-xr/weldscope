@@ -808,6 +808,34 @@
       "kind": "sourced",
       "doi": "10.3390/s26061825",
       "evidence": "Spatter-feature ML defect detection (embedded corpus): 'mean Average Precision (mAP) of 0.85'. A published defect-detection metric, not a weld pass rate."
+    },
+    "keyhole.lag_um_per_mm_s": {
+      "value": 0.1,
+      "unit": "um/(mm/s)",
+      "kind": "assumption",
+      "doi": "10.3788/col202523.031201",
+      "assumption": "The embedded paper says the keyhole lags behind the processing beam and the lag increases proportionally with welding speed, but prints no coefficient. 0.10 um per mm/s is a labelled model choice, not a measured lag."
+    },
+    "keyhole.fluctuation_std_um": {
+      "value": 20.0,
+      "unit": "um",
+      "kind": "assumption",
+      "doi": "10.1016/j.jmatprotec.2026.119558",
+      "assumption": "The embedded paper prints a 0.59-0.70 mm depth-fluctuation standard deviation for 5 mm Ti80 under linear welding and 0.35-0.51 mm under oscillation. This model uses 20 um as a smaller labelled choice for the Al-Cu joint; it is not a measured fluctuation and not a transfer of the Ti80 value."
+    },
+    "oct.keyhole_fluctuation_std_linear_mm": {
+      "value": 0.7,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.1016/j.jmatprotec.2026.119558",
+      "evidence": "The embedded abstract says: 'the depth-fluctuation standard deviation from 0.59 to 0.70 mm' under linear welding of 5 mm Ti80. A published Ti80 observation, not an Al-Cu or WeldScope measurement."
+    },
+    "oct.keyhole_fluctuation_std_osc_mm": {
+      "value": 0.51,
+      "unit": "mm",
+      "kind": "sourced",
+      "doi": "10.1016/j.jmatprotec.2026.119558",
+      "evidence": "The embedded abstract says: 'the residual depth-fluctuation standard deviations decreased to 0.35 and 0.51 mm' under zigzag and circular oscillation. Published Ti80 observations, not WeldScope measurements."
     }
   }
 }

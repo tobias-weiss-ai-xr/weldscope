@@ -329,6 +329,14 @@ pub struct KeyholeModel {
     /// (`set_defocus_um`). `0.0` when the OCT spot is focused; positive
     /// broadening is the model of a defocused spot, not a measured PSF.
     defocus_width_bins: f32,
+    /// Keyhole lag behind the processing beam: `coeff * speed`, in µm. Default
+    /// `0.0`; [`KeyholeModel::set_keyhole_lag_um_per_mm_s`] turns it on. The
+    /// coefficient is a labelled model choice, not a measured lag.
+    keyhole_lag_um_per_mm_s: f64,
+    /// Depth-fluctuation standard deviation, in µm. Default `0.0`;
+    /// [`KeyholeModel::set_keyhole_fluctuation_std_um`] turns it on. The
+    /// amplitude is a labelled model choice, not a measured fluctuation.
+    keyhole_fluctuation_std_um: f64,
     /// Top and bottom sheet of the joint being welded, in µm. The steady-state
     /// depth map is clamped to `top_um + bottom_um`.
     joint: (f64, f64),
@@ -422,6 +430,8 @@ impl KeyholeModel {
             depth_now_um: 0.0,
             disturbance: None,
             defocus_width_bins: 0.0,
+            keyhole_lag_um_per_mm_s: 0.0,
+            keyhole_fluctuation_std_um: 0.0,
             joint: (0.0, 0.0),
             temp_c: AMBIENT_C,
             measurement_gain: 1.0,
@@ -526,6 +536,38 @@ impl KeyholeModel {
         self.defocus_width_bins
     }
 
+    /// Set the keyhole-lag coefficient: `lag_um = coeff * speed_mm_s`.
+    /// `coeff` is a labelled model choice, not a measured lag. `0.0` turns it off.
+    pub fn set_keyhole_lag_um_per_mm_s(&mut self, coeff: f64) {
+        assert!(
+            coeff.is_finite() && coeff >= 0.0,
+            "the keyhole-lag coefficient must be finite and non-negative, got {coeff}"
+        );
+        self.keyhole_lag_um_per_mm_s = coeff;
+    }
+
+    /// The modelled keyhole lag at `speed_mm_s`, in µm.
+    pub fn keyhole_lag_um(&self, speed_mm_s: f64) -> f64 {
+        self.keyhole_lag_um_per_mm_s * speed_mm_s.max(0.0)
+    }
+
+    /// Set the depth-fluctuation standard deviation, in µm. `std` is a labelled
+    /// model choice, not a measured fluctuation. `0.0` turns it off.
+    pub fn set_keyhole_fluctuation_std_um(&mut self, std: f64) {
+        assert!(
+            std.is_finite() && std >= 0.0,
+            "the keyhole-fluctuation standard deviation must be finite and non-negative, got {std}"
+        );
+        self.keyhole_fluctuation_std_um = std;
+    }
+
+    /// The deterministic per-frame fluctuation at `frame`, in µm: a hash-based
+    /// excursion with the configured standard deviation. It is not a random
+    /// draw from a measured distribution.
+    pub fn keyhole_fluctuation_um(&self, frame: u64) -> f64 {
+        self.keyhole_fluctuation_std_um * (f64::from(Self::hash01(frame) * 2.0 - 1.0))
+    }
+
     /// µm per depth bin of the recipe, when it carries a `physics` block.
     pub fn depth_bin_um(&self) -> Option<f64> {
         self.depth_bin_um
@@ -538,7 +580,8 @@ impl KeyholeModel {
 
     /// The **true** keyhole depth of the reactive plant, in µm: the depth the
     /// last emitted A-scan showed, i.e. the plant's depth *including* a
-    /// scheduled spatter/instability excursion ([`KeyholeModel::set_spatter`]).
+    /// scheduled spatter/instability excursion ([`KeyholeModel::set_spatter`]),
+    /// the modelled keyhole lag and the per-frame fluctuation.
     pub fn true_depth_um(&self) -> f64 {
         self.depth_now_um
     }
@@ -656,7 +699,9 @@ impl KeyholeModel {
         // bin the profile can image (0.45 x spectrum_bins, the legacy path's
         // own ceiling), because a deeper keyhole has no bin to live in.
         let frame = self.frame();
-        let shown = self.depth_um + self.disturbance_um(self.t, frame);
+        let lag = self.keyhole_lag_um(speed_mm_s);
+        let fluct = self.keyhole_fluctuation_um(frame);
+        let shown = self.depth_um - lag + fluct + self.disturbance_um(self.t, frame);
         self.depth_now_um = shown;
         let z = ((shown / bin_um) as f32).clamp(1.0, self.spectrum_bins as f32 * 0.45);
         self.t += self.dt;
