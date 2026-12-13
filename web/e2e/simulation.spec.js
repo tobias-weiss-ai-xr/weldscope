@@ -1024,3 +1024,185 @@ test('simulation map: the full-weld OCT station publishes the chain, model KPIs 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
   expect(consoleErrors, 'console errors').toEqual([]);
 });
+
+// The next-level station box (STATION-NEXT-SITE) publishes the three layers
+// over the station box above it: the discrete-event queue with its scrap and
+// rework (docs/station-des.md), the OCT error propagation of four sensor
+// errors through the station loop (docs/oct-error-propagation.md) and the
+// reference ingest that finds no case to read (docs/full-weld-ingest.md).
+// Every number is model-level and printed by those docs' own examples; none is
+// measured factory data, a sensor accuracy, a calibration or a case comparison.
+const TERMS_STATION_NEXT = [
+  // the discrete-event station: its queue, its scrap and its rework
+  'discrete-event', '3 single-server queues (weld, inspect, rework)',
+  'infeed buffer of 8 jobs', 'takt 1.80 s (8001 jobs)',
+  '2000 / 2011 / 2353 / 1999 joints/h',
+  'takt weld queue high-water mark 0; seeded 8 at the same 1.80 s mean',
+  '10 191 arrivals held upstream', 'mean blocked 656.333 s',
+  '0.045–0.046 of completed joints',
+  '326 non-reworkable + 42 rework exhausted',
+  '0.060 of completed joints, 8.2 visits per 100 good joints',
+  'weld station, utilisation 0.850–1.000', 'nameplate 2353 joints/h',
+  "little's law worst relative gap 2.15e-13", '16 relations asserted',
+  // the OCT error propagation through the station loop
+  'oct error propagation', '30 runs of 24 control windows',
+  '57 600 a-scans in all', '±2 % of k-step: ±12.9 µm shift at a 638 µm keyhole',
+  '24 of 24 windows', 'the peak falls 0.99 → 0.72',
+  '57 % wrong-depth a-scans, 0.94 confidence, 0 % dark',
+  'one a-scan in six reports a wrong depth', '29 % of the windows clip',
+  'the report moves by exactly −320.0 / +320.0 µm',
+  'in-tolerance fraction 0.218 → 0.000',
+  'every a-scan clamps and the report is 178 µm wrong',
+  'the errors do not add, they hide', '11 relations asserted',
+  'not measurement uncertainty',
+  // the reference ingest, which today ingests nothing
+  'reference ingest', 'no reference data', '0 case records', 'contains_data=false',
+  '0 cases compared, nothing ingested', '14 required fields',
+  'definition + datum + steady_window_s + steady_mean_um',
+  'residual −116.2 µm = 23 % of the case value', 'melt pool +130.0 µm kept apart',
+  'modality gap 0.220 mm', 'a refused record exits 2', '21 tests',
+  // every caveat, named inside this box and not inherited from the banner
+  'synthetic', 'not calibrated', 'no hardware validation', 'no full cfd run',
+  'no predicted weld penetration', 'no vendor is named', 'model numbers only',
+  // the sources and the gates stay one click away
+  'docs/station-des.md', 'docs/oct-error-propagation.md',
+  'docs/full-weld-ingest.md', 'docs/oct-station-e2e.md',
+  'gate_t79_station_des.py', 'gate_t80_oct_error_propagation.py',
+  'gate_t81_full_weld_ingest.py', 'gate_t82_station_next_site.py',
+];
+// wording that would turn the queue into an observed line, the sweep into a
+// calibration or an uncertainty statement, or the empty ingest into a case
+// comparison — and the vendor names the site stays free of
+const FORBIDDEN_STATION_NEXT = [
+  /queues? (was|were) observed/, /measured (takt|cycle time|throughput)/,
+  /validation (passed|succeeded)/, /predicts? weld penetration/,
+  /hardware validated/, /calibrated against/, /measurement uncertainty of/,
+  /sensor accuracy of/, /reference data (was|were) (ingested|compared)/,
+  /(?<!no )case records? (exist|exists|were ingested)/, /full cfd run (performed|completed)/,
+  /openfoam|laserbeamfoam|beamweldfoam|trumpf/i,
+];
+
+test('simulation map: the next station layer publishes the DES queue, the OCT error propagation and the empty reference ingest', async ({ page }) => {
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(String(err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  await page.goto('simulation.html');
+  const box = page.locator('section#station-next');
+  await expect(box).toHaveCount(1);
+  await expect(box).toBeVisible();
+  await expect(box.locator('h2')).toContainText(/discrete-event.*oct error propagation.*reference ingest/i);
+  for (const caveat of ['synthetic', 'not calibrated', 'no hardware validation',
+                        'no predicted weld penetration']) {
+    await expect(box.locator('h2')).toContainText(caveat);
+  }
+
+  const text = (await box.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  for (const term of TERMS_STATION_NEXT) {
+    expect(text, `the station-next box must say '${term}'`).toContain(term);
+  }
+  for (const re of FORBIDDEN_STATION_NEXT) {
+    expect(re.test(text), `the station-next box must not claim ${re}`).toBe(false);
+  }
+
+  // three accessible tables — the DES, the error sweep and the ingest — with a
+  // caption and a scoped header for every cell in every row
+  const tables = box.locator('table.audit');
+  await expect(tables).toHaveCount(3);
+  for (let t = 0; t < 3; t++) {
+    const table = tables.nth(t);
+    await expect(table.locator('caption')).toHaveCount(1);
+    const heads = await table.locator('thead th[scope="col"]').count();
+    expect(heads, `station-next table ${t + 1}: every column has a scoped header`).toBe(3);
+    const rows = table.locator('tbody tr');
+    for (let i = 0; i < await rows.count(); i++) {
+      await expect(rows.nth(i).locator('td'), `station-next table ${t + 1} row ${i + 1}`)
+        .toHaveCount(heads);
+    }
+  }
+
+  // table 1 — the discrete-event station: queue, buffer, scrap, rework and the
+  // bottleneck, in the order the model prints them
+  const des = tables.nth(0).locator('tbody tr');
+  await expect(des).toHaveCount(9);
+  const desRows = ['the model', 'arrivals', 'throughput', 'queue', 'buffer',
+                   'scrap', 'rework', 'bottleneck', 'checks'];
+  for (let i = 0; i < desRows.length; i++) {
+    const cells = await rowCells(des.nth(i));
+    expect(cells[0].toLowerCase(), `DES row ${i + 1} keeps its order`).toBe(desRows[i]);
+  }
+  await expect(des.nth(2)).toContainText('never measured');
+  await expect(des.nth(3)).toContainText('no queue here was ever observed');
+  await expect(des.nth(5)).toContainText('not a quality record, not a yield, and not a depth');
+  await expect(des.nth(6)).toContainText('no re-weld-over-a-weld physics');
+  await expect(des.nth(7)).toContainText('not a diagnosis');
+
+  // table 2 — four sensor errors, one at a time, and the one that reaches the weld
+  const oct = tables.nth(1).locator('tbody tr');
+  await expect(oct).toHaveCount(8);
+  const octRows = ['the loop', 'k-grid misalignment', 'k-grid nonlinearity',
+                   'sample noise', 'calibration bias', 'depth bin', 'stacked', 'checks'];
+  for (let i = 0; i < octRows.length; i++) {
+    const cells = await rowCells(oct.nth(i));
+    expect(cells[0].toLowerCase(), `OCT row ${i + 1} keeps its order`).toBe(octRows[i]);
+  }
+  await expect(oct.nth(4)).toContainText('the only one that moves the weld');
+  await expect(oct.nth(5)).toContainText(/a resolution, not an error/i);
+  await expect(tables.nth(1).locator('caption'))
+    .toContainText('not a calibration and not measurement uncertainty');
+
+  // table 3 — the ingest: the container is absent, so nothing is compared
+  const ingest = tables.nth(2).locator('tbody tr');
+  await expect(ingest).toHaveCount(8);
+  const ingestRows = ['the container', 'what it prints', 'what a record needs',
+                      'refusals', 'shape of a residual', 'quoted, not subtracted',
+                      'not compared', 'tests'];
+  for (let i = 0; i < ingestRows.length; i++) {
+    const cells = await rowCells(ingest.nth(i));
+    expect(cells[0].toLowerCase(), `ingest row ${i + 1} keeps its order`).toBe(ingestRows[i]);
+  }
+  await expect(ingest.nth(0)).toContainText('ABSENT');
+  await expect(ingest.nth(1)).toContainText('nothing ingested');
+  await expect(ingest.nth(4)).toContainText('the shape of a row, not a case');
+  await expect(ingest.nth(5)).toContainText('nothing here is calibrated');
+
+  // the reading order is stated as a reading order, not as three data feeds
+  await expect(box.locator('p.station-path'))
+    .toContainText('not three implemented data handoffs');
+  await expect(box.locator('p.station-path')).toContainText('no case record exists');
+
+  // every caveat is named inside this box, each with its own lead
+  const caveatLeads = await box.locator('ul.plain > li > b').allInnerTexts();
+  expect(caveatLeads.map((s) => s.replace(/\s+/g, ' ').toLowerCase())).toEqual([
+    'synthetic.', 'not calibrated.', 'no hardware validation.', 'no full cfd run.',
+    'no reference data.', 'no predicted weld penetration.', 'no vendor is named',
+    'model numbers only.',
+  ]);
+
+  // the box is discoverable from the banner and from the page's "what this is
+  // not" list, and every source stays one click away as a repository document
+  await expect(page.locator('.banner a[href="#station-next"]')).toHaveCount(1);
+  await expect(page.locator('.banner')).toContainText('no reference data');
+  await expect(page.locator('section#not a[href="#station-next"]')).toHaveCount(1);
+  for (const doc of ['station-des.md', 'oct-error-propagation.md',
+                     'full-weld-ingest.md', 'oct-station-e2e.md']) {
+    await expect(box.locator(`a[href*="docs/${doc}"]`)).toHaveCount(1);
+  }
+  const external = await box.locator('a[href^="http"]').evaluateAll((as) => as.map((a) => a.href));
+  expect(external.filter((u) => !u.includes('github.com/tobias-weiss-ai-xr/weldscope/'))).toEqual([]);
+
+  // the existing boxes and page-level caveats survived the new one
+  const body = (await page.locator('main').innerText()).replace(/\s+/g, ' ').toLowerCase();
+  expect(body).toContain('no real sensor');
+  expect(body).toContain('not to scale');
+  await expect(page.locator('section#full-weld-oct-station')).toHaveCount(1);
+  await expect(page.locator('ol.chain > li')).toHaveCount(7);
+  await expect(page.locator('ol.physical > li')).toHaveCount(8);
+  await expect(page.locator('ol.axisymmetric > li')).toHaveCount(11);
+
+  expect(pageErrors, 'uncaught page errors').toEqual([]);
+  expect(consoleErrors, 'console errors').toEqual([]);
+});
