@@ -1,923 +1,374 @@
 {
-  "count": 59,
+  "count": 24,
   "concepts": [
     {
       "term": "Klinische & technische Anwendungen",
       "kind": "taxonomy",
       "seed": true,
-      "df": 55,
+      "df": 913,
       "match": {
         "type": "field",
         "field": "category",
         "value": "application"
       },
       "top_cells": [
-        "application/other",
+        "application/octa",
         "application/ophthal",
-        "application/cardio",
-        "application/derm"
-      ],
-      "papers": 55
-    },
-    {
-      "term": "optical coherence tomography",
-      "kind": "curated",
-      "seed": true,
-      "df": 43,
-      "match": {
-        "type": "text",
-        "forms": [
-          "optical coherence tomography"
-        ]
-      },
-      "papers": 43,
-      "top_cells": [
-        "application/other",
-        "survey/review",
-        "method/fundamentals",
-        "method/dl"
-      ]
-    },
-    {
-      "term": "keyhole",
-      "kind": "curated",
-      "seed": true,
-      "df": 25,
-      "match": {
-        "type": "text",
-        "forms": [
-          "keyhole"
-        ]
-      },
-      "papers": 25,
-      "top_cells": [
+        "application/fundamentals",
         "application/other"
-      ]
+      ],
+      "papers": 913
     },
     {
       "term": "Methoden & Technikvarianten",
       "kind": "taxonomy",
       "seed": true,
-      "df": 21,
+      "df": 654,
       "match": {
         "type": "field",
         "field": "category",
         "value": "method"
       },
       "top_cells": [
-        "method/dl",
         "method/octa",
         "method/fundamentals",
-        "method/sd-oct"
+        "method/ophthal",
+        "method/dl"
       ],
-      "papers": 21
+      "papers": 654
     },
     {
-      "term": "deep learning",
+      "term": "quantitative",
       "kind": "curated",
       "seed": true,
-      "df": 19,
+      "df": 182,
       "match": {
         "type": "text",
         "forms": [
-          "deep learning"
+          "quantitative"
         ]
       },
-      "papers": 19,
+      "papers": 182,
       "top_cells": [
-        "application/other",
-        "method/dl",
-        "application/ophthal",
-        "application/cardio"
+        "application/octa",
+        "method/octa",
+        "method/fundamentals",
+        "method/dl"
       ]
     },
     {
-      "term": "weld depth",
+      "term": "framework",
       "kind": "curated",
       "seed": true,
-      "df": 15,
+      "df": 116,
       "match": {
         "type": "text",
         "forms": [
-          "weld depth"
+          "framework"
         ]
       },
-      "papers": 15,
+      "papers": 116,
       "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "retinal",
-      "kind": "curated",
-      "seed": true,
-      "df": 14,
-      "match": {
-        "type": "text",
-        "forms": [
-          "retinal"
-        ]
-      },
-      "papers": 14,
-      "top_cells": [
+        "application/octa",
         "method/dl",
         "method/octa",
-        "application/ophthal",
-        "application/neuro"
-      ]
-    },
-    {
-      "term": "aluminum",
-      "kind": "curated",
-      "seed": true,
-      "df": 13,
-      "match": {
-        "type": "text",
-        "forms": [
-          "aluminum"
-        ]
-      },
-      "papers": 13,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "segmentation",
-      "kind": "curated",
-      "seed": true,
-      "df": 12,
-      "match": {
-        "type": "text",
-        "forms": [
-          "segmentation"
-        ]
-      },
-      "papers": 12,
-      "top_cells": [
-        "method/dl",
-        "method/octa",
-        "application/derm",
-        "application/other"
-      ]
-    },
-    {
-      "term": "penetration depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 11,
-      "match": {
-        "type": "text",
-        "forms": [
-          "penetration depth"
-        ]
-      },
-      "papers": 11,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "classification",
-      "kind": "curated",
-      "seed": true,
-      "df": 9,
-      "match": {
-        "type": "text",
-        "forms": [
-          "classification"
-        ]
-      },
-      "papers": 9,
-      "top_cells": [
-        "application/other",
-        "application/cardio",
-        "method/dl",
-        "evaluation/dataset"
-      ]
-    },
-    {
-      "term": "keyhole depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 9,
-      "match": {
-        "type": "text",
-        "forms": [
-          "keyhole depth"
-        ]
-      },
-      "papers": 9,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "process monitoring",
-      "kind": "curated",
-      "seed": true,
-      "df": 8,
-      "match": {
-        "type": "text",
-        "forms": [
-          "process monitoring"
-        ]
-      },
-      "papers": 8,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "copper",
-      "kind": "curated",
-      "seed": true,
-      "df": 8,
-      "match": {
-        "type": "text",
-        "forms": [
-          "copper"
-        ]
-      },
-      "papers": 8,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "laser beam welding",
-      "kind": "curated",
-      "seed": true,
-      "df": 7,
-      "match": {
-        "type": "text",
-        "forms": [
-          "laser beam welding"
-        ]
-      },
-      "papers": 7,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "deep penetration welding",
-      "kind": "curated",
-      "seed": true,
-      "df": 6,
-      "match": {
-        "type": "text",
-        "forms": [
-          "deep penetration welding"
-        ]
-      },
-      "papers": 6,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "spatter",
-      "kind": "curated",
-      "seed": true,
-      "df": 6,
-      "match": {
-        "type": "text",
-        "forms": [
-          "spatter"
-        ]
-      },
-      "papers": 6,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "machine learning",
-      "kind": "curated",
-      "seed": true,
-      "df": 5,
-      "match": {
-        "type": "text",
-        "forms": [
-          "machine learning"
-        ]
-      },
-      "papers": 5,
-      "top_cells": [
-        "application/other",
-        "application/cardio"
-      ]
-    },
-    {
-      "term": "melt pool",
-      "kind": "curated",
-      "seed": true,
-      "df": 5,
-      "match": {
-        "type": "text",
-        "forms": [
-          "melt pool"
-        ]
-      },
-      "papers": 5,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "porosity",
-      "kind": "curated",
-      "seed": true,
-      "df": 5,
-      "match": {
-        "type": "text",
-        "forms": [
-          "porosity"
-        ]
-      },
-      "papers": 5,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "Surveys & Übersichtsarbeiten",
-      "kind": "taxonomy",
-      "seed": true,
-      "df": 4,
-      "match": {
-        "type": "field",
-        "field": "category",
-        "value": "survey"
-      },
-      "top_cells": [
-        "survey/review"
-      ],
-      "papers": 4
-    },
-    {
-      "term": "capillary",
-      "kind": "curated",
-      "seed": true,
-      "df": 4,
-      "match": {
-        "type": "text",
-        "forms": [
-          "capillary"
-        ]
-      },
-      "papers": 4,
-      "top_cells": [
-        "application/other",
-        "method/octa"
+        "application/fundamentals"
       ]
     },
     {
       "term": "dataset",
       "kind": "curated",
       "seed": true,
-      "df": 4,
+      "df": 81,
       "match": {
         "type": "text",
         "forms": [
           "dataset"
         ]
       },
-      "papers": 4,
-      "top_cells": [
-        "method/octa",
-        "evaluation/dataset",
-        "application/other"
-      ]
-    },
-    {
-      "term": "welding depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 4,
-      "match": {
-        "type": "text",
-        "forms": [
-          "welding depth"
-        ]
-      },
-      "papers": 4,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "quality assurance",
-      "kind": "curated",
-      "seed": true,
-      "df": 4,
-      "match": {
-        "type": "text",
-        "forms": [
-          "quality assurance"
-        ]
-      },
-      "papers": 4,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "coronary",
-      "kind": "curated",
-      "seed": true,
-      "df": 3,
-      "match": {
-        "type": "text",
-        "forms": [
-          "coronary"
-        ]
-      },
-      "papers": 3,
-      "top_cells": [
-        "method/fundamentals",
-        "method/ss-oct",
-        "application/cardio"
-      ]
-    },
-    {
-      "term": "remote laser welding",
-      "kind": "curated",
-      "seed": true,
-      "df": 3,
-      "match": {
-        "type": "text",
-        "forms": [
-          "remote laser welding"
-        ]
-      },
-      "papers": 3,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "Evaluation, Datensätze & Benchmarks",
-      "kind": "taxonomy",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "field",
-        "field": "category",
-        "value": "evaluation"
-      },
-      "top_cells": [
-        "evaluation/dataset"
-      ],
-      "papers": 2
-    },
-    {
-      "term": "angiography",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "angiography"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "method/octa",
-        "survey/review"
-      ]
-    },
-    {
-      "term": "denoising",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "denoising"
-        ]
-      },
-      "papers": 2,
+      "papers": 81,
       "top_cells": [
         "method/dl",
-        "application/other"
+        "application/octa",
+        "method/octa",
+        "application/dl"
       ]
     },
     {
-      "term": "neural network",
+      "term": "systematic review",
       "kind": "curated",
       "seed": true,
-      "df": 2,
+      "df": 46,
       "match": {
         "type": "text",
         "forms": [
-          "neural network"
+          "systematic review"
         ]
       },
-      "papers": 2,
+      "papers": 46,
       "top_cells": [
-        "method/ss-oct",
-        "application/other"
-      ]
-    },
-    {
-      "term": "foundation model",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "foundation model"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "method/dl"
-      ]
-    },
-    {
-      "term": "diffusion",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "diffusion"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "method/dl"
-      ]
-    },
-    {
-      "term": "retina",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "retina"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "method/fundamentals",
-        "survey/review"
-      ]
-    },
-    {
-      "term": "glaucoma",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "glaucoma"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
+        "application/octa",
         "application/ophthal",
-        "survey/review"
-      ]
-    },
-    {
-      "term": "skin",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "skin"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/derm"
-      ]
-    },
-    {
-      "term": "capillary depth",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "capillary depth"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "seam tracking",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "seam tracking"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "inline coherent imaging",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "inline coherent imaging"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "adjustable ring mode",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "adjustable ring mode"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "laser transmission welding",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "laser transmission welding"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "galvanized steel",
-      "kind": "curated",
-      "seed": true,
-      "df": 2,
-      "match": {
-        "type": "text",
-        "forms": [
-          "galvanized steel"
-        ]
-      },
-      "papers": 2,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "low-coherence interferometry",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "low-coherence interferometry"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "method/fundamentals"
-      ]
-    },
-    {
-      "term": "spectral domain",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "spectral domain"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/other"
-      ]
-    },
-    {
-      "term": "swept source",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "swept source"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "method/sd-oct"
-      ]
-    },
-    {
-      "term": "depth resolution",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "depth resolution"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "survey/review"
-      ]
-    },
-    {
-      "term": "oct angiography",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "oct angiography"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "survey/review"
-      ]
-    },
-    {
-      "term": "polarization-sensitive",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "polarization-sensitive"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "method/ps-oct"
-      ]
-    },
-    {
-      "term": "image reconstruction",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "image reconstruction"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "method/ss-oct"
-      ]
-    },
-    {
-      "term": "explainable ai",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "explainable ai"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "method/dl"
-      ]
-    },
-    {
-      "term": "diabetic retinopathy",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "diabetic retinopathy"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/ophthal"
-      ]
-    },
-    {
-      "term": "age-related macular degeneration",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "age-related macular degeneration"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/ophthal"
-      ]
-    },
-    {
-      "term": "optic nerve",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "optic nerve"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "survey/review"
-      ]
-    },
-    {
-      "term": "intravascular",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "intravascular"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/cardio"
-      ]
-    },
-    {
-      "term": "fibrous cap",
-      "kind": "curated",
-      "seed": true,
-      "df": 1,
-      "match": {
-        "type": "text",
-        "forms": [
-          "fibrous cap"
-        ]
-      },
-      "papers": 1,
-      "top_cells": [
-        "application/cardio"
+        "method/octa",
+        "method/cardio"
       ]
     },
     {
       "term": "benchmark",
       "kind": "curated",
       "seed": true,
-      "df": 1,
+      "df": 28,
       "match": {
         "type": "text",
         "forms": [
           "benchmark"
+        ]
+      },
+      "papers": 28,
+      "top_cells": [
+        "evaluation/fundamentals",
+        "method/dl",
+        "application/octa",
+        "application/derm"
+      ]
+    },
+    {
+      "term": "reproducibility",
+      "kind": "curated",
+      "seed": true,
+      "df": 27,
+      "match": {
+        "type": "text",
+        "forms": [
+          "reproducibility"
+        ]
+      },
+      "papers": 27,
+      "top_cells": [
+        "application/octa",
+        "method/fundamentals",
+        "method/cardio",
+        "method/octa"
+      ]
+    },
+    {
+      "term": "qualitative",
+      "kind": "curated",
+      "seed": true,
+      "df": 26,
+      "match": {
+        "type": "text",
+        "forms": [
+          "qualitative"
+        ]
+      },
+      "papers": 26,
+      "top_cells": [
+        "application/octa",
+        "method/octa",
+        "method/dl",
+        "method/fundamentals"
+      ]
+    },
+    {
+      "term": "Evaluation, Datensätze & Benchmarks",
+      "kind": "taxonomy",
+      "seed": true,
+      "df": 21,
+      "match": {
+        "type": "field",
+        "field": "category",
+        "value": "evaluation"
+      },
+      "top_cells": [
+        "evaluation/fundamentals",
+        "evaluation/dataset",
+        "evaluation/review"
+      ],
+      "papers": 21
+    },
+    {
+      "term": "literature review",
+      "kind": "curated",
+      "seed": true,
+      "df": 20,
+      "match": {
+        "type": "text",
+        "forms": [
+          "literature review"
+        ]
+      },
+      "papers": 20,
+      "top_cells": [
+        "application/octa",
+        "application/ophthal",
+        "application/cardio",
+        "method/dl"
+      ]
+    },
+    {
+      "term": "survey",
+      "kind": "curated",
+      "seed": true,
+      "df": 16,
+      "match": {
+        "type": "text",
+        "forms": [
+          "survey"
+        ]
+      },
+      "papers": 16,
+      "top_cells": [
+        "application/octa",
+        "method/ophthal",
+        "method/fundamentals",
+        "application/ophthal"
+      ]
+    },
+    {
+      "term": "experiment",
+      "kind": "curated",
+      "seed": true,
+      "df": 8,
+      "match": {
+        "type": "text",
+        "forms": [
+          "experiment"
+        ]
+      },
+      "papers": 8,
+      "top_cells": [
+        "application/octa",
+        "application/dl",
+        "application/derm",
+        "method/dl"
+      ]
+    },
+    {
+      "term": "Surveys & Übersichtsarbeiten",
+      "kind": "taxonomy",
+      "seed": true,
+      "df": 5,
+      "match": {
+        "type": "field",
+        "field": "category",
+        "value": "survey"
+      },
+      "top_cells": [
+        "survey/review",
+        "survey/fundamentals"
+      ],
+      "papers": 5
+    },
+    {
+      "term": "taxonomy",
+      "kind": "curated",
+      "seed": true,
+      "df": 3,
+      "match": {
+        "type": "text",
+        "forms": [
+          "taxonomy"
+        ]
+      },
+      "papers": 3,
+      "top_cells": [
+        "survey/review",
+        "application/sd-oct",
+        "method/dl"
+      ]
+    },
+    {
+      "term": "peer review",
+      "kind": "curated",
+      "seed": true,
+      "df": 3,
+      "match": {
+        "type": "text",
+        "forms": [
+          "peer review"
+        ]
+      },
+      "papers": 3,
+      "top_cells": [
+        "application/octa",
+        "method/dl"
+      ]
+    },
+    {
+      "term": "mixed methods",
+      "kind": "curated",
+      "seed": true,
+      "df": 2,
+      "match": {
+        "type": "text",
+        "forms": [
+          "mixed methods"
+        ]
+      },
+      "papers": 2,
+      "top_cells": [
+        "application/octa"
+      ]
+    },
+    {
+      "term": "open access",
+      "kind": "curated",
+      "seed": true,
+      "df": 2,
+      "match": {
+        "type": "text",
+        "forms": [
+          "open access"
+        ]
+      },
+      "papers": 2,
+      "top_cells": [
+        "method/fundamentals",
+        "application/octa"
+      ]
+    },
+    {
+      "term": "case study",
+      "kind": "curated",
+      "seed": true,
+      "df": 1,
+      "match": {
+        "type": "text",
+        "forms": [
+          "case study"
+        ]
+      },
+      "papers": 1,
+      "top_cells": [
+        "application/fundamentals"
+      ]
+    },
+    {
+      "term": "interview",
+      "kind": "curated",
+      "seed": true,
+      "df": 1,
+      "match": {
+        "type": "text",
+        "forms": [
+          "interview"
+        ]
+      },
+      "papers": 1,
+      "top_cells": [
+        "application/dl"
+      ]
+    },
+    {
+      "term": "research gap",
+      "kind": "curated",
+      "seed": true,
+      "df": 1,
+      "match": {
+        "type": "text",
+        "forms": [
+          "research gap"
         ]
       },
       "papers": 1,
@@ -926,52 +377,46 @@
       ]
     },
     {
-      "term": "data leakage",
+      "term": "meta analysis",
       "kind": "curated",
       "seed": true,
-      "df": 1,
+      "df": 0,
       "match": {
         "type": "text",
         "forms": [
-          "data leakage"
+          "meta analysis"
         ]
       },
-      "papers": 1,
-      "top_cells": [
-        "evaluation/dataset"
-      ]
+      "papers": 0,
+      "top_cells": []
     },
     {
-      "term": "closed loop",
+      "term": "grounded theory",
       "kind": "curated",
       "seed": true,
-      "df": 1,
+      "df": 0,
       "match": {
         "type": "text",
         "forms": [
-          "closed loop"
+          "grounded theory"
         ]
       },
-      "papers": 1,
-      "top_cells": [
-        "application/other"
-      ]
+      "papers": 0,
+      "top_cells": []
     },
     {
-      "term": "battery tab",
+      "term": "triangulation",
       "kind": "curated",
       "seed": true,
-      "df": 1,
+      "df": 0,
       "match": {
         "type": "text",
         "forms": [
-          "battery tab"
+          "triangulation"
         ]
       },
-      "papers": 1,
-      "top_cells": [
-        "application/other"
-      ]
+      "papers": 0,
+      "top_cells": []
     }
   ]
 }

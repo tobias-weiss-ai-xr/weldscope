@@ -7,7 +7,7 @@
 
 - **License**: https://github.com/tobias-weiss-ai-xr/oct-research/blob/main/LICENSE
 - **CI**: https://github.com/tobias-weiss-ai-xr/oct-research/actions/workflows/validate.yml
-- **GitHub Pages**: https://tobias-weiss-ai-xr.github.io/oct-research/
+- **Paper browser**: `docs/index.html` — static; serve locally with `python3 -m http.server -d docs`
 
 
 > ⚕️ **Auto-validated corpus:** a data-driven, agentic literature review of
@@ -26,14 +26,19 @@
 | ✅ **Auto-validation** | `scripts/validate_papers.py` checks schema, duplicates, URL normalization, LaTeX artifacts |
 | 🧾 **Auto-generated README** | `scripts/generate_readme.py` renders the paper list grouped by your taxonomy |
 | 📊 **Statistics & trends** | `scripts/standard_stats.py` → `statistics.json` (momentum, gaps, bursts, venues, authors) |
+| 🧱 **Artifact policy / freshness gate** | `scripts/artifacts.py` (what is committed vs intermediate) + `scripts/check_artifacts.py` (`make check`) |
 | 🔍 **Literature review report** | `scripts/analysis/generate_reports.py` → `docs/research/literature_review.md` + `trends.md` |
+| 🕸️ **Concept graph** | `tools/extract_concepts.py` → `tools/relate_concepts.py` → `tools/analyze_concept_graph.py` → `docs/research/concept_map.md` + `concept_graph_analysis.md` |
+| 🔁 **Concept feedback loop** | `tools/feedback_concepts.py` — reads graph centrality back into taxonomy keyword weights |
+| 🔗 **Link liveness audit** | `scripts/verify_sources.py` + `verify-sources.yaml` (report-only workflow `verify-sources.yml`) |
+| 📎 **Code/project links** | `scripts/fetch/fetch_code_urls.py` — mines abstracts/urls for `code_url`/`project_url` |
 | 🧭 **Topic planning** | `tools/topic_planner.py`, `tools/trend_scanner.py`, `tools/landscape_analyzer.py`, `tools/brief_generator.py` |
 | 🔎 **New paper discovery** | `scripts/fetch/fetch_new_papers.py` (arXiv), `fetch_other_sources.py` (dblp/crossref/europepmc), `fetch_openalex_bulk.py` |
 | 🐙 **GitHub repos discovery** | `scripts/fetch/fetch_github_repos.py` (optional, config-driven via `github_queries` in taxonomy.yaml) |
 | 🦊 **GitLab projects discovery** | `scripts/fetch/fetch_gitlab_repos.py` (optional, config-driven via `gitlab_queries` in taxonomy.yaml) |
 | 🏠 **Codeberg repos discovery** | `scripts/fetch/fetch_codeberg_repos.py` (optional, config-driven via `codeberg_queries` in taxonomy.yaml) |
 | 📰 **News / intelligence digest** | `run_pipeline.py` — RSS/Atom + arXiv + GitHub releases + catalogs (e.g. CISA KEV) → scored, de-duplicated daily digest (`data/latest.md`/`.html`/`.json`) |
-| 🖥️ **GitHub Pages site** | `docs/index.html` — searchable, filterable paper browser |
+| 🖥️ **Paper browser** | `docs/index.html` — searchable, filterable browser of `docs/papers.json`; run `make serve` (an intermediate, so it is not in the repo) |
 | 🤖 **Agentic workflow** | `AGENTS.md` + `config/taxonomy.yaml` make this repo agent-friendly by design |
 
 ## 🚀 Day-to-day workflow
@@ -59,6 +64,10 @@ Or use the task runner:
 
 ```bash
 make all       # validate → check freshness → generate → test
+make generate  # rewrite every derived output (incl. the concept docs)
+make check     # fail if any tracked artifact is stale (what CI runs)
+make test      # run the pytest suite
+make serve     # paper browser on http://localhost:8000/ after generating
 make discover  # fetch new arXiv papers & open a PR (needs GH_TOKEN)
 make help      # list all targets
 ```
@@ -84,7 +93,7 @@ The generated README sections (paper list + corpus statistics) are
 the pipeline: `generate_readme.py` and `standard_stats.py` regenerate exactly
 their section on every run. Everything else in the README is user-owned prose
 and is left untouched. If a repo drops a section entirely (e.g. the paper list
-lives on the GitHub Pages site), the owning script skips it gracefully instead
+is rendered elsewhere), the owning script skips it gracefully instead
 of erroring.
 
 - **Never edit the generated README sections by hand** — run the pipeline.
@@ -266,10 +275,10 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Coherence-gated 3D refractive index reconstruction using volumetric quantitative transmission optical coherence tomography** *Scientific Reports* [[paper](https://doi.org/10.1038/s41598-026-71022-2)]
 - [2026] **Method for retrospective, respiratory-gated, anatomical optical coherence tomography for airway wall elastography** *UNC Libraries* [[paper](https://doi.org/10.17615/axeg-f725)]
 - [2026] **Coherence-Gated 3D Refractive Index Reconstruction Using Volumetric Quantitative Transmission Optical Coherence Tomography - Dataset** *Zenodo (CERN European Organization for Nuclear Research)* [[paper](https://doi.org/10.5281/zenodo.22727473)]
-- [2026] **Test-Time Adaptation in Optical Coherence Tomography Using Trajectory-Aligned Time-Independent Flow** *Lecture notes in computer science* [[paper](https://arxiv.org/abs/2606.18876)]
+- [2026] **Test-Time Adaptation in Optical Coherence Tomography Using Trajectory-Aligned Time-Independent Flow** *Lecture notes in computer science* [[paper](https://arxiv.org/abs/2606.18876)] [[code](https://github.com/Veit21/tta-flow)]
 - [2026] **Birefringence and depolarization characteristics of myelinated retinal nerve fibers assessed with polarization-sensitive optical coherence tomography** *Japanese Journal of Ophthalmology* [[paper](https://doi.org/10.1007/s10384-026-01419-z)]
 - [2026] **Optical Coherence Tomography as an Objective Tool for Assessing Ocular Torsion in Fourth Cranial Nerve Palsy** *Journal of Neuro-Ophthalmology* [[paper](https://doi.org/10.1097/wno.0000000000002531)]
-- [2026] **Decision letter for "Fibre bundle optical coherence tomography using angled divergent illumination"** [[paper](https://doi.org/10.1088/2040-8986/aeabb3/v3/decision1)]
+- [2026] **Decision letter for "Fibre bundle optical coherence tomography using angled divergent illumination"** *Publons reviews and discussion* [[paper](https://doi.org/10.1088/2040-8986/aeabb3/v3/decision1)]
 - [2026] **Measurement of joint geometry and topography of laser-welded joints using optical coherence tomography** *Repository of the University of Ljubljana (University of Ljubljana)* [[paper](https://plus.cobiss.net/cobiss/si/sl/bib/290078979)]
 - [2026] **Spatially-offset optical coherence tomography (SO-OCT) for high dynamic range biological imaging at depth** *Biomedical Optics Express* [[paper](https://doi.org/10.1364/boe.607448)]
 - [2026] **Stenting the Right, Sparing the Left: Optical Coherence Tomography–Guided Management of Simultaneous Multivessel Coronary Thrombosis** *Catheterization and Cardiovascular Interventions* [[paper](https://doi.org/10.1002/ccd.70892)]
@@ -279,13 +288,13 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Poster: 155An automated micro-optical coherence tomography analysis pipeline for cystic fibrosis airway functional assessment** *Journal of Cystic Fibrosis* [[paper](https://doi.org/10.1016/j.jcf.2026.07.186)]
 - [2026] **Dilator Pupillae Muscle Thickness as a Predictor of Intraoperative Floppy Iris Syndrome: An Anterior Segment Optical Coherence Tomography Study** *Research Square* [[paper](https://doi.org/10.21203/rs.3.rs-10838499/v1)]
 - [2026] **Desquamative gingivitis evaluation with line-field confocal optical coherence tomography may support differentiation of pemphigus from pemphigoid** *Research Square* [[paper](https://doi.org/10.21203/rs.3.rs-10950805/v1)]
-- [2026] **Quantitative Assessment of Airway Morphology Using Bronchoscopic Optical Coherence Tomography** [[paper](https://doi.org/10.1183/13993003.congress-2026.pa3157)]
-- [2026] **Optical coherence tomography improves diagnosis of complete tracheal rings in children** [[paper](https://doi.org/10.1183/13993003.congress-2026.oa6732)]
-- [2026] **Endobronchial optical coherence tomography improves detection of complete tracheal rings beyond CT** [[paper](https://doi.org/10.1183/13993003.congress-2026.oa6734)]
+- [2026] **Quantitative Assessment of Airway Morphology Using Bronchoscopic Optical Coherence Tomography** *European Respiratory Journal* [[paper](https://doi.org/10.1183/13993003.congress-2026.pa3157)]
+- [2026] **Optical coherence tomography improves diagnosis of complete tracheal rings in children** *European Respiratory Journal* [[paper](https://doi.org/10.1183/13993003.congress-2026.oa6732)]
+- [2026] **Endobronchial optical coherence tomography improves detection of complete tracheal rings beyond CT** *European Respiratory Journal* [[paper](https://doi.org/10.1183/13993003.congress-2026.oa6734)]
 - [2026] **Seeded SU(1,1) interferometry for Fourier-domain optical coherence tomography** [[paper](https://arxiv.org/abs/2608.18750)]
 - [2026] **Spatially or temporally resolved phase-based optoretinography with actively-tracked point-scanning optical coherence tomography** [[paper](https://arxiv.org/abs/2608.30411)]
 - [2026] **OCTooL: Optical Coherence Tomography Tool** *Zenodo (CERN European Organization for Nuclear Research)* [[paper](https://doi.org/10.5281/zenodo.22128110)]
-- [2026] **Phase-Locked Time-Stretch Optical Coherence Tomography for Contrast-Enhanced Retinal Microangiography** [[paper](https://arxiv.org/abs/2608.02793)]
+- [2026] **Phase-Locked Time-Stretch Optical Coherence Tomography for Contrast-Enhanced Retinal Microangiography** *https://doi.org/10.1109/TMI.2025.3555112* [[paper](https://arxiv.org/abs/2608.02793)]
 - [2026] **Fully Fiber-Integrated 3D-Printed Probes for Plug-and-Play Endoscopic Optical Coherence Tomography** [[paper](https://arxiv.org/abs/2608.13772)]
 - [2026] **Dynamic dark-field FFOCT and dynamic reflection differential phase contrast for label-free functional imaging at reflective biomaterial interfaces** [[paper](https://arxiv.org/abs/2606.21314)]
 - [2026] **Imaging biofilms in three dimensions: modalities, quantitative readouts, and the path to four-dimensional measurement** [[paper](https://arxiv.org/abs/2606.15254)]
@@ -458,7 +467,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2021
 
-- [2021] **Neural network-based image reconstruction in swept - source optical coherence tomography using undersampled spectral data** [[paper](https://arxiv.org/abs/2103.03877)]
+- [2021] **Neural network-based image reconstruction in swept - source optical coherence tomography using undersampled spectral data** *https://doi.org/10.1038/s41377-021-00594-7* [[paper](https://arxiv.org/abs/2103.03877)]
 
 [⬆ Back to top](#paper-list)
 
@@ -548,7 +557,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Widefield optical coherence tomography angiography of fellow eyes in patients with Coats Disease** *Graefe s Archive for Clinical and Experimental Ophthalmology* [[paper](https://doi.org/10.1007/s00417-026-07494-9)]
 - [2026] **Interpretable Automated Detection and Measurement of Dome-Shaped Macula on Optical Coherence Tomography** *medRxiv* [[paper](https://doi.org/10.64898/2026.09.28.26356190)]
 - [2026] **Optical coherence tomography angiography (OCTA) assessing microvascular and macrovascular health in healthy octogenarians** *GeroScience* [[paper](https://doi.org/10.1007/s11357-026-02502-6)]
-- [2026] **A328 Neuro optical coherence tomography for image-guided endovascular treatment of cerebral aneurysms** [[paper](https://doi.org/10.1136/jnis-2026-esmint.186)]
+- [2026] **A328 Neuro optical coherence tomography for image-guided endovascular treatment of cerebral aneurysms** *Journal of NeuroInterventional Surgery* [[paper](https://doi.org/10.1136/jnis-2026-esmint.186)]
 - [2026] **Resistance of iris vascular structure to obesity: an anterior segment optical coherence tomography angiography study** *International Ophthalmology* [[paper](https://doi.org/10.1007/s10792-026-04268-4)]
 - [2026] **Effect of oral contraceptive pills on retinal vascularity using optical coherence tomography angiography** *Fayoum University Medical Journal/Fayoum University Medical Journal * [[paper](https://doi.org/10.21608/fumj.2026.439840.1658)]
 - [2026] **Retinal Optical Coherence Tomography-Angiography and Longitudinal Changes in Cognition and Cerebral Small Vessel Disease** *Neurology* [[paper](https://doi.org/10.1212/wnl.0000000000218502)]
@@ -655,7 +664,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2022
 
-- [2022] **OMSN and FAROS: OCTA Microstructure Segmentation Network and Fully Annotated Retinal OCTA Segmentation Dataset** [[paper](https://arxiv.org/abs/2212.13059)]
+- [2022] **OMSN and FAROS: OCTA Microstructure Segmentation Network and Fully Annotated Retinal OCTA Segmentation Dataset** *https://doi.org/10.1016/j.imed.2025.05.008* [[paper](https://arxiv.org/abs/2212.13059)]
 
 ##### 2020
 
@@ -673,7 +682,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Retardance2Retardance: unsupervised denoising for polarization-sensitive optical coherence tomography** *Biomedical Optics Express* [[paper](https://doi.org/10.1364/boe.611507)]
 - [2026] **Deep-learning-aided sarcoma biopsy guidance using forward-view endoscopic optical coherence tomography** *Biomedical Optics Express* [[paper](https://doi.org/10.1364/boe.613595)]
 - [2026] **Exploration of structural optic nerve changes in mouse models of retinal and neuronal degeneration with optical coherence tomography** *Biomedical Optics Express* [[paper](https://doi.org/10.1364/boe.608133)]
-- [2026] **Airway smooth muscle detection through endobronchial polarization sensitive optical coherence tomography** [[paper](https://doi.org/10.1183/13993003.congress-2026.pa3164)]
+- [2026] **Airway smooth muscle detection through endobronchial polarization sensitive optical coherence tomography** *European Respiratory Journal* [[paper](https://doi.org/10.1183/13993003.congress-2026.pa3164)]
 
 ##### 2025
 
@@ -711,7 +720,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2026
 
-- [2026] **CLIFO: A clinically guided foundation model for multi-level analysis of retinal optical coherence tomography** [[paper](https://arxiv.org/abs/2612.05558)]
+- [2026] **CLIFO: A clinically guided foundation model for multi-level analysis of retinal optical coherence tomography** [[paper](https://arxiv.org/abs/2612.05558)] [[code](https://github.com/j-morano/CLIFO)]
 - [2026] **PREDICTIVE OPTICAL COHERENCE TOMOGRAPHY BIOMARKERS OF RETINAL CHANGES AND VISUAL OUTCOMES IN SILICONE OIL ENDOTAMPONADE IDENTIFIED BY ARTIFICIAL INTELLIGENCE.** *Open Access CRIS of the University of Bern* [[paper](https://doi.org/10.48620/100258)]
 - [2026] **CNN-Based Retinal OCT Classification: Research Gap Analysis and a From-Scratch Baseline, ED126-A** [[paper](https://arxiv.org/abs/2611.02114)]
 - [2026] **Multi-class classification of central and non-central geographic atrophy using optical coherence tomography** *Experimental Biology and Medicine* [[paper](https://doi.org/10.3389/ebm.2026.11213)]
@@ -758,13 +767,13 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Artificial Intelligence in Optical Coherence Tomography‐Based Ophthalmic Imaging: From Automated Diagnosis to Personalized Disease Monitoring** *Eye & ENT Research* [[paper](https://doi.org/10.1002/eer3.70060)]
 - [2026] **CDBA-RetNet: an attention-enhanced deep learning framework for retinal disease classification based on optical coherence tomography images** *Biomedical Optics Express* [[paper](https://doi.org/10.1364/boe.608341)]
 - [2026] **Automated 2D and 3D Segmentation of AMD and DME Lesions in OCT** [[paper](https://arxiv.org/abs/2608.27095)]
-- [2026] **Co-Annotator: Expert-Distilled ViT and VLM for Visual and Documentation Guidance in Age-Related Macular Degeneration** [[paper](https://arxiv.org/abs/2608.30352)]
+- [2026] **Co-Annotator: Expert-Distilled ViT and VLM for Visual and Documentation Guidance in Age-Related Macular Degeneration** *https://doi.org/10.1145/3830398.3830722* [[paper](https://arxiv.org/abs/2608.30352)]
 - [2026] **Investigating visual field measurements on perimetry and ganglion cell complex on optical coherence tomography in patients with suprasellar tumours** *Journal of the Colleges of Medicine of South Africa* [[paper](https://doi.org/10.4102/jcmsa.v4i1.380)]
 - [2026] **High-speed volumetric amplitude-spectrum dynamic optical coherence tomography by neural network with multi-burst scanning** [[paper](https://arxiv.org/abs/2608.09171)]
 - [2026] **Algorithmic statistics of retinal images** [[paper](https://arxiv.org/abs/2608.09989)]
 - [2026] **RetiWave-Mamba: A Dual-Stream Network for Retinal Disease Detection based on Multi-scale Context and Feature-Adaptive Mamba Projection** [[paper](https://arxiv.org/abs/2608.17623)]
-- [2026] **TRIAGE: Risk-Controlled Pseudo-Label Admission for Annotation-Efficient Semi-Supervised Retinal OCT Classification** [[paper](https://arxiv.org/abs/2608.14321)]
-- [2026] **Towards Investigating Residual Hearing Loss: Quantification of Fibrosis in a Novel Cochlear OCT Dataset** [[paper](https://arxiv.org/abs/2608.21189)] [[code](https://github.com/juliadietlmeier/CF-OCT-segmentation)]
+- [2026] **TRIAGE: Risk-Controlled Pseudo-Label Admission for Annotation-Efficient Semi-Supervised Retinal OCT Classification** [[paper](https://arxiv.org/abs/2608.14321)] [[code](https://github.com/mdahakash/TRIAGE)]
+- [2026] **Towards Investigating Residual Hearing Loss: Quantification of Fibrosis in a Novel Cochlear OCT Dataset** *https://doi.org/10.1109/TBME.2025.3537868* [[paper](https://arxiv.org/abs/2608.21189)] [[code](https://github.com/juliadietlmeier/CF-OCT-segmentation)]
 - [2026] **Uncertainty-Aware Multi-Source Retinal Fluid Segmentation in OCT** [[paper](https://arxiv.org/abs/2607.12212)]
 - [2026] **Calibrated Hybrid CNN-Transformer for Retinal OCT Classification** [[paper](https://arxiv.org/abs/2607.09809)]
 - [2026] **PC-Seg: Progressive Cross-View Consistency for 3D OCT Segmentation from Sparse 2D Annotations** [[paper](https://arxiv.org/abs/2607.17718)] [[code](https://github.com/gsisaoki/pc-seg-official)]
@@ -773,27 +782,27 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Spatial Normalization for Cross-Domain Retinal Layer Segmentation in Optical Coherence Tomography** [[paper](https://arxiv.org/abs/2607.16065)]
 - [2026] **DualDiT: A Conditional Dual-Output Diffusion Transformer for Joint OCT Image and Segmentation Mask Generation** [[paper](https://arxiv.org/abs/2607.29337)]
 - [2026] **EyeMVP: OCT-Informed Fundus Representation Learning via Paired CFP--OCT Pretraining** [[paper](https://arxiv.org/abs/2606.15129)]
-- [2026] **Full end-to-end diagnostic workflow automation of 3D OCT via foundation model-driven AI for retinal diseases** [[paper](https://arxiv.org/abs/2602.03302)]
+- [2026] **Full end-to-end diagnostic workflow automation of 3D OCT via foundation model-driven AI for retinal diseases** *https://doi.org/10.1038/s41746-026-03151-x* [[paper](https://arxiv.org/abs/2602.03302)]
 
 ##### 2025
 
-- [2025] **MIRAGE: Multimodal foundation model and benchmark for comprehensive retinal OCT image analysis** [[paper](https://arxiv.org/abs/2506.08900)]
+- [2025] **MIRAGE: Multimodal foundation model and benchmark for comprehensive retinal OCT image analysis** *https://doi.org/10.1038/s41746-025-01852-3* [[paper](https://arxiv.org/abs/2506.08900)] [[code](https://github.com/j-morano/MIRAGE)]
 - [2025] **Artificial Intelligence for Optical Coherence Tomography in Glaucoma** *Translational Vision Science & Technology* [[paper](https://doi.org/10.1167/tvst.14.1.27)]
 
 ##### 2024
 
 - [2024] **Optical coherence tomography: implications for neurology** *Current Opinion in Neurology* [[paper](https://doi.org/10.1097/wco.0000000000001340)]
 - [2024] **Home Based Optical Coherence Tomography** *IntechOpen eBooks* [[paper](https://doi.org/10.5772/intechopen.1008361)]
-- [2024] **OCTolyzer: Fully automatic toolkit for segmentation and feature extracting in optical coherence tomography and scanning laser ophthalmoscopy data** [[paper](https://arxiv.org/abs/2407.14128)]
+- [2024] **OCTolyzer: Fully automatic toolkit for segmentation and feature extracting in optical coherence tomography and scanning laser ophthalmoscopy data** [[paper](https://arxiv.org/abs/2407.14128)] [[code](https://github.com/jaburke166/OCTolyzer)]
 - [2024] **Texture Modeling in Optical Coherence Tomography Images** *CRC Press eBooks* [[paper](https://doi.org/10.1201/9780367486099-6)]
 - [2024] **Denoise method for Reflection Matrix Optical Coherence Tomography** *Optics Communications* [[paper](https://doi.org/10.1016/j.optcom.2024.130746)]
-- [2024] **Memory-efficient High-resolution OCT Volume Synthesis with Cascaded Amortized Latent Diffusion Models** [[paper](https://arxiv.org/abs/2405.16516)]
+- [2024] **Memory-efficient High-resolution OCT Volume Synthesis with Cascaded Amortized Latent Diffusion Models** [[paper](https://arxiv.org/abs/2405.16516)] [[code](https://github.com/nicetomeetu21/CA-LDM)]
 - [2024] **Less is more: Ensemble Learning for Retinal Disease Recognition Under Limited Resources** [[paper](https://arxiv.org/abs/2402.09747)]
 - [2024] **Measurements and Methods for the Segmentation of Optical Coherence Tomography Images** *SSRN Electronic Journal* [[paper](https://doi.org/10.2139/ssrn.4978358)]
 
 ##### 2023
 
-- [2023] **Retinal OCT Synthesis with Denoising Diffusion Probabilistic Models for Layer Segmentation** [[paper](https://arxiv.org/abs/2311.05479)]
+- [2023] **Retinal OCT Synthesis with Denoising Diffusion Probabilistic Models for Layer Segmentation** *https://doi.org/10.1109/ISBI56570.2024.10635836* [[paper](https://arxiv.org/abs/2311.05479)]
 - [2023] **Deep learning network to correct axial and coronal eye motion in 3D OCT retinal imaging** [[paper](https://arxiv.org/abs/2305.18361)]
 - [2023] **nnUNet RASPP for Retinal OCT Fluid Detection, Segmentation and Generalisation over Variations of Data Sources** [[paper](https://arxiv.org/abs/2302.13195)]
 
@@ -803,7 +812,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2021
 
-- [2021] **Demystifying Deep Learning Models for Retinal OCT Disease Classification using Explainable AI** [[paper](https://arxiv.org/abs/2111.03890)]
+- [2021] **Demystifying Deep Learning Models for Retinal OCT Disease Classification using Explainable AI** *https://doi.org/10.1109/CSDE53843.2021.9718400* [[paper](https://arxiv.org/abs/2111.03890)]
 
 [⬆ Back to top](#paper-list)
 
@@ -856,7 +865,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Correlation of intraocular pressure with retinal nerve fiber layer thickness in glaucoma** *Bioinformation* [[paper](https://doi.org/10.6026/973206300226310)]
 - [2026] **Tumores oculares pediátricos retinianos y no retinianos: avances en el diagnóstico clínico y la caracterización por imágenes** *Revista Científica Arbitrada en Investigaciones de la Salud GESTAR* [[paper](https://journalgestar.org/index.php/gestar/article/view/439)]
 - [2026] **The use of artificial intelligence in the diagnosis and monitoring of retinal diseases: analysis of clinical effectiveness and prospects for implementation into domestic protocols (a review)** *Ophthalmology Reports* [[paper](https://doi.org/10.17816/ov706112)]
-- [2026] **Scene Graph-Driven Haptic Feedback for Safety Enhancement in Robotic Ophthalmic Surgery via Physically Simulated iOCT** [[paper](https://arxiv.org/abs/2609.07857)]
+- [2026] **Scene Graph-Driven Haptic Feedback for Safety Enhancement in Robotic Ophthalmic Surgery via Physically Simulated iOCT** *https://doi.org/10.1109/BioRob66782.2026.11681904* [[paper](https://arxiv.org/abs/2609.07857)]
 - [2026] **From Morphology to Biomarkers: Optical Coherence Tomography in Corneal Disease** *Diseases* [[paper](https://doi.org/10.3390/diseases14090336)]
 - [2026] **Clinical and Optical Coherence Tomography Characteristics of Large Primary Macular Holes** *Journal of Current Science and Technology* [[paper](https://doi.org/10.59796/jcst.v16n4.2026.223)]
 - [2026] **Characterization of the optical disc in the population of Cartagena, Colombia, by means of optical coherence tomography** *Revista Mexicana de Oftalmología (English Edition)* [[paper](https://doi.org/10.24875/rmoe.m24000299)]
@@ -924,7 +933,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Optical Coherence Tomography–Guided Calcium Modification for a Complex Calcified Nodule With Circumferential Calcium** *JACC Case Reports* [[paper](https://doi.org/10.1016/j.jaccas.2026.110648)]
 - [2026] **Anterior segment optical coherence tomography image spatial features in the retro-iris space** *Journal of the European Optical Society Rapid Publications* [[paper](https://doi.org/10.1051/jeos/2026068)]
 - [2026] **Experimentally Derived Design Rules for Engineering Scattering in Plasmonic Nanomaterials for Optical Coherence Tomography (OCT)** *ACS Applied Nano Materials* [[paper](https://doi.org/10.1021/acsanm.6c03556)]
-- [2026] **P1 Can anterior segment optical coherence tomography (AS-OCT) detect inflammation within the anterior chamber?** [[paper](https://doi.org/10.1136/bmjophth-2026-biposa.20)]
+- [2026] **P1 Can anterior segment optical coherence tomography (AS-OCT) detect inflammation within the anterior chamber?** *BMJ Open Ophthalmology* [[paper](https://doi.org/10.1136/bmjophth-2026-biposa.20)]
 - [2026] **Clinical profile and optical coherence tomography-based morphological characteristics of coronary in-stent restenosis: A cross-sectional study** *Indian Heart Journal* [[paper](https://doi.org/10.1016/j.ihj.2026.10.001)]
 - [2026] **Robotic Optical Coherence Tomography-Guided Geometric Modeling of Soft Tissue: 3D Representations for Data-Driven Closed-Loop Shape Control** [[paper](https://arxiv.org/abs/2610.32961)]
 - [2026] **Myocardial infarction caused by plaque rupture in a previously nonsevere lipidic coronary lesion: optical coherence tomography insights** *Coronary Artery Disease* [[paper](https://doi.org/10.1097/mca.0000000000001684)]
@@ -1049,7 +1058,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Optical coherence tomography for dynamic monitoring of resin infiltration kinetics: an exploratory ex vivo study** *Journal of Dentistry* [[paper](https://doi.org/10.1016/j.jdent.2026.107038)]
 - [2026] **Optical Attenuation Analysis of Biofilm Formation on Dental Prostheses Using Time-Domain Optical Coherence Tomography and Atomic Force Microscopy** *Dentistry Journal* [[paper](https://doi.org/10.3390/dj14090563)]
 - [2026] **PEGylated Superparamagnetic Iron Oxide Nanoparticles as Contrast‐Enhancing Agents for Swept‐Source Optical Coherence Tomography of Biological Tissue** *Journal of Biophotonics* [[paper](https://doi.org/10.1002/jbio.70367)]
-- [2026] **Quantum metrology with undetected mid-infrared photons for applied non-destructive testing** [[paper](https://arxiv.org/abs/2607.12653)]
+- [2026] **Quantum metrology with undetected mid-infrared photons for applied non-destructive testing** *https://doi.org/10.1007/s00502-026-01428-3* [[paper](https://arxiv.org/abs/2607.12653)]
 - [2026] **Quantitative Multi-Modal Optical Coherence Photoacoustic Elastography** [[paper](https://arxiv.org/abs/2606.18990)]
 - [2026] **Novel Uses of Optical Coherence Tomography in Periodontology** *Journal of Dental Research* [[paper](https://doi.org/10.1177/00220345251410056)]
 
@@ -1077,7 +1086,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 - [2026] **Late-onset filtering bleb complications: A review** *Survey of Ophthalmology* [[paper](https://doi.org/10.1016/j.survophthal.2026.11.004)]
 - [2026] **Clinical Management of a Punctal Keratinizing Cyst: A Case Report and Literature Review** *Cureus* [[paper](https://doi.org/10.7759/cureus.118411)]
-- [2026] **Review for "Fibre bundle optical coherence tomography using angled divergent illumination"** [[paper](https://doi.org/10.1088/2040-8986/aeabb3/v3/review1)]
+- [2026] **Review for "Fibre bundle optical coherence tomography using angled divergent illumination"** *Publons reviews and discussion* [[paper](https://doi.org/10.1088/2040-8986/aeabb3/v3/review1)]
 - [2026] **The many visualizations of dynamic optical coherence tomography** *Biomedical Instrumentation* [[paper](https://doi.org/10.1016/j.bmi.2026.100053)]
 
 ##### 2025
@@ -1338,7 +1347,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Artificial intelligence-driven imaging in sickle cell retinopathy: Advancing early detection, risk stratification, and precision ophthalmology** *Artificial Intelligence in Medical Imaging* [[paper](https://doi.org/10.35711/aimi.124716)]
 - [2026] **OCTA Vessel Segmentation via UNet Transformers and Deformable Receptive Fields: A Motion-Artefact-Resilient Deep Learning Framework** *Journal of Imaging Informatics in Medicine* [[paper](https://doi.org/10.1007/s10278-026-02379-z)]
 - [2026] **Neurovascular Dysfunction in Retinal Diseases: Biological Mechanisms and Emerging AI-based diagnostic approaches** *Oxford Journal of Student Scholarship* [[paper](https://doi.org/10.65161/rec9znstx6bcggoya)]
-- [2026] **P-10 The therapeutic effects of stem cells on visual acuity in patients with dry age-related macular degeneration and Stargardt disease: a critical review with a systematic approach** [[paper](https://doi.org/10.1136/bmjophth-2026-wvuk.15)]
+- [2026] **P-10 The therapeutic effects of stem cells on visual acuity in patients with dry age-related macular degeneration and Stargardt disease: a critical review with a systematic approach** *BMJ Open Ophthalmology* [[paper](https://doi.org/10.1136/bmjophth-2026-wvuk.15)]
 - [2026] **Evaluation of the Safety and Therapeutic Range of Nanosecond Laser Treatment in Rabbits** *Clinical and Experimental Ophthalmology* [[paper](https://doi.org/10.1111/ceo.70179)]
 - [2026] **Sustained intrascleral drug delivery using hollow microneedles to target posterior segment eye diseases** *Research Portal (Queen's University Belfast)* [[paper](https://pure.qub.ac.uk/en/studentTheses/b2989a3a-3796-4f83-b0d0-7a689aa68d99)]
 - [2026] **Retinal hyperspectral imaging biomarkers of Alzheimer’s disease** *Research Online (Edith Cowan University)* [[paper](https://ro.ecu.edu.au/theses/3125)]
@@ -1400,7 +1409,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Multimodal Imaging of Fundus Abnormalities in Stickler Syndrome: Characterization of 15 Distinct Features Using Ultra-Widefield Swept-Source OCT Angiography** *Ophthalmology Science* [[paper](https://doi.org/10.1016/j.xops.2026.101397)]
 - [2026] **Retinal Microvascular Changes Associated with Concurrent Morphologic/Hematologic Response to Induction Therapy in Acute Leukemia: An Exploratory Prospective Wide-Field Swept-Source OCT Angiography Study** *Diagnostics* [[paper](https://doi.org/10.3390/diagnostics16182940)]
 - [2026] **Impact of Diabetes on Outcomes of Contemporary PCI Guided by OCT vs Angiography** *JACC: Cardiovascular Interventions* [[paper](https://doi.org/10.1016/j.jcin.2026.06.028)]
-- [2026] **Propagating Structural Guidance: Synthesizing Fluorescein Angiography from Fundus Images and Sparse OCT Scans** *Lecture notes in computer science* [[paper](https://arxiv.org/abs/2606.16234)]
+- [2026] **Propagating Structural Guidance: Synthesizing Fluorescein Angiography from Fundus Images and Sparse OCT Scans** *Lecture notes in computer science* [[paper](https://arxiv.org/abs/2606.16234)] [[code](https://github.com/while-plus/OCT-guide-FFA-Syn)]
 - [2026] **Intravascular Imaging–Guided Versus Angiography-Guided Percutaneous Coronary Intervention: A Reconstructed Individual Participant Data Meta-Analysis of Randomized Controlled Trials of IVUS- and OCT-Guided Strategies** *European Heart Journal Open* [[paper](https://doi.org/10.1093/ehjopen/oeag136)]
 - [2026] **Evaluation of Neointimal Coverage After Guiding De-escalation of Antiplatelet Treatment in Patients with ST-elevation Myocardial Infarction Undergoing Percutaneous Coronary Intervention by Optical Coherence Tomography or Angiography: Rationale and Design of the DAPT-OCT Study** *Clinical Medicine Insights Cardiology* [[paper](https://doi.org/10.1177/11795468251394483)]
 - [2026] **FlowOCT: Wavelet Flow Matching for OCT-to-OCTA Translation** *International Joint Conference on Artificial Intelligence* [[paper](https://doi.org/10.24963/ijcai.2026/213)]
@@ -1922,7 +1931,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 - [2026] **Das Auge als Spiegel des Herzens – Retinale Befunde bei Herzinsuffizienz und kardiovaskulären Erkrankungen** *Zeitschrift für Gerontologie und Geriatrie* [[paper](https://doi.org/10.1007/s00391-026-02667-x)]
 - [2026] **Acute macular neuroretinopathy in a second-trimester pregnant patient: A case report and literature review** [[paper](https://doi.org/10.5348/100059z17na2026cr)]
 - [2026] **Type 4 macular neovascularisation arising from a congenital toxoplasmosis scar** *Eye* [[paper](https://doi.org/10.1038/s41433-026-04963-7)]
-- [2026] **Unsupervised Learning Techniques for Discovery of Novel Retinal Biomarkers** [[paper](https://doi.org/10.1002/9781394486090.ch11)]
+- [2026] **Unsupervised Learning Techniques for Discovery of Novel Retinal Biomarkers** *Wiley eBooks* [[paper](https://doi.org/10.1002/9781394486090.ch11)]
 - [2026] **Structural changes in the retinal layers of patients with Steinert disease** *Frontiers in Ophthalmology* [[paper](https://doi.org/10.3389/fopht.2026.1959492)]
 - [2026] **Genetic insights into foveal morphology and its associations with pigmentation and age-related macular degeneration** *Research Explorer (The University of Manchester)* [[paper](https://research.manchester.ac.uk/en/publications/7d74f27f-3fd8-4bc0-927f-a4b2eb141913)]
 - [2026] **Exploring retinal changes in Dementia and Multiple Sclerosis** *Research Portal (Queen's University Belfast)* [[paper](https://pure.qub.ac.uk/en/studentTheses/260d10d4-cc02-4a18-8f28-48e5918f6113)]
@@ -2101,7 +2110,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2025
 
-- [2025] **3D Deep-learning-based Segmentation of Human Skin Sweat Glands and Their 3D Morphological Response to Temperature Variations** [[paper](https://arxiv.org/abs/2504.17255)]
+- [2025] **3D Deep-learning-based Segmentation of Human Skin Sweat Glands and Their 3D Morphological Response to Temperature Variations** *https://doi.org/10.1109/TMI.2025.3593284* [[paper](https://arxiv.org/abs/2504.17255)]
 
 ##### 2023
 
@@ -2173,7 +2182,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2021
 
-- [2021] **Cervical Optical Coherence Tomography Image Classification Based on Contrastive Self-Supervised Texture Learning** [[paper](https://arxiv.org/abs/2108.05081)]
+- [2021] **Cervical Optical Coherence Tomography Image Classification Based on Contrastive Self-Supervised Texture Learning** *https://doi.org/10.1002/mp.15630* [[paper](https://arxiv.org/abs/2108.05081)]
 - [2021] **OCT Capillary Depth Measurement in Copper Micro Welding Using Green Lasers** *Applied Sciences* [[paper](https://doi.org/10.3390/app11062655)]
 
 ##### 2020
@@ -2235,7 +2244,7 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 ##### 2021
 
 - [2021] **Stance Detection Benchmark: How Robust is Your Stance Detection?** *K&uuml;nstliche Intell.* [[paper](https://doi.org/10.1007/s13218-021-00714-w)]
-- [2021] **BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models** *arXiv (Cornell University)* [[paper](https://arxiv.org/abs/2104.08663)]
+- [2021] **BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models** *arXiv (Cornell University)* [[paper](https://arxiv.org/abs/2104.08663)] [[code](https://github.com/UKPLab/beir)]
 
 ##### 2017
 
@@ -2252,11 +2261,11 @@ This repo is designed to be driven by coding agents (OpenCode, Claude Code, …)
 
 ##### 2023
 
-- [2023] **OCTDL: Optical Coherence Tomography Dataset for Image-Based Deep Learning Methods** [[paper](https://arxiv.org/abs/2312.08255)]
+- [2023] **OCTDL: Optical Coherence Tomography Dataset for Image-Based Deep Learning Methods** *https://doi.org/10.1038/s41597-024-03182-7* [[paper](https://arxiv.org/abs/2312.08255)]
 
 ##### 2022
 
-- [2022] **Inflation of test accuracy due to data leakage in deep learning -based classification of OCT images** [[paper](https://arxiv.org/abs/2202.12267)]
+- [2022] **Inflation of test accuracy due to data leakage in deep learning -based classification of OCT images** *https://doi.org/10.1038/s41597-022-01618-6* [[paper](https://arxiv.org/abs/2202.12267)]
 
 [⬆ Back to top](#paper-list)
 
@@ -2352,13 +2361,13 @@ Sources: **arXiv** 118 (7%).
 | Keyword | Papers | Burst |
 |---------|--------|-------|
 | foundation model | 11 | 1.41 |
-| classification | 90 | 1.19 |
-| dataset | 83 | 1.17 |
-| spectral-domain | 54 | 1.17 |
-| macular degeneration | 57 | 1.05 |
-| segmentation | 74 | 1.04 |
-| plaque | 71 | 1.04 |
-| retina | 537 | 1.01 |
+| spectral-domain | 59 | 1.18 |
+| classification | 94 | 1.17 |
+| dataset | 89 | 1.05 |
+| plaque | 71 | 1.03 |
+| macular degeneration | 59 | 1.03 |
+| segmentation | 78 | 1.02 |
+| retina | 547 | 1.01 |
 
 ### Top venues
 

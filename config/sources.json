@@ -745,6 +745,69 @@
       "kind": "assumption",
       "doi": "10.1016/j.jmatprotec.2026.119292",
       "assumption": "Temperature coefficient of the effective absorptivity used by the 2-D model: A(T) = A0 * (1 + coeff * (T - 20 degC)). The idea comes from Aryan et al. 2026, 'Experimental and computational study of temperature- and angle-dependent laser absorption in keyhole welding of copper along non-linear paths' (doi:10.1016/j.jmatprotec.2026.119292), which resolves Fresnel absorption as a function of temperature and angle in a VOF + ray-tracing solver. The embedded snapshot prints no coefficient, so 0.0003 1/K is a labelled model choice, not a measured optical constant and not a fit. It is a small-signal slope (factor 1.29 at 1000 degC, 1.73 at 2450 degC), clamped at a positive floor; it does not model angle dependence, multiple reflections or plume chemistry."
+    },
+    "oct.ici_line_rate_hz": {
+      "value": 312000.0,
+      "unit": "Hz",
+      "kind": "sourced",
+      "doi": "10.1364/ol.39.006217",
+      "evidence": "Webster et al. 2014, Optics Letters 39 (2014) 6217 (embedded corpus): 'inline coherent imaging (ICI), with line rates up to 312 kHz and microsecond-duration capture times' - a published line-rate anchor, not a WeldScope sensor measurement."
+    },
+    "oct.fusion_accuracy_pct": {
+      "value": 87.0,
+      "unit": "%",
+      "kind": "sourced",
+      "doi": "10.2351/7.0000803",
+      "evidence": "Brezan et al. 2023, Journal of Laser Applications (embedded corpus): OCT plus photodiode fusion reached '87 % classification accuracy of the tested welding scenarios'. A published classifier accuracy, not a station pass rate or a measured yield."
+    },
+    "oct.gas_tightness_accuracy_pct": {
+      "value": 96.0,
+      "unit": "%",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2025.113441",
+      "evidence": "Multimodal SWIR/audio fusion for laser-welded bipolar plates (embedded corpus): 'a classification accuracy of 96 %'. A published classifier accuracy, not a station pass rate."
+    },
+    "oct.seam_tracking_rmse_um": {
+      "value": 22.2,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.1016/j.optlastec.2026.116735",
+      "evidence": "Klaiber et al. 2026, Optics & Laser Technology (embedded corpus): 'a root mean square tracking error of 22.2 um' with all evaluated trajectory points below 100 um. A published seam-localization error, not an OCT depth accuracy."
+    },
+    "oct.weld_speed_max_mm_s": {
+      "value": 800.0,
+      "unit": "mm/s",
+      "kind": "sourced",
+      "doi": "10.1016/j.jajp.2026.100396",
+      "evidence": "Dib & Demir 2026 (embedded corpus): the procedure 'was able to monitor keyhole depths for weld speeds of up to 800 mm/s using only the single-mode beam'. A published operating speed, not a WeldScope limit."
+    },
+    "oct.micro_depth_max_um": {
+      "value": 1000.0,
+      "unit": "um",
+      "kind": "sourced",
+      "doi": "10.3390/app11062655",
+      "evidence": "OCT capillary depth measurement in copper micro welding with green lasers (embedded corpus): 'monitoring of the capillary depth ... with welding depth of up to 1 mm'. A published range, not a measured WeldScope depth."
+    },
+    "oct.xray_agreement_pct": {
+      "value": 80.0,
+      "unit": "%",
+      "kind": "sourced",
+      "doi": "10.1016/j.addma.2023.103798",
+      "evidence": "Fleming et al. 2023, Additive Manufacturing (embedded corpus): 'more than 80 % within +-14 um' of synchrotron X-ray keyhole depth. A published agreement rate, not a calibration of this model."
+    },
+    "oct.porosity_rmse": {
+      "value": 1.35,
+      "unit": "1",
+      "kind": "sourced",
+      "doi": "10.2351/7.0002164",
+      "evidence": "Universal physics-informed ML for porosity in high-power laser beam welding (embedded corpus): 'A general root mean square error of 1.35'. A published porosity-prediction error, not a WeldScope measurement."
+    },
+    "oct.spatter_mAP": {
+      "value": 0.85,
+      "unit": "1",
+      "kind": "sourced",
+      "doi": "10.3390/s26061825",
+      "evidence": "Spatter-feature ML defect detection (embedded corpus): 'mean Average Precision (mAP) of 0.85'. A published defect-detection metric, not a weld pass rate."
     }
   }
 }

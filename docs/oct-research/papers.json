@@ -402,7 +402,7 @@
    "Matthias Wolfgang",
    "Stefan Klinken"
   ],
-  "abstract": "",
+  "abstract": "In oral film manufacturing, the dose of the active pharmaceutical ingredient is set by cutting the cast film into portions of defined area, which makes film thickness a critical quality attribute and an attractive target for calibration-free in-process measurement. This study evaluated Optical Coherence Tomography (OCT) to monitor film thickness of oral films along the offline-to-inline continuum. A galvanometer-scanning spectral-domain OCT system, acquiring full two-dimensional cross-sections, was applied offline to cast films and inline above the moving, dried film of a continuous coating line. An OSeeT Pharma 1D sensor, which acquires depth profiles at a fixed lateral position and evaluates the interfaces within the instrument, was operated on a custom-built conveying bench reproducing continuous film movement. Offline, OCT resolved internal defects, including air bubbles, insoluble inclusions and the interlayer boundary of bilayer films. Preliminary observations further indicated its potential to detect storage-related microstructural changes. OCT consistently yielded higher thickness values than a manually operated micrometer screw, with potential contributing factors, including film compression during contact measurement and the assumption of a constant refractive index, being discussed. Inline, thickness variations induced by deliberate variation of pump rate, coating knife height and liner speed were resolved for three different polymeric film formers, with thickness values extracted by post-processing of the recorded cross-sections, although evaluable frames were lost wherever the moving film left the set focal range. The OSeeT sensor returned stable thickness, roughness and homogeneity along the entire film length and reproduced the same systematic offset against the micrometer screw reference, delivering these values continuously and without post-processing. Structural information therefore remains available alongside continuous monitoring if the acquisition is configured to retain it. The main obstacles to the use of OCT as an inline Process Analytical Technology in continuous oral film manufacturing therefore lie in system integration, i.e. mechanical film guidance, automated onboard evaluation and image retention, rather than in the optical performance of the instruments.",
   "venue": "Journal of Pharmaceutical Sciences"
  },
  {
@@ -444,7 +444,7 @@
    "Sant Kumar",
    "Gianluca Calogero Campo"
   ],
-  "abstract": "",
+  "abstract": "BACKGROUND: Post-percutaneous coronary intervention (PCI) optimization remains largely driven by intravascular imaging, potentially leading to overtreatment of functionally irrelevant findings. OBJECTIVES: To compare the impact of optical coherence tomography (OCT), angiography-derived fractional flow reserve (FFRangio), and the integration of imaging and physiology (OCT-FFR) on post-PCI optimization strategies. METHODS: Among patients included in the AQVA-I and II trials, we selected those receiving post-PCI OCT (n = 79). Physiology reconstruction based on OCT traces was obtained in 76 OCT runs. One operator, blinded to the post-PCI optimization procedural plan and to final PCI result, planned the procedure according to FFRangio, OCT and OCT-FFR. The primary endpoint was the rate of any additional post-PCI optimization maneuver. Secondary endpoints included type of optimization strategy and pairwise differences between modalities. RESULTS: Among 79 patients, 76 had complete triplet data. The rate of any additional post-PCI optimization was highest with OCT (33/76, 43.4%), followed by OCT-FFR (26/76, 34.2%) and lowest with FFRangio (5/76, 6.6%) (overall p < 0.001). The overall rate of any additional maneuver was not significantly different between OCT and OCT-FFR (absolute paired difference 2.6%; adjusted p = 0.500). Recommendations for edge dissection stenting, post-dilation for stent underexpansion, and post-dilation for malapposition were identical between OCT and OCT-FFR. In contrast, additional stenting of adjacent segments was reduced with OCT-FFR compared with OCT (4/76 [5.3%] vs 12/76 [15.8%]) and was recommended at the same rate as with FFRangio (4/76 [5.3%]). CONCLUSIONS: OCT guidance is associated with a higher rate of post-PCI optimization maneuvers compared with FFRangio, reflecting its sensitivity to morphological abnormalities. Integration of functional assessment through OCT-FFR significantly reduces additional stenting in segments defined as 5 mm proximal and distal to the stent edges, while preserving treatment of clinically relevant mechanical complications.",
   "venue": "Cardiovascular revascularization medicine"
  },
  {
@@ -795,7 +795,7 @@
    "Jinchang Tian",
    "Yue Tao"
   ],
-  "abstract": "",
+  "abstract": "Zebrafish are widely used in medical research because their ocular structure is highly similar to that of humans. Current research focuses on accurately visualizing the ocular structures of live zebrafish. Previous studies were conducted using specialized animal spectral-domain optical coherence tomography (SD-OCT) equipment, in which animals were examined in air. In this study, we introduce a standardized protocol using a commercially available swept-source OCT (SS-OCT) system to image the ocular structures of live zebrafish. This protocol addresses two limitations of previous protocols: the extra costs and equipment scarcity associated with specialized animal-specific devices, as well as the challenges associated with examining zebrafish out of water. In this study, we present a protocol for acquiring multimodal images-including corneal, lens, axial length, retinal structure, and OCTA images from zebrafish using SS-OCT. The protocol provided in this study is applicable to various models of commercially available OCT systems and supports clinical researchers conducting related studies.",
   "venue": "Journal of Visualized Experiments"
  },
  {
@@ -823,7 +823,7 @@
    "Nicole Mariantonia Cancelliere",
    "Pedro Nicolas Lylyk"
   ],
-  "abstract": "",
+  "abstract": "The clinical value of OCT to improve patient outcomes remains to be demonstrated and will require future studies. CONCLUSIONSIn this report, the use of neuro-dedicated OCT imaging provided critical insights complementary to conventional angiographic techniques, which assisted procedural guidance and successful intervention.",
   "venue": "Stroke Vascular and Interventional Neurology"
  },
  {
@@ -974,7 +974,7 @@
   "authors": [
    "Isabelle Kelly"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography (OCT) is increasingly used to monitor children with idiopathic intracranial hypertension (IIH), in whom visual field testing can be unreliable. This letter responds to Shemesh et al's study describing the time course of retinal nerve fibre layer (RNFL) and ganglion cell complex thinning in paediatric IIH.I put forward three points: that several inconsistencies in the reporting should be clarified, that the association between time to nadir and cumulative acetazolamide dose may be partly built into the analysis, and that the comparison with adults is not sufficient to support the conclusion that children stabilise earlier.I read, with interest, the study by Shemesh et al exploring longitudinal OCT indices in a cohort of children with IIH. 1 As a junior doctor with an interest in ophthalmology, I appreciate the value of an objective and repeatable measure in a population in which visual field testing can be difficult, and I welcome the authors' efforts to characterise the paediatric disease course. Shemesh et al retrospectively analysed 26 children and concluded that anatomical stabilisation occurs at approximately 5.8 months, which is earlier than reported in adults. 1 However, I found that several aspects of the reporting and analysis make it difficult to interpret these findings with confidence. Whilst I recognise that the authors describe their inferential findings as hypothesis-generating, there are several inconsistencies that should be clarified. Of 58 potential participants, 32 were reportedly excluded, but the numbered reasons sum to 31, and no number is given for patients lacking three consecutive scans demonstrating a nadir. The inclusion criteria require four consecutive high-quality OCT scans, whereas the nadir is defined over three. Furthermore, the abstract states that there was some association between younger age and nadir RNFL thickness, whereas the results report that lower nadir RNFL correlated with older age (r = -0.44,P = 0.02).I suggest that a participant flow diagram, as recommended by the STROBE statement, 2 and a corrected abstract would help readers to interpret the findings. In addition, longer time to nadir correlated with a higher cumulative acetazolamide dose per kilogram (r = 0.6, P = 0.0007). 1 As cumulative dose increases with time on treatment, this association is likely to be at least partly inevitable, rather than evidence that treatment intensity delays stabilisation. Sixteen of the 26 children were still taking acetazolamide at the nadir appointment, so the nadir may reflect treatment status as well as the natural course of the disease.I propose that reporting the mean daily dose per kilogram, and comparing children who were and were not on treatment at nadir, would clarify this relationship. Finally, the conclusion that stabilisation occurs earlier in children rests on a comparison with a separate adult cohort of 99 patients from the same centre, in which the mean time to nadir was 7.9 ± 6.3 months.3 No formal statistical comparison was made, and the wide standard deviation in adults overlaps substantially with the paediatric estimate of 5.8 ± 2.9 months.I view it as a missed opportunity that the two cohorts, which share a centre and an overlapping study period, were not analysed together with age group as a variable, using the same definition of nadir and the same statistical approach.",
   "venue": "Eye and Brain"
  },
  {
@@ -1058,7 +1058,7 @@
    "Mehedi Rizvi",
    "Joseph Tracy"
   ],
-  "abstract": "",
+  "abstract": "We show how magnetic gold nanorods (MagGNRs), which enable external manipulation of plasmon-resonant, polarized light scattering within a compact package (104 × 48 nm), are favorable as contrast agents in magnetomotive optical coherence tomography (MM-OCT). A quantitative model for fractional modulation of polarized OCT signals via magnetic anisotropy-enabled alignment of MagGNRs is presented and compared to experimental findings. Laterally and axially directed magnetic fields provide fractional modulations of up to 23% and -16%, respectively, with temporal responsivity exceeding 160 Hz in water. MM-OCT imaging of MagGNRs provides a high contrast-to-noise ratio, high specificity, and scattered light intensities similar to those of tissue, all at sub-nanomolar concentrations. As such, MagGNRs exhibit an excellent profile for biomedical imaging applications.",
   "venue": "Optical Materials Express"
  },
  {
@@ -1156,7 +1156,7 @@
    "Mayada Salama",
    "Adel Zaky"
   ],
-  "abstract": "",
+  "abstract": "Background: Amblyopia may arise from early-life factors like strabismus, refractive anomalies (ametropia and/or anisometropia), or visual deprivation. Aim and objectives: To assess the thickness of the macula, nerve fiber layer, and ganglion cell layer in anisometropic amblyopia eyes using optical coherence tomography (OCT) before and after part-time occlusion therapy. Subjects and methods: At Menoufia University Hospital, a prospective case series study was carried out between June 2021 and June 2022. Result: Prior to occlusion therapy, the amblyopic eyes' BCVA ranged from 0 to 0.7 (logMAR), with a mean of 0.182±0.186 (logMAR). Following occlusion therapy, the amblyopic eyes' BCVA ranged from 0 to 0.7 (logMAR), with a mean of 0.184±0.183 (logMAR). Conclusion: Both the superior quadrant of the inner macula and the mean central macular thickness were thicker following part-time occlusion treatment than they were prior to treatment. No significant changes were observed in the thickness of the ganglion cell layer, retinal nerve fiber layer, or macula after intermittent occlusion therapy.",
   "venue": "Al-Azhar International Medical Journal /Al-Azhar International Medical Journal"
  },
  {
@@ -1197,7 +1197,7 @@
    "Ahmed M. Youssef",
    "Ahmed Abdelmohsen Ayoub"
   ],
-  "abstract": "",
+  "abstract": "Background: Proliferative diabetic retinopathy (PDR) is a vision-threatening microvascular complication of diabetes. Panretinal photocoagulation (PRP) remains the established treatment, yet its impact on macular microvasculature remains incompletely characterized. Geometric perfusion deficit (GPD) is a novel optical coherence tomography angiography (OCTA) biomarker offering a more physiologically relevant measure of retinal ischemia than conventional vessel density. Aim: To evaluate changes in macular microvasculature, including vessel density (VD), foveal avascular zone (FAZ) morphology, and GPD, following PRP in PDR patients, and to correlate these changes with best-corrected visual acuity (BCVA). Patients and methods: This prospective study included 30 eyes of 30 adults with PDR. OCTA (3×3 mm scans) was performed at baseline, 3, and 6 months post-PRP. Parameters included superficial VD, FAZ area, perimeter, circularity, and GPD. GPD and FAZ metrics were analyzed using a custom ImageJ macro. BCVA was recorded in logMAR. Statistical analysis included repeated-measures ANOVA, Friedman test, and Spearman correlation. Results: Best-corrected visual acuity (BCVA), VD, and FAZ metrics (area, perimeter, circularity) showed no statistically significant changes. GPD demonstrated a significant progressive improvement (F (2,58)=17.800; p<0.001; ηp²=0.381), from 15.7±7.2% at baseline to 12.7±6.6% at 6 months. Alterations in GPD demonstrated a strong correlation with BCVA outcomes (ρ=0.648; p<0.001). Conclusion: Geometric perfusion deficit (GPD) is a sensitive OCTA biomarker of microvascular improvement following PRP, outperforming conventional metrics and showing strong functional correlation with BCVA.",
   "venue": "Al-Azhar International Medical Journal /Al-Azhar International Medical Journal"
  },
  {
@@ -2577,7 +2577,7 @@
    "Daniel Farfán",
    "Vladimir Ocegueda-Hernández"
   ],
-  "abstract": "",
+  "abstract": "In in vitro fertilization (IVF), oocytes enclosed in cumulus–oocyte complexes (COCs) must be found in opaque follicular fluid, where transmitted brightfield microscopy (TBM) can miss them. We evaluated whether spectral-domain optical coherence tomography (OCT; 900 nm central wavelength, 3.0 µ m axial resolution in air) combined with a real-time detection transformer (RT-DETR) detects oocyte presence within intact bovine COCs. On an independent test set of 141 wells, with post-denudation confirmation as the reference standard, six embryologists assessing static TBM images detected 65.6–87.0% of oocytes; OCT–RT-DETR detected 99.2% (95% CI 95.8–100%), with 90.0% specificity. OCT-based detection could provide an operator-independent input to automated oocyte search.",
   "venue": "Optics Continuum"
  },
  {
@@ -2835,7 +2835,7 @@
   "authors": [
    "Takenari Fujio"
   ],
-  "abstract": "",
+  "abstract": "Fourier-domain optical coherence tomography (FD-OCT) reconstructs axial reflectivity from spectral Fourier measurements, but practical acquisition grids are generally nonuniform in wavenumber and may also be deliberately thinned. Frame-based reconstruction from nonuniform OCT samples is established; the unresolved acquisition-side question is whether a proposed spectral mask can be certified as stably invertible before a reconstruction algorithm is chosen. We formulate a finite weighted Fourier model in which the lower frame bound serves as a prospective stability certificate. A known diagonal unit-modulus dispersion phase leaves the frame bounds unchanged, whereas phase-model mismatch obeys an explicit condition-number-weighted error bound. We then introduce frame-certified gap filling (FCGF), a deterministic mask heuristic that combines an unweighted column-pivoted QR core with midpoint filling of the largest admissible wavenumber gaps, followed by frame-bound certification. In a controlled benchmark with 192 wavelength-uniform candidates and a 48-dimensional reconstruction space, FCGF at critical sampling (M = N=48) achieved median normalized reconstruction error 0.0179, compared with 0.0203 for nearest k-uniform sampling and 0.0506 for detector-index thinning. Its advantage diminished under oversampling. Across ordinary random masks, the sample-count-normalized lower frame bound strongly anticorrelated with reconstruction error (pooled Spearman \\(\\:\\rho\\:=-0.994\\)), whereas a coverage-controlled stratified-random baseline largely removed catastrophic failures. The study identifies a narrow but practical role for Fourier-frame certification in acquisition design; it does not replace established nonuniform reconstruction or sparsity-based methods. Mathematics Subject Classification: 42C15; 94A20; 65T50",
   "venue": "Research Square"
  },
  {
@@ -2863,7 +2863,7 @@
    "Arthur Sureau",
    "Laurent M. Mugnier"
   ],
-  "abstract": "",
+  "abstract": "Building on partially coherent imaging theory, we develop a quantitative framework for full-field optical coherence tomography (FFOCT) that jointly accounts for spatial coherence and optical aberrations. We introduce performance metrics that separate lateral-resolution degradation from interferometric signal loss through a flux-shape factorization and an interferometric Strehl ratio. This factorization enables a rigorous analysis of the trade-off between resolution and signal level as a function of aberration amplitude and spatial coherence. Within this framework, we formulate an interferometric Maréchal criterion to evaluate aberration tolerance across coherence regimes. The model predicts a mode-dependent optimum in aberration tolerance. For defocus, astigmatism, and trefoil, the optimum occurs at an intermediate partial-coherence regime corresponding to a degree of spatial incoherence of approximately 0.8 on a scale from 0 (fully coherent) to 1 (limiting incoherent); coma instead remains best tolerated near the limiting incoherent regime. Finally, we provide practical FFOCT design guidelines for adaptive optics and computational correction strategies under realistic coherence conditions.",
   "venue": "Optics Express"
  },
  {
@@ -3168,7 +3168,7 @@
    "Choi Jessy"
   ],
   "abstract": "‘ Detection of anterior-uveitis standardly relies on slit-lamp biomicroscopy with subjective grading using international Standardised Uveitis Nomenclature (SUN), which is prone to inter-observer variability. AS-OCT offers a potential objective alternative by detecting and quantifying hyper-reflective particles within the anterior chamber, as digital biomarkers of inflammation. This systematic review, using meta-analytic approach, evaluated AS-OCT in detecting and quantifying inflammation. A PROSPERO-registered protocol guided comprehensive literature search. Of 466 identified studies, 21 met eligibility criteria (AS-OCT, hyper-reflective particles, anterior-chamber). Included studies encompassed diverse age-groups and clinical conditions. Twenty nine percent incorporated healthy controls, but none examined healthy adults exclusively. Marked heterogeneity was observed across inclusion criteria, imaging protocols, scan acquisition and quantification methods. Automated particle counting was reported in 47.62%, commonly using image-processing software, while others used manual or combined approaches. Definitions of hyper-reflective particles were inconsistent, with eight studies lacking defined pixel-size threshold and others ranging from qualitative descriptors to ≥50 pixels. Although studies consistently reported positive correlations between AS-OCT findings and SUN grading, pooled data revealed substantial overlap in particle counts across all SUN grades, limiting direct clinical translation. AS-OCT demonstrates strong potential as an objective tool for detecting anterior chamber inflammation but is currently constrained by methodological inconsistency. Significant heterogeneity in imaging protocols, particle definitions, and quantification methods restricts comparability and clinical translation. Establishing minimum technical standards is essential to improve reproducibility and applicability. Future research should include healthy adult normative data, longitudinal assessment, and development of automated AI-supported analysis. Standardisation will be key to enabling reliable clinical adoption.’",
-  "venue": ""
+  "venue": "BMJ Open Ophthalmology"
  },
  {
   "title": "Anterior Segment Imaging With Optical Coherence Tomography In Strabismus Surgery: How Does The Eye Actually Heal?",
@@ -3345,7 +3345,7 @@
    "Shreya Gupta",
    "Ranjit Kumar Nath"
   ],
-  "abstract": "",
+  "abstract": "restenosis: A cross-sectional study\".",
   "venue": "Indian Heart Journal"
  },
  {
@@ -3415,7 +3415,7 @@
    "Bowen Xu",
    "Chunwen Zheng"
   ],
-  "abstract": "",
+  "abstract": "Purpose: To develop and validate OCT angiography (OCTA) Artifact Removal Model (OCTA-ARM), a diffusion-based deep learning framework for simultaneously removing motion, shadow, and defocus artifacts on OCTA images. Design: Retrospective development and validation study. Subjects: A total of 21 389 OCTA superficial capillary plexus images from 2475 eyes of 1266 patients were included. The paired evaluation dataset comprised 279 matched artifact-affected and artifact-free image pairs. An additional 3260 images from 574 eyes of 376 patients with diabetes were analyzed for correlation with diabetic retinopathy (DR) severity. Methods: OCT angiography ARM employs a 2-stage training pipeline utilizing CycleGAN-based generators to synthesize shadow and defocus artifacts, and randomized row-wise pixel shifts for motion artifacts. The Brownian bridge diffusion model architecture was used for artifact removal. Model performance was evaluated using image quality metrics (structural similarity index measure, peak signal-to-noise ratio, Fréchet inception distance, and learned perceptual image patch similarity). Agreement of quantitative OCTA metrics between artifact-affected and artifact-free image pairs was assessed using intraclass correlation coefficients (ICCs) before and after OCTA-ARM processing. Spearman correlation coefficients were calculated to evaluate correlations between OCTA metrics and International Clinical Diabetic Retinopathy (ICDR) grades. Main Outcome Measures: Image quality metrics, ICC for quantitative OCTA metrics, and correlation with DR severity. Results: After OCTA-ARM reconstruction, all 200 \"gradable but unmeasurable\" images were upgraded to \"measurable,\" and 66 of 79 (83.5%) \"ungradable\" images were upgraded to \"measurable\" status. Intraclass correlation coefficient values between artifact-free and artifact-affected image pairs for quantitative metrics significantly improved after artifact removal using OCTA-ARM (all P < 0.0001): foveal avascular zone (FAZ) area (from 0.771 to 0.909), vessel density (VD; from 0.416 to 0.673), fractal dimension (FD; from 0.385 to 0.757), and skeleton density (SD: from 0.372 to 0.757). Correlations between OCTA metrics and ICDR grades consistently strengthened after reconstruction (all P < 0.001): FAZ area (r: 0.116 to 0.203), nonperfusion area (r: 0.253 to 0.346), VD (r: -0.258 to -0.355), FD (r: -0.337 to -0.472), and SD (r: -0.327 to -0.459). Conclusions: OCT angiography ARM effectively removes multiple artifact types from OCTA images, significantly improving image quality, enhancing the reliability of quantitative metrics, and strengthening clinical correlations with DR severity. Financial Disclosures: Proprietary or commercial disclosure may be found in the Footnotes and Disclosures at the end of this article.",
   "venue": "Ophthalmology Science"
  },
  {
@@ -3581,7 +3581,7 @@
    "Ahmet Altıntaş",
    "Emine Alyamaç Sukgen"
   ],
-  "abstract": "",
+  "abstract": "Purpose: This study aimed to evaluate the retinal and choroidal structural parameters using optical coherence tomography (OCT) and optical coherence tomography angiography (OCTA) in patients undergoing hemodialysis (HD) and peritoneal dialysis (PD). Furthermore, it examined the impact of hemodynamic alterations associated with dialysis on ocular metrics. Methods: This prospective observational study encompassed 84 eyes from 46 patients undergoing either HD or PD. Ocular measures were conducted at two intervals based on the dialysis modality. Measurements for HD patients were taken prior to and following dialysis; for PD patients, measurements were performed post-dialysate drainage and subsequent to refilling. Comprehensive ophthalmologic assessments and OCT/OCTA imaging were performed. Statistical analyses were used to compare pre- and post-dialysis values and to evaluate differences between groups. Results: Central macular thickness (CMT) and subfoveal choroidal thickness significantly decreased after dialysis. Systolic and diastolic blood pressures also showed significant reductions. No significant changes were noted in OCTA-derived retinal microvascular metrics, including vessel density and FAZ values. A significant difference in ΔCMT was observed between the HD and PD groups. Correlation analysis indicated a moderate negative association between ΔCMT and alterations in systolic blood pressure, alongside a moderate positive correlation with the duration of dialysis. Conclusion: While most retinal microvascular parameters remained stable, changes in macular thickness differed between the dialysis modalities. These findings indicate that hemodialysis may elicit more significant short-term structural alterations in the retina than peritoneal dialysis, possibly owing to increased hemodynamic variability.OCT and OCTA could be useful, non-invasive tools for assessing small blood vessel changes in people with end-stage renal disease who are on dialysis. Key Words:Hemodialysis,Peritoneal Dialysis,OCT-A,OCT,Coroidal Thickness",
   "venue": "International Ophthalmology"
  },
  {
@@ -4466,7 +4466,7 @@
    "V. Sonake Vanita"
   ],
   "abstract": "The retina is an important window to systemic and neurological health, enabling the non-invasive detection of a wide range of diseases. This chapter gives an in-depth review of recent developments in the application of unsupervised learning to retinal imaging, the application of these methods as applied to biomarker discovery in ocular and systemic diseases, as well as technical challenges, including interpretability, generalizability, and clinical validation. Unsupervised learning encompasses a broad family of methodologies. Clustering operations-color image and texture representations are grouped based on color or texture similarity using clustering algorithms such as k-means clustering, hierarchical clustering and Gaussian mixture models. Unsupervised learning represents a family of machine learning techniques designed to extract hidden structures from unlabeled data. The K-means clustering is used to categorize the optical coherence tomography scans into groups with dissimilar profiles of macular thickness.",
-  "venue": ""
+  "venue": "Wiley eBooks"
  },
  {
   "title": "Structural changes in the retinal layers of patients with Steinert disease",
@@ -4612,7 +4612,7 @@
    "Rosalia Kancir"
   ],
   "abstract": "Background Age-related macular degeneration (ARMD) is a leading cause of blindness projected to affect 288 million people worldwide by 2040. Stargardt disease (STGD) is inherited, typically presents in younger individuals and also causes progressive vision loss with no curable treatment available. Research into stem cell (SC) therapy began in 2013. Studies have experimented injecting adult and embryonic SC intravitreally into the subretinal and suprachoroidal space in the form of suspension or graft. The therapeutic effects of SC have not been determined.The primary aim is to calculate the average visual acuity pre and post SC administration. The secondary aim is to assess whether SC integration within the retina through ocular adverse events and imaging results (specifically optical coherence tomography, fluorescein angiography and fundus autofluorescence).Methods An electronic search was conducted using Embase, Medline and PubMed to include a final number of 16 papers.Results LogMAR values could be calculated in 15 studies, showing an increase in 11, decrease in 3 and no change in 1. Controls matched improvement in 3 out of 6 papers. The increase in retinal atrophy and presence of epiretinal membranes suggest a lack of successful SC integration. Confounding factors such as use of the Snellen chart, inconsistency in administration and lack of statistical analysis were identified alongside conflicts of interests.Conclusion The effects of SC in STGD and Dry ARMD remain inconclusive. Future studies should aim at recruiting larger patient cohorts earlier in the disease stage, implement masking and collect standardized data on SC efficacy to aid consensus in results.",
-  "venue": ""
+  "venue": "BMJ Open Ophthalmology"
  },
  {
   "title": "Novel INPP5E compound heterozygous mutations cause severe early-onset isolated retinal degeneration: a case report",
@@ -5207,7 +5207,7 @@
    "Sandeep Basavarajaiah",
    "Anna Madra"
   ],
-  "abstract": "",
+  "abstract": "BACKGROUND: Calcium fracture is a metric used to assess lesion preparation success. We have shown previously that optical coherence tomography (OCT) misses approximately half of these fractures. Intravascular ultrasound (IVUS) is the most commonly used intravascular imaging modality. The sensitivity of IVUS for detecting calcium fractures after intravascular lithotripsy (IVL) is unknown. OBJECTIVES: This study sought to assess the frequency and characteristics of calcium fracture observed on IVUS in comparison to OCT and gold standard micro-computed tomography (micro-CT) using heavily calcified coronary artery cadaveric vessels. METHODS: In an ex vivo study of 5 cadaveric hearts (15 coronary lesions), OCT, IVUS, and micro-CT were obtained before and after IVL coronary artery treatment. Fracture detection rates and appearance patterns were compared across modalities. Receiver operating characteristic analyses evaluated OCT-measured fracture width thresholds for IVUS detectability. RESULTS: Compared with micro-CT, OCT and IVUS significantly underestimated fracture occurrence, but OCT demonstrated higher detection sensitivity than IVUS (P < 0.05 by McNemar's test). Narrow linear nondisplaced fractures identified on OCT were frequently undetectable on IVUS or appeared as subtle hyperechoic shadows. Fracture width was strongly associated with IVUS detectability; fracture width >115 μm on OCT were identified by IVUS with excellent diagnostic performance (area under the curve: 0.99 [95% CI: 0.98-1.00], sensitivity 100%, specificity 92%). CONCLUSIONS: OCT and IVUS underestimate the occurrence of IVL-induced calcium fractures compared with micro-CT, with IVUS demonstrating lower sensitivity than OCT. IVUS detectability is strongly dependent on fracture width. Absence of visible fracture on either OCT or IVUS does not exclude calcium modification.",
   "venue": "JACC: Cardiovascular Interventions"
  },
  {
@@ -5235,7 +5235,7 @@
    "Yiqun Wang",
    "Yuanjie Gu"
   ],
-  "abstract": "",
+  "abstract": "This study proposes SRL-OCT, a spatial-redundancy learning framework for self-supervised rapid optical coherence tomography (OCT) denoising. It addresses key limitations of existing methods, including the high computational cost required for real-time deployment, poor generalization across anatomical structures, and impractical reliance on paired noisy-clean training data. We have designed a dedicated data processing pipeline that utilizes the sequential redundancy between B-scans and the spatial redundancy within B-scans to convert three-dimensional OCT data into spatially correlated two-dimensional training pairs, enabling use of lightweight network architectures for efficient self-supervised denoising. SRL-OCT is benchmarked against traditional filtering, classical denoising algorithms, and self-supervised deep learning approaches. Quantitative evaluation is conducted on a mouse skin OCT dataset using peak signal-to-noise ratio (PSNR), structural similarity index measure (SSIM), contrast-to-noise ratio (CNR), and edge preservation index (EPI). Clinical validation is extended to 70 clinical skin samples, and a single retinal sample as a preliminary cross-anatomical proof-of-concept. On mouse skin data, it achieves an average PSNR of 29.56 ± 3.38 dB, SSIM of 0.86 ± 0.05, CNR of 2.14 ± 0.23, and EPI of 0.95 ± 0.02. In clinical scenarios, it maintains stable high-quality output with average CNR ≥ 1.58 per volume and EPI ≥ 0.62. It reaches per-B-scan denoising of 500 × 1000-pixel B-scans at up to 60 Hz, processing a full 500 × 1000 × 500 volume (500 B-scans) in approximately 8.35 s. The proposed SRL-OCT provides a robust, fast, self-supervised OCT denoising solution with significant potential to accelerate the clinical translation of real-time high-quality OCT imaging.",
   "venue": "Biomedical Optics Express"
  },
  {
@@ -5442,7 +5442,7 @@
    "Ayano Oshiro",
    "Nobuhiro Terao"
   ],
-  "abstract": "",
+  "abstract": "Purpose To investigate scleral birefringence in eyes with central serous chorioretinopathy (CSC) using polarization-sensitive optical coherence tomography (PS-OCT). Design Retrospective cross-sectional study. Participants Seventy-two eyes with CSC and 99 normal control eyes. Methods Anterior scleral birefringence in the nasal and temporal regions was measured using PS-OCT with an anterior segment attachment. A 13.2 × 13.2 mm 2 area was scanned, and a central 6.6 × 6.6 mm 2 region was analyzed after excluding surrounding tissues. Mean birefringence was calculated by voxel-wise averaging. Correlations with age, intraocular pressure, axial length (AL), subfoveal choroidal thickness, and scleral thickness were assessed. Group comparisons were performed after propensity score matching using age, sex, and AL. Main Outcome Measures Mean anterior scleral birefringence in the nasal and temporal regions measured by PS-OCT. Results After propensity score matching, scleral birefringence was significantly higher in CSC eyes than in control eyes in both the temporal (0.922 ± 0.098 vs. 0.856 ± 0.079 deg/μm; P = 0.007) and nasal (0.998 ± 0.088 vs. 0.942 ± 0.089 deg/μm; P = 0.033) regions. In control eyes, birefringence was negatively correlated with age and positively correlated with AL, whereas no significant correlations were observed in CSC eyes. Conclusions Scleral birefringence was elevated in eyes with CSC, suggesting microstructural alterations of the sclera. These changes may reflect altered biomechanical properties and contribute to the pathogenesis of CSC.",
   "venue": "Ophthalmology Science"
  },
  {
@@ -5512,7 +5512,7 @@
    "Seyedeh Maryam Hosseini",
    "Nooshin Akbari Sharak"
   ],
-  "abstract": "",
+  "abstract": "Objectives To characterize sex- and age-related differences in optic nerve head (ONH) microvascular density measured by optical coherence tomography angiography (OCTA), and to determine whether systemic hemodynamic parameters are independently associated with ONH microvascular density in healthy adults. Methods In this cross-sectional study, 350 healthy adults underwent standardized peripapillary OCTA imaging and assessment of peripheral and central blood pressure, mean arterial pressure, heart rate, pulse wave velocity, augmentation index, and ejection duration. OCTA-derived all-vessel (AV) and small-vessel (SV) densities were quantified for the whole peripapillary image, hemispheres, sectors, and inside-disc region. Sex differences and age associations were assessed for both OCTA and hemodynamic measures. Partial Spearman correlations, adjusted for age and sex, evaluated associations between hemodynamic parameters and vessel density, with false discovery rate (FDR) correction for multiple comparisons. Results Women showed significantly higher peripapillary AV and SV densities than men across most regions (FDR-adjusted P < 0.001). Age was associated with variation in both ONH microvascular and hemodynamic measures. After adjustment for age and sex, no hemodynamic parameter was significantly associated with OCTA-derived vessel density following FDR correction; associations were uniformly weak (absolute partial correlations ≤ 0.14). Conclusions ONH microvascular density shows substantial sex-related differences and age-dependent variation in healthy adults, but systemic blood pressure, arterial stiffness, and related hemodynamic parameters show no robust independent association with it after adjustment. OCTA-derived ONH vessel density should not be interpreted as a direct surrogate of systemic hemodynamic status in healthy individuals, underscoring the need for age- and sex-specific reference frameworks in ONH OCTA interpretation.",
   "venue": "Research Square"
  },
  {
@@ -5525,7 +5525,7 @@
    "Ji Hyun Yoon",
    "Ho Sik Hwang"
   ],
-  "abstract": "",
+  "abstract": "Purpose: We report a case demonstrating the clinical utility of real-time intraoperative anterior-segment optical coherence tomography (iOCT) for visualizing interface-fluid drainage through venting incisions during Descemet stripping automated endothelial keratoplasty (DSAEK) in a patient with bullous keratopathy. Case summary: A 77-year-old male patient with a history of bilateral cataract surgery presented with a several-month history of decreased vision in the right eye. Slit-lamp examination revealed corneal edema with bullae, and central corneal thickness was 700 μm. The endothelial cell count could not be measured by specular microscopy. With a diagnosis of pseudophakic bullous keratopathy, DSAEK was performed. After graft insertion and anterior-chamber air tamponade, iOCT identified residual interface fluid between the host stroma and donor graft. Venting incisions were then created, and the residual fluid was expressed with a sponge. Real-time iOCT confirmed the gradual disappearance of the interface fluid and complete apposition of the graft to the host cornea. After surgery, the graft remained stably attached without rejection or detachment during 3 months of follow- up. Conclusion: During DSAEK, iOCT allows immediate verification of interface-fluid removal through venting incisions and may help improve graft positioning and early adherence.",
   "venue": "Insights in Cataract and Refractive Surgery"
  },
  {
@@ -5650,7 +5650,7 @@
    "Pietro Emanuele Napoli",
    "Ernesto d’Aloja"
   ],
-  "abstract": "",
+  "abstract": "Portable optical coherence tomography (p-OCT) permits rapid, non-contact, high-resolution imaging of the cornea and anterior segment directly at the body, without enucleation or conventional patient positioning. This capability is relevant to forensic practice because postmortem ocular tissues change continuously and are strongly affected by eyelid position, environmental exposure, and acquisition geometry. Published studies have established the feasibility and reliability of p-OCT pachymetry in ovine eyes and human cadavers, but their procedures have not previously been condensed into a single operator-oriented protocol. This Technical Note presents an evidence-informed workflow for postmortem anterior-segment p-OCT. It standardizes specimen positioning, environmental documentation, corneal-reflex alignment, pachymetric-map acquisition, targeted line scanning, image acceptance, replicate measurements, manual caliper measurement after segmentation failure, data preservation, and morphological terminology. The protocol is supported by previously published reliability datasets comprising 46 ovine globes and 58 human eyes, together with human open-closed eye observations and OCT-histology correlation studies. The primary quantitative endpoint is automated mean central corneal thickness within the 0-2 mm zone. Manual measurements are treated as secondary, point-based estimates and must not be pooled with automated values without validation. No isolated OCT sign should be converted into a postmortem-interval estimate. The proposed procedure is intended to improve reproducibility and enable external validation; it is not presented as a validated universal PMI model or formal international consensus standard.",
   "venue": "Science & Justice"
  },
  {
@@ -5664,7 +5664,7 @@
    "Erel İçel",
    "Müge Göre Karaali"
   ],
-  "abstract": "",
+  "abstract": "Objective: To determine whether oral isotretinoin therapy is associated with longitudinal changes in retinal structure and microvasculature measured by optical coherence tomography angiography (OCTA). Methods: This prospective, longitudinal, bilateral-eye study was conducted at an anonymized Erzincan Binali Yıldırım University Mengücek Gazi Training and Research Hospital between 01 June 2021 and 01 June 2022. Fifty-four patients receiving oral isotretinoin for acne were enrolled; of these, 34 patients (68 eyes) completed baseline, month 1, month 3, and month 6 visits, forming the complete-case sample. All quantitative optical coherence tomography (OCT)/OCTA examinations were performed on the Nidek retinopathy study (RS)-3000 advance platform after topical tropicamide-induced dilation. Acquisitions were repeated until the image-quality index was at least 0.70; scans that did not reach this threshold or had clinically relevant artifacts were excluded. Longitudinal change was analyzed with patient-clustered Gaussian generalized estimating equations, adjusted for eye laterality, age, and sex. Time was modeled categorically. Endpoint-level multiplicity was controlled using the Benjamini–Hochberg false-discovery rate (FDR) procedure, and pairwise contrasts were assessed using the Holm procedure and a global FDR correction. Results: The analytic dataset included 34 patients, 68 eyes, and 272 eye-time observations. Mean age was 20.71 ± 3.33 years; 22 patients (64.7%) were women and 12 (35.3%) were men. No OCT or OCTA endpoint showed an FDR-confirmed time effect; no significant change was detected in any parameter. The lowest omnibus time-effect P value was observed for inner-nasal Early Treatment Diabetic Retinopathy Study 9 (ETDRS9) perfusion (Wald χ2 = 9.786, df = 3, p = 0.0205), but this finding did not survive FDR adjustment (q = 0.5284). The smallest pairwise contrast was the inner-temporal ETDRS9 perfusion between months 6 and 1 (difference = 1.338, SE = 0.532, p = 0.0119), which was not significant after the within-endpoint Holm correction (p = 0.0715) or the global FDR correction (q = 0.5934). Patient-averaged models, non-parametric repeated-measures tests, and time-by-eye interaction models were consistent with the primary analysis. Conclusion: Over 6 months of oral isotretinoin therapy, no retinal structural or OCTA microvascular parameters exhibited changes that remained significant after correction for multiple testing. Small nominal fluctuations should be interpreted as exploratory signals rather than confirmatory evidence of retinal microvascular toxicity.",
   "venue": "Archives of Basic and Clinical Research"
  },
  {
@@ -5745,7 +5745,7 @@
    "Liang Liang",
    "Hong Jiang"
   ],
-  "abstract": "",
+  "abstract": "Background/aims To develop a machine learning (ML) method with deep learning (DL) models for detecting Alzheimer’s disease (AD) and mild cognitive impairment (MCI) using optical coherence tomography angiography (OCTA) images. Methods OCTA images of 173 eyes of 129 subjects with AD (40 eyes, 28 subjects), MCI (62 eyes, 36 subjects) or cognitively normal (CN) (71 eyes, 65 subjects older than 49 years) were acquired. Two pretrained DL models, DINO and ResNet50, were used to extract features from OCTA images of the superficial vascular plexus and the deep vascular plexus. The extracted features were used to train three ML models, support vector machine (SVM), XGBoost and logistic regression with elastic net regularisation (LR-EN), to predict AD or MCI. For performance comparison, convolutional neural networks were also trained to predict AD or MCI. In addition, 14 biomarkers such as vessel density and foveal avascular zone area were extracted from OCTA images and used to train SVM, XGBoost and LR-EN. Results SVM with DINO features achieved the best performance with an area under the receiver operating characteristic curve (AUC) of 0.820, 0.756 and 0.695 in binary classification for discriminating AD versus CN, MCI versus CN and AD versus MCI, respectively. It also achieved the best average AUC of 0.741 in three-class classification for distinguishing AD, MCI and CN. Conclusion Our ML method achieved significantly better prediction accuracy than existing ML methods. Moreover, since our method trains classifiers using features extracted from OCTA images, it enables multiple organisations to collaborate on training an ML/DL model without sharing raw data, which can significantly increase the sample size of the training data, thereby improving the prediction accuracy of the trained model.",
   "venue": "British Journal of Ophthalmology"
  },
  {
@@ -5786,7 +5786,7 @@
    "Hazem Abdelmotaal",
    "Mahmoud Abdel‐Radi"
   ],
-  "abstract": "",
+  "abstract": "Purpose To evaluate morphological characteristics of sub-retinal fluid, RPE changes and choroidal blood flow in different sub-types of central serous chorioretinopathy using OCT-Angiography. Methods A cross-sectional observational study included consecutive series of 146 eyes with various sub-types of CSCR. OCT-A evaluated the characters of sub-retinal fluid and choroidal flow. Outcome measures included characters of high reflective foci in SRF, RPE abnormalities, CNV characters and distribution of vascular changes in choroidal vasculature. Results High reflective foci were found in 85% of eyes with persistent CSCR and in 22% eyes with chronic CSCR and none in acute CSCR. Fine dispersed high reflective foci were prevalent if SRF persistent less than 6 months while coarse clumped foci were obvious in fluid persistent more than 6 months. All eyes with acute and persistent CSCR exhibited abnormal choriocapillaris with patchy areas of hypoperfusion confined to area of SRF. Chronic CSCR displayed multifocal patchy areas of choriocapillaris hypoperfusion not bounded by areas of SRF. Choroidal slabs revealed dilatation of choroidal vessels as compared to fellow unaffected eyes. Flat irregular PED was found in 58.3% and neovascular frond was found in 30.1%. CNV area was variable (Mean; 0.289 mm 2) and variable patterns were detected. Larger CNV area significantly correlated with larger area of sub-retinal fluid. Conclusion OCT-A highlighted a difference in SRF characters and distribution of choroidal vascular changes among various CSCR subtypes along with identification of CSCR-related CNV.",
   "venue": "Research Square"
  },
  {
@@ -7459,7 +7459,7 @@
    "M. Ali Nasseri"
   ],
   "abstract": "Robotic ophthalmic surgery offers high precision but introduces a \"sensory gap\" by decoupling the surgeon from their instrument, resulting in a loss of tactile feedback. This paper presents a novel haptic feedback system for subretinal injection tasks leveraging Scene Graphs (SG). The system bridges the sensory gap by analyzing a physically simulated intraoperative Optical Coherence Tomography (iOCT) feed to construct a real-time surgical SG. The SG serves as a semantic abstraction layer for the surgical scene, which is then utilized by a deterministic, rule-based engine to generate state-dependent haptic feedback on a robotic input device. The system was evaluated in a user study (N=16) using an anthropomorphic head phantom and a custom-built surgical robot. Results demonstrate that the SG-driven haptic feedback improved surgical precision, reducing needle alignment error by 14% (p = 0.044) and improving System Usability Scale (SUS) scores by 8% (p = 0.015), while maintaining comparable task completion times. A needle trajectory analysis revealed the emergence of a safer \"Align-then-Approach\" strategy, in which our haptic negative reinforcement prompted users to fine-tune the tool's trajectory before approaching the retinal target. This work suggests that SGs can effectively serve as the direct computational foundation for real-time, safety-enhancing context-aware haptic feedback in robotic microsurgery.",
-  "venue": ""
+  "venue": "https://doi.org/10.1109/BioRob66782.2026.11681904"
  },
  {
   "title": "OCTN: Neural OCT Representations for Robot-Guided Precision Intervention",
@@ -7881,7 +7881,7 @@
   "subcategory": "review",
   "authors": [],
   "abstract": "",
-  "venue": ""
+  "venue": "Publons reviews and discussion"
  },
  {
   "title": "Method for retrospective, respiratory-gated, anatomical optical coherence tomography for airway wall elastography",
@@ -7937,7 +7937,7 @@
    "Krishna Joshi"
   ],
   "abstract": "Background/Introduction Endovascular treatment of cerebral aneurysms relies primarily on angiography, which is limited to visualization of the vessel lumen. High-resolution assessment of aneurysm morphology, vessel wall pathology, and device-vessel interactions could improve procedural planning and intraprocedural decision-making. Optical Coherence Tomography (OCT) is an intravascular imaging technique that provides micron-scale resolution; however, application of existing coronary OCT devices in neurovascular interventions has been limited by the challenges of the tortuous intracranial vasculature. Objective/Purpose To present INSYTE Trial study design and preliminary results evaluating the use of a dedicated, neurovascular OCT device for image-guided endovascular treatment of cerebrovascular aneurysms. Methods/Case Description The neuro OCT imaging system (nOCT™, Spryte Medical, MA) uses a flexible 0.0165-inch imaging probe compatible with 21 microcatheters. It acquires 250 cross-sectional images per second with axial resolution approaching 10 μm. The system captures arterial segments up to 100 mm in length in <3 seconds during a brief injection of contrast media, similar to 3DRA acquisitions. INSYTE is a prospective, single-arm study evaluating the safety and effectiveness of this neuro-dedicated OCT device for imaging intracranial aneurysms (primary endpoints) and its impact on clinical decision-making (exploratory endpoint). Results/Findings Enrollment was completed in July 2026, with 65 patients undergoing treatment for ruptured and unruptured aneurysms in the anterior and posterior circulations, including distal vessels (e.g., M2 and P2). Aneurysms were treated using coils, flow diverters, and intrasaccular devices. Preliminary analysis showed that OCT was successfully performed in all cases. The Figure presents an example of OCT imaging providing complementary information to angiographic techniques. Discussion/Conclusions/Learning Points OCT imaging was successfully performed in 65 consecutive patients undergoing intracranial aneurysm endovascular treatment using a wide range of therapeutic devices at different anatomical locations. OCT provided information complementary to conventional x-ray-based techniques. INSYTE Trial will evaluate the safety and effectiveness of OCT-guided imaging during aneurysm treatment and explore the impact on periprocedural decision-making.",
-  "venue": ""
+  "venue": "Journal of NeuroInterventional Surgery"
  },
  {
   "title": "Alignment algorithm for retinal optical coherence tomography images based on improved deep feature matching",
@@ -7992,7 +7992,7 @@
    "Thomas Pinetz",
    "Gregor Reiter"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography (OCT) is essential in ophthalmology, but inconsistent image quality especially in low-cost devices hinders automated analysis. To address this, we introduce a flow-matching-based test-time adaptation method that generates high-quality surrogate images from noisy inputs. Typically, domain gaps between test and training data cause pixel distribution mismatches during the denoising process. We overcome this by matching the test image's histogram to synthetic reference trajectories, successfully aligning the input with expected distributions. Additionally, we remove the network's time conditioning to account for slight deviations in real-world noise distributions. Our approach achieves state-of-the-art performance in segmenting critical biomarkers for two stages of Age-related Macular Degeneration (AMD). Code is available: https://github.com/Veit21/tta-flow.",
   "venue": "Lecture notes in computer science"
  },
  {
@@ -8074,7 +8074,7 @@
    "Reva Sameer Laghate",
    "Omkar S Powar"
   ],
-  "abstract": "",
+  "abstract": "Choroidal Neovascularization (CNV), Diabetic Macular Edema (DME), and Age-related Macular Degeneration (AMD) are some of the prime causes behind central vision loss globally. Optical Coherence Tomography is an imaging modality which non-invasively provides cross-sectional images of high-resolution, especially that of the eye. These images are beneficial in disease categorization. Based on these scans, InceptionV3 and MobileNetV2 architectures were employed to predict retinal diseases into CNV, DME, DRUSEN, and NORMAL. To address class imbalance, methods such as class weights and data augmentation were applied. The pre-trained deep learning models were fine-tuned with custom layers. Experimental results demonstrated test accuracy of 96.83% for InceptionV3 and 95.05% for MobileNetV2. Both these accuracies show their ability in differentiating between retinal conditions. CNV and Normal classes portrayed strong classification while classification of drusen suffered challenges. These findings confront class imbalance challenges and exhibit the impact of deep learning techniques to support ophthalmologists in the premature detection of retinal conditions to improve treatment outcomes.",
   "venue": "CRC Press eBooks"
  },
  {
@@ -8085,7 +8085,7 @@
   "subcategory": "fundamentals",
   "authors": [],
   "abstract": "",
-  "venue": ""
+  "venue": "Publons reviews and discussion"
  },
  {
   "title": "Optical coherence tomography and visual field discordance in optic chiasm compression in patients with pituitary adenomas.",
@@ -8404,7 +8404,7 @@
    "Gilang Titah Ramadhan",
    "Yih‐Kuen Jan"
   ],
-  "abstract": "",
+  "abstract": "Skin stiffness assessment often relies on single maximum values, which may fail to capture the tissue's full mechanical profile. This study presents a personalized evaluation method that uses an optical coherence tomography (OCT) air-jet indentation system integrated with deep learning to analyze stiffness gradients at multiple points. The results demonstrate that 660 nm LLLT for 3 minutes and 808 nm LLLT for 2 minutes yield the most effective tissue responses in terms of stiffness uniformity. These findings highlight the potential of deep learning-enhanced OCT in establishing optimized LLLT protocols, thereby supporting superior clinical outcomes for skin treatments.",
   "venue": "Research Square"
  },
  {
@@ -8527,7 +8527,7 @@
    "Chao Zhang",
    "Chengzhou Huang"
   ],
-  "abstract": "",
+  "abstract": "Objectives Acute silent ischemic lesions (ASIL) detected post-carotid artery stenting (CAS) closely related to the plaque characteristics. Optical coherence tomography (OCT), enables accurate assessment of plaque characteristics and microstructure. We aimed to investigate the correlation between OCT-identified plaque characteristics and the occurrence of ASIL following CAS. Methods 107 patients undergoing CAS at the xxxxx Hospital of xxxxx University were included in this study. All participants underwent Diffusion weighted imaging (DWI) before and after CAS, and OCT examination was performed before stent placement. The characteristics of new ischemic lesions and plaque were evaluated at DWI and OCT, respectively. Multivariate logistic regression analysis was performed to identify predictors of new acute ischemic lesions. Results Among 107 patients (96 included; median age 69.5 years, IQR 62–74; 81 men), postoperative ASIL: 64 (66.7%). The DWI+ group had higher proportions of lipid-rich plaques (79.7% vs. 40.6%, p < 0.001), macrophage infiltration (51.6% vs. 12.5%, p < 0.001), plaque rupture (65.6% vs. 25.0%, p < 0.001), and RADS IV plaques (75.0% vs. 31.2%, p < 0.001). Multivariate analysis identified fibrous plaque (aOR 0.024, 95% CI 0.001–0.512; p = 0.017), plaque rupture (aOR 8.191, 95% CI 2.078–32.289; p = 0.003), macrophage infiltration (aOR 6.046, 95% CI 1.480–24.691; p = 0.012), and Plaque-RADS IV plaque (aOR 8.154, 95% CI 2.347–28.329; p < 0.001) as independent predictors of ASIL. Conclusions OCT identifies high-risk plaque characteristics as key predictors of ASIL following CAS. This preoperative assessment effectively stratifies embolization risk, thereby guiding optimized therapeutic planning.",
   "venue": "Research Square"
  },
  {
@@ -8597,7 +8597,7 @@
    "Eleonora Riotto",
    "Kimberly Spooner"
   ],
-  "abstract": "",
+  "abstract": "Background/Objectives Geographic atrophy (GA) is typically bilateral, and fellow eyes may show similar overall atrophic burden. However, whether this symmetry extends to granular optical coherence tomography (OCT)-derived structural and spatial features is unclear. We assessed inter-eye agreement across OCT biomarkers and lesion characteristics in bilateral GA. Subjects/Methods This retrospective cross-sectional analysis used paired spectral-domain OCT imaging from two observational cohorts. Of 386 participants, 101 patients (202 eyes) with retinal pigment epithelium and outer retinal atrophy (RORA) area > 0.25 mm² in both eyes were included. OCT-derived biomarkers comprised RORA, ellipsoid zone (EZ) loss, EZ–interdigitation zone (EZ–IZ) loss, and EZ loss in isolation. Inter-eye agreement was assessed using correlation and absolute-agreement intraclass correlation coefficients (ICCs), together with absolute right–left differences. Results Inter-eye agreement varied by biomarker and measurement scale. For total lesion area, RORA showed the strongest agreement (Pearson R = 0.811, p < 0.001; ICC = 0.808; mean absolute right–left difference = 2.318 mm²), whereas EZ–IZ loss showed weaker agreement (R = 0.506, p < 0.001; ICC = 0.500; mean absolute difference = 7.424 mm²). RORA also showed the strongest agreement for largest distinct lesion area (R = 0.822, p < 0.001; ICC = 0.822). Distinct lesion count showed weaker agreement than total lesion area, with Pearson R values of 0.319–0.419 across biomarkers, indicating that fellow eyes with comparable atrophic burden could differ in lesion organisation. Conclusions Inter-eye symmetry in GA is biomarker- and scale-dependent. RORA area showed the greatest bilateral agreement, whereas photoreceptor-related, spatial and lesion-count measures showed greater inter-eye variability. These findings support accounting for baseline asymmetry when using granular OCT endpoints in fellow-eye therapeutic analyses.",
   "venue": "Research Square"
  },
  {
@@ -8736,7 +8736,7 @@
    "Klára Marešová",
    "Zuzana Schreiberová"
   ],
-  "abstract": "",
+  "abstract": "Purpose: The aim of this study was to determine a correlation between the degree of iris atrophy and the incidence of intraoperative floppy iris syndrome (IFIS) in patients receiving α1-adrenergic receptor antagonists (α1-ARAs) undergoing cataract surgery. Methods: In men receiving α1-ARAs, anterior segment optical coherence tomography (AS-OCT) was used to measure the thickness of the dilator and sphincter pupillae muscles, as well as pupil diameter under photopic and scotopic conditions. During cataract surgery, we assessed a direct correlation between these measurements and the incidence and severity of IFIS. Results: The study included 30 eyes of 30 patients; IFIS developed in 10 eyes (33,4%). These eyes showed significantly thinner dilator pupillae muscle (DPM) thickness under photopic conditions (p = 0.004), smaller pupil diameters under photopic (p = 0.006) and scotopic (p = 0.006) conditions, and induced artificial mydriasis (p = 0.016). Logistic regression analysis demonstrated that the thickness of the DPM is a significant IFIS predictor; an increase of 0.1 mm was associated with an odds ratio of 0.060. Conclusions: A thinner DPM under photopic conditions may be considered a predictive factor for the development of IFIS. The AS-OCT approach can facilitate preoperative screening of patients on chronic α1-ARA therapy to identify those at increased risk of IFIS.",
   "venue": "Research Square"
  },
  {
@@ -8792,7 +8792,7 @@
    "Carolyn Szwed",
    "Marta Kurzeja"
   ],
-  "abstract": "",
+  "abstract": "Objectives To characterize and compare line-field confocal optical coherence tomography (LC-OCT) features of desquamative gingivitis in patients with pemphigus vulgaris and pemphigoid and to assess lesion distribution and associations with disease activity. Materials and methods This single-center retrospective cross-sectional study collected clinical and LC-OCT data from 23 adults with desquamative gingivitis associated with pemphigus vulgaris (12) or pemphigoid (11). Fisher’s exact tests with false discovery rate (FDR) correction and Spearman correlations were used. Results Pemphigus vulgaris was characterized by presumed acantholytic cells, presenting in LC-OCT as hyperreflective, gray, drop-shaped elements attached to the cleft roof and floating within the cleft and erosion (partial-thickness epithelial disruption) (12/12 vs 0/11; FDR-adjusted p < 0.001) and intraepithelial blisters (hyporeflective intraepithelial cleft) (8/12 vs 0/11; FDR-adjusted p = 0.004). Pemphigoid was characterized by a subepithelial blister filled with putative fibrin and inflammatory cells (hyporeflective subepithelial cleft containing homogeneous, mildly reflective material and small bright particles at the basement membrane zone) (11/11 vs 0/12; FDR-adjusted p < 0.001). Pemphigus vulgaris involved a wider range of mucocutaneous sites than pemphigoid. In pemphigus vulgaris, epithelial small bright particles were not significantly associated with clinical activity scores, disease duration, anti-desmoglein 1 (Dsg1) and anti-desmoglein 3 (Dsg3) antibody levels. Conclusions LC-OCT provides real-time, noninvasive imaging features that may support the differential diagnosis of pemphigus vulgaris and pemphigoid presenting as desquamative gingivitis. Clinical relevance: LC-OCT may serve as a useful adjunctive tool to support initial assessment and differentiation of these conditions, potentially reducing diagnostic delay and guiding earlier targeted therapy.",
   "venue": "Research Square"
  },
  {
@@ -9029,7 +9029,7 @@
    "Ruiqi Wu",
    "Chenran Zhang"
   ],
-  "abstract": "",
+  "abstract": "Fundus fluorescein angiography (FFA) is critical for assessing retinal vascular abnormalities, but its acquisition is invasive and not always feasible. In contrast, color fundus photography (CFP) is non-invasive and widely accessible, which has motivated studies on CFP-to-FFA synthesis. However, prior works rely solely on CFP surface texture, fundamentally limiting the ability to reconstruct functional vascular information and subtle pathological changes. To address this, we propose a novel framework that synthesizes FFA from CFP with structural guidance provided by optical coherence tomography (OCT). We construct a multi-modal retinal imaging dataset with paired CFP, FFA, and OCT from 3,676 patient eyes--the first tri-modally aligned dataset in retinal imaging. To bridge the spatial gap between OCT and fundus modalities, we propose a Spatially Aligned Cross-Modal Fusion (SACMF) module that projects depth-resolved OCT features onto the fundus plane and injects them into the CFP encoder via adaptive layer normalization. Beyond feature fusion, we further introduce Token-wise Cross-Modality Alignment (TCMA), a token-level contrastive learning strategy that explicitly aligns CFP and FFA representations at corresponding spatial positions. Our method achieves superior synthesis performance compared to state-of-the-art methods. Moreover, extensive experiments demonstrate that the FFA images synthesized by our approach bring greater improvements in downstream disease diagnosis performance than existing methods, highlighting the clinical potential of our approach as a non-invasive decision-support tool in routine workflows. The code is available at https://github.com/while-plus/OCT-guide-FFA-Syn.",
   "venue": "Lecture notes in computer science"
  },
  {
@@ -10196,7 +10196,7 @@
    "Álvaro Peña",
    "Javier Rodríguez-Sánchez"
   ],
-  "abstract": "",
+  "abstract": "Modeling the three-dimensional geometry of the optical surfaces of the human eye has important applications, including thestudy of myopia and presbyopia, as well as the planning of cataract surgery. In this paper, we present the Eigeneyes, astatistical shape model of the complete three-dimensional geometry of the human eye based on principal component analysis(PCA). The model was constructed from 572 Optical Coherence Tomography eye scans in which the cornea, crystallinelens, and retina were visible. Eigeneyes captures geometric variability across ocular structures using a small number ofcoefficients that represent global modes of variation. Eigeneyes achieved a statistically significantly lower reconstruction errorthan other state-of-the-art methods while using fewer parameters. Furthermore, the Eigeneye coefficients were modeled withina multivariate probabilistic framework, enabling the generation of realistic synthetic eyes conditioned on age and/or axial length.",
   "venue": "Research Square"
  },
  {
@@ -10474,7 +10474,7 @@
    "Mariachiara Di Pippo",
    "Chiara Ciancimino"
   ],
-  "abstract": "",
+  "abstract": "Background To identify and characterize microstructural alterations and biomarkers of diffuse choroidal hemangioma (DCH) associated with Sturge–Weber syndrome (SWS) using multimodal imaging. Methods This was a retrospective, observational study where sixteen eyes of 16 patients with SWS and DCH underwent a comprehensive clinical evaluation and a standardized non-invasive multimodal imaging protocol, including color fundus photography, near-infrared reflectance (NIR) and infrared (IR) imaging, fundus autofluorescence, and spectral-domain optical coherence tomography (SDOCT). Microstructural alterations across the neurosensory retina, retinal pigment epithelium (RPE), and choriocapillaris were qualitatively graded by independent masked experts and correlated with choroidal subfoveal thickness (CSFT) and clinical parameters. Results Multimodal imaging identified four distinct microstructural phenotypes. The most frequent finding was hyperreflective dots, seen in 81.25% (13/16) of eyes as round-to-angular hyperreflective structures on NIR/IR imaging. Inner retinal folds appeared in 37.5% (6/16) of eyes as undulations and irregularities affecting the internal limiting membrane and retinal nerve fiber layer. Drusenoid-like lesions, characterized by granular hyperreflectivity localized between the ellipsoid zone and the RPE, resembling subretinal drusenoid deposits, were observed in 31.2% (5/16) of eyes. A demarcation line was seen as a linear or curved hyperreflective line on NIR in 18.75% (3/16) of eyes. Discussion DCH in SWS is characterized by a specific spectrum of secondary structural remodeling at the chorioretinal interface. These microstructural phenotypes likely reflect a combination of chronic mechanical strain from the underlying mass and localized tissue hypoxia due to an inefficient vascular environment, serving as valuable non-invasive biomarkers for tracking disease chronicity and monitoring disease progression.",
   "venue": "Research Square"
  },
  {
@@ -10855,7 +10855,7 @@
    "Xuanye Zhang"
   ],
   "abstract": "Background: Precise assessment of airway morphology is critical for diagnosis, treatment planning, and prognostic evaluation in airway diseases. Optical coherence tomography (OCT) provides micrometre-scale resolution and real-time in vivo imaging, offering potential advantages for quantitative airway assessment. Objective: To evaluate the feasibility of bronchoscopic OCT for quantitative morphological and dynamic assessment of the normal airway, and to validate its capability for detailed characterization of structural tracheal stenosis. Methods: Three Bama miniature pigs were studied. Bronchoscopy combined with OCT was performed in normal airways at different respiratory phases. A structural tracheal stenosis model was subsequently established. OCT and bronchoscopic imaging were conducted at stenotic segments before and after model construction. Results: OCT clearly delineated the layered architecture of the normal airway wall, including the mucosa, submucosa, and cartilaginous framework, and quantitatively captured respiration-related changes in airway cross-sectional area. In the tracheal stenosis model, OCT demonstrated airway wall thickening, disruption of normal layer organization, and luminal narrowing, enabling precise quantification of stenosis severity（Fig1）. erj;68/suppl_70/PA3157/F1 F1 F1 Conclusion: Bronchoscopic OCT enables high-resolution, quantitative evaluation of airway morphology and dynamic changes under physiological conditions, and provides accurate characterization of structural tracheal stenosis.",
-  "venue": ""
+  "venue": "European Respiratory Journal"
  },
  {
   "title": "Optical coherence tomography improves diagnosis of complete tracheal rings in children",
@@ -10868,8 +10868,8 @@
    "Anne Poulsen",
    "Nagarajan Muthialu"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Background: Complete tracheal rings are a rare congenital anomaly that may lead to significant airway obstruction in children. Accurate and timely identification is essential for good clinical outcome. Computed tomography (CT) and bronchoscopy are commonly used in the diagnostic workup but have limited ability to characterize tracheal cartilage morphology. Optical coherence tomography (OCT) offers high-resolution and near histological imaging of airway microstructure, cartilage morphology and may improve diagnostic accuracy. Methods: We report a case series of four pediatric patients with suspected congenital tracheal abnormalities who underwent in-procedure OCT evaluation in addition to standard airway evaluation, including CT imaging and dynamic bronchoscopy. Results: In all four cases, CT imaging demonstrated tracheal narrowing but was unable to accurately assess the morphology of tracheal rings, limiting differentiation between complete and incomplete tracheal rings. Dynamic bronchoscopy did not allow definitive diagnostic conclusion on cartilage morphology, continuity and extent of complete tracheal rings. In contrast, OCT enabled direct visualization of the tracheal wall layers and clearly demonstrated cartilaginous rings and their exact extent in each patient. The OCT findings led to a change in diagnostic classification and had direct implications for clinical management and surgical planning. Conclusion: OCT can detect complete tracheal rings that are not identifiable on CT imaging or by dynamic bronchoscopy. OCT provides a direct, high-resolution assessment of tracheal cartilage morphology without ionizing radiation, and represents a valuable adjunct to conventional airway evaluation in children with suspected congenital tracheal anomalies.",
+  "venue": "European Respiratory Journal"
  },
  {
   "title": "Endobronchial optical coherence tomography improves detection of complete tracheal rings beyond CT",
@@ -10882,8 +10882,8 @@
    "Signe Thim",
    "Emil Holck"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Background: Congenital tracheal stenosis caused by complete tracheal rings is a rare condition requiring accurate preoperative assessment prior to surgical repair. Diagnostic work-up traditionally includes bronchoscopy and computed tomography (CT) scans. However, both modalities may be limited by resolution and lack of objective assessment. Optical coherence tomography (OCT) is a catheter-based imaging method that utilises light to generate detailed cross-sectional images with high spatial resolution. At the highly specialised centre Great Ormond Street Hospital (GOSH), endobronchial OCT is incorporated into the standard pre-surgical work-up in children with suspected complete tracheal rings. Methods: Retrospective single-centre cohort study based on data from GOSH including paediatric patients undergoing surgery for suspected complete tracheal rings between 2020 and 2025. Preoperative OCT and CT scans were analysed blinded for each patient, using intraoperative findings as reference standard. The primary endpoint was sensitivity and specificity for detection of complete tracheal rings. Results: 30 patients were included. Preliminary analyses suggest OCT was superior to CT in detecting the presence of complete rings and their extent and differentiating cartilage morphology, which in several cases was not detectable on CT, supporting higher diagnostic sensitivity. Formal statistical analyses of diagnostic accuracy are ongoing. Conclusions: OCT may support improved preoperative airway assessment in children with congenital tracheal stenosis caused by complete tracheal rings. Implementation of OCT as part of the diagnostic work-up in selected cases may contribute to more precise assessment strategies in paediatric tracheal surgery.",
+  "venue": "European Respiratory Journal"
  },
  {
   "title": "Airway smooth muscle detection through endobronchial polarization sensitive optical coherence tomography",
@@ -10896,8 +10896,8 @@
    "Sofi M. Vassileva",
    "Laure Nicolai"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "INTRODUCTION Airway remodeling including increased airway smooth muscle (ASM) is a key feature of asthma. However, no clinical method exists to measure this in vivo across complete airways. Biopsies are the gold standard for ASM detection in asthma but are invasive and only provide insight into focal points of the airway. In vivo endobronchial polarization sensitive optical coherence tomography (EB-PS-OCT) is a minimally invasive imaging technique, providing tissue specific contrast, enabling ASM detection and quantification in entire airway segments. AIM Assess ASM content with EB-PS-OCT in diseased and healthy airways. METHODS Patients with severe asthma and healthy controls were included in this observational, single center study. In vivo PS-OCT imaging of the middle and right lower lobe was performed. ASM segmentation was performed by identifying birefringent areas with circumferential orientation. The ASM percentage was calculated with a novel processing algorithm for polarimetric noise reduction. RESULTS 23 subjects were included (19 severe asthma and 4 healthy controls). Preliminary analysis (1 asthma,1 healthy) shows greater heterogeneity in ASM distribution and areas with greater ASM content in the asthma case relative to healthy control. Ongoing analysis of all 23 subjects will evaluate statistical differences in ASM content and distribution in both groups. CONCLUSION EB-PS-OCT has potential to assess airway remodeling, by detecting ASM content and its distribution in complete airway segments. erj;68/suppl_70/PA3164/F1F1F1",
+  "venue": "European Respiratory Journal"
  },
  {
   "title": "Swept-source anterior segment optical coherence tomography features in a case of spontaneous reattachment of the Descemet membrane",
@@ -11007,7 +11007,7 @@
    "Daniel F. Urrego",
    "Juan P. Torres"
   ],
-  "abstract": "",
+  "abstract": "We demonstrate Fourier-domain optical coherence tomography (FD-OCT) based on a seeded SU(1,1) interferometer. Multilayer objects are probed with broadband light centered at 1550nm, while depth-resolved 3D images are reconstructed from photon flux measurements centered at 810nm. We show that, in the low parametric-gain regime, seeding increases the photon flux, enabling volumetric imaging with a spectrometer rather than single-photon detectors. Our analysis further shows that, under the conditions considered, seeding provides a more effective route to sensitivity enhancement than increasing the parametric gain.",
   "venue": ""
  },
  {
@@ -11023,7 +11023,7 @@
    "Tilman Schmoll",
    "Rainer A. Leitgeb"
   ],
-  "abstract": "",
+  "abstract": "Fourier-domain (FD) optical coherence tomography (OCT) depends on broadband sources to maximize axial resolution and image quality. However, these lasers significantly drive device cost or may be unavailable at desired wavelength and bandwidth ranges. A potential solution lies in integrating multiple, more affordable sources with lower individual bandwidth into a single system. However, difficulties arise if the resulting spectrum exhibits discontinuities. In this letter, we present a method that can combine OCT images from a flexible number of spectra with arbitrary, possibly non-overlapping gaps using a neural network. Compared to low-resolution input images, reconstructed B-scans are super-resolved, preserve even fine and low-contrast details and edges, and exhibit strong noise reduction that increases with the band gap. The proposed method could thereby provide a major step towards high-quality OCT imaging using spectrally disjoint, low-bandwidth sources. In broadband settings, it can be directly applied as a Fourier-domain masked autoencoder for self-supervised image quality enhancement.",
   "venue": ""
  },
  {
@@ -11041,7 +11041,7 @@
    "Irit Bahar",
    "Lior Wolf"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography angiography (OCTA) images retinal blood flow, giving capillary-perfusion and foveal-avascular-zone biomarkers that grade diabetic-retinopathy ischemia. Because OCTA hardware is less common than structural OCT, recent work synthesizes it from OCT, reporting strong reconstruction (3D PSNR > 31 dB, SSIM > 0.9). We ask not whether the synthetic image looks similar, but whether it supports the measurements OCTA is acquired for. A frozen real-OCTA segmenter, applied as a probe to two synthesizers (XOCT, TransPro), shows downstream Dice falling with structural fineness: large vessels survive (0.862 -> 0.831) while the fine capillary network collapses (0.798 -> 0.635, five times the large-vessel loss; paired Wilcoxon p < 1e-3), TransPro worse throughout. A matched-blur control shows this detail is fabricated, not blurred. Retrained on a private Spectralis dataset, neither synthesizer reproduces the neovascular lesion (qualitative, n=3). Reconstruction fidelity is not clinical utility; we establish downstream-task fidelity as the evaluation OCT-to-OCTA synthesis needs.",
   "venue": ""
  },
  {
@@ -11054,7 +11054,7 @@
    "T. Saiki",
    "H. Katsuragi"
   ],
-  "abstract": "",
+  "abstract": "We demonstrate optical coherence tomography (OCT) as a measurement technique for dense, optically opaque suspensions. Conventional optical methods cannot access the interior of such suspensions. OCT resolves individual potato-starch particles (${\\sim}20~\\mathrm{μm}$) as distinct scatterers, even though the suspension appears opaque to the eye. By tracking the vertical centroid position of the particle-laden layer $\\langle Z \\rangle(t)$ and the supernatant boundary $Z_\\mathrm{sup}(t)$ in the same OCT image sequence, we obtain the instantaneous settling velocity $V(t)$ and the time-evolving effective volume fraction $φ_\\mathrm{eff}(t)$ simultaneously and continuously in time. To our knowledge, this is the first measurement to combine settling velocity and particle concentration into a single continuous trajectory within one sedimentation run. Conventional batch measurements yield only one velocity value per run. We applied this method to dense potato-starch suspensions, varying the initial volume fraction $φ_0$ from 0.30 to 0.50 and the solvent density $ρ_\\mathrm{L}$ from 1.0 to $1.3{\\times}10^3~\\mathrm{kg~m^{-3}}$ using aqueous sodium polytungstate solutions. The normalized velocity $V/V_\\mathrm{Stokes}$ plotted against $φ_\\mathrm{eff}$ collapses onto a common trend consistent with both the Krieger--Dougherty model and the Richardson--Zaki law over $φ_\\mathrm{eff} \\simeq 0.30$--$0.52$, confirming that the method captures physically reasonable hindered-settling behavior. These results establish OCT as a viable tool for probing internal dynamics in dense suspensions that were previously inaccessible to optical measurement.",
   "venue": ""
  },
  {
@@ -11101,7 +11101,7 @@
    "Xinxin Fang"
   ],
   "abstract": "Clinical AI often optimizes predictive performance without engaging how clinicians decide where to look and what to write. We present Co-Annotator, which distills expert gaze and dictation into two guidance components: a gaze-aligned Vision Transformer producing fixation-aligned areas of interest (AOIs), and an ontology-bounded vision-language model (VLM) that pre-fills editable biomarker summaries for retinal optical coherence tomography (OCT). We first collect expert gaze and dictations (US1) to train the models, significantly improving diagnostic accuracy and biomarker generation. We then deploy the system with ophthalmology residents: a controlled resident study (US2) confirmed each modality is safe and independently beneficial, with AOI guidance producing lasting perceptual efficiency gains through post-guidance carryover and VLM guidance more than doubling biomarker documentation breadth. In a combined deployment across two academic institutions (US3), providing both modalities simultaneously produced efficiency gains that substantially exceeded either modality alone: correct diagnoses per minute increased by 40% and comment editing time fell by 67%, without compromising diagnostic accuracy. Notably, neither modality improved efficiency during guidance in US2, which makes the in-guidance efficiency gain under combined guidance in US3 the more striking result. Expert-distilled multimodal guidance can remove two distinct clinical workflow bottlenecks at once (visual search overhead and documentation burden) without compromising the diagnostic accuracy clinicians already achieve.",
-  "venue": ""
+  "venue": "https://doi.org/10.1145/3830398.3830722"
  },
  {
   "title": "Optically bandlimited coherent lateral resampling for optical coherence tomography",
@@ -11599,7 +11599,7 @@
    "Prince Mireku",
    "Kelechi Chibundu"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography angiography (OCTA) provides non-invasive visualization of retinal microvasculature, but learning robust representations remains challenging due to sparse vessel structures and strong topological constraints. Many existing self-supervised learning approaches, including masked autoencoders, are primarily designed for dense natural images and rely on uniform masking and pixel-level reconstruction, which may inadequately capture vascular geometry. We propose VAMAE, a vessel-aware masked autoencoding framework for self-supervised pretraining on OCTA images. The approach incorporates anatomically informed masking that emphasizes vessel-rich regions using vesselness and skeleton-based cues, encouraging the model to focus on vascular connectivity and branching patterns. In addition, the pretraining objective includes reconstructing multiple complementary targets, enabling the model to capture appearance, structural, and topological information. We evaluate the proposed pretraining strategy on the OCTA-500 benchmark for several vessel segmentation tasks under varying levels of supervision. The results indicate that vessel-aware masking and multi-target reconstruction provide consistent improvements over standard masked autoencoding baselines, particularly in limited-label settings, suggesting the potential of geometry-aware self-supervised learning for OCTA analysis.",
   "venue": "Lecture notes in computer science"
  },
  {
@@ -11714,7 +11714,7 @@
    "Tae Joong Eom"
   ],
   "abstract": "Optical coherence tomography angiography has transformed retinal vascular imaging by providing non-invasive, high-resolution visualization. However, achieving an optimal balance between field of view, resolution, and three-dimensional microvasculature contrast, particularly in deeper retinal layers, remains challenging. A phase-locked time-stretch optical coherence tomography microangiography system is developed to address these limitations with a 5-MHz A-line rate and sub-nm phase sensitivity. Utilizing a dual chirped fiber Bragg grating architecture, the swept-source laser achieves an extended coherence length of approximately 10 mm and a 102-nm bandwidth. A time-stretch analog-to-digital converter overcomes the limitations of conventional multi-MHz optical coherence tomography systems, ensuring a 2-mm imaging depth in the air with high spatial resolution. The proposed system enables high-contrast, depth-encoded mapping of key retinal structures, including the superficial and deep capillary plexuses and the choriocapillaris. Compared to a state-of-the-art system, the proposed approach demonstrates enhanced resolution, improved contrast, and faster imaging speeds, enhancing its potential for diagnosing and monitoring retinal and systemic diseases like age-related macular degeneration, diabetic retinopathy, and Alzheimer's disease.",
-  "venue": ""
+  "venue": "https://doi.org/10.1109/TMI.2025.3555112"
  },
  {
   "title": "High-speed volumetric amplitude-spectrum dynamic optical coherence tomography by neural network with multi-burst scanning",
@@ -11823,7 +11823,7 @@
    "Rubing Xing"
   ],
   "abstract": "Objective: Cochlear implants (CIs) are bionic prostheses that restores hearing via electrical stimulation of the auditory nerve. Hybrid CIs, which use electroacoustic stimulation (EAS), combine residual low-frequency acoustic hearing with CI electrical stimulation. Intracochlear fibrosis, which forms in response to the presence of the implant, may impede residual hearing function and gradually reduce the efficacy of EAS. It is therefore a translational objective to study the formation of cochlear fibrosis in rodents, with the goal of reducing fibrotic burden and improving outcomes for CI patients. Methods: We generate and annotate a novel dataset of optical coherence tomography (OCT) images from chronically implanted guinea pigs as part of an ongoing study focused on implant induced fibrosis. Objectively assessing fibrotic burden in this model, with high resolution and repeatability, presents an obvious use case for computer vision methods. Results: We present the results of several state-of-the-art semantic segmentation models and compare their efficacy for identifying cochlear fibrosis and other relevant annotations, using a new library of manually segmented OCT images. Conclusions: We find that the best performance is achieved by using a modified version of the well-known UNET architecture (which we term 2D-OCT-UNET) that operates on the upscaled OCT input resolution. Significance: For the first time, we have successfully applied computer vision techniques to an OCT dataset of implanted cochleae with fibrosis. Using this deep learning model, the cochlear fibrotic burden calculation can be reliably carried out as we verify in our experimental section. The dataset and the project code are available at: https://github.com/juliadietlmeier/CF-OCT-segmentation",
-  "venue": ""
+  "venue": "https://doi.org/10.1109/TBME.2025.3537868"
  },
  {
   "title": "Autonomous calibration of OCT lag distance for the monitoring of the laser weld depth",
@@ -12197,7 +12197,7 @@
    "Ivan Zorin"
   ],
   "abstract": "Metrology with undetected photons is an emerging technique that leverages quantum effects and photon correlations (entanglement) to retrieve valuable information in a target spectral range (e.g., mid-infrared, mid-IR) using measurements in an easily accessible domain (e.g., visible, near-IR). The underlying quantum process of spontaneous parametric down-conversion (SPDC) is utilized to generate non-degenerate correlated signal and idler photons to serve as detection and probing photons, respectively. Sensing with undetected photons enables important advantages, such as ultra-low probe powers, room-temperature operation, and shot-noise-limited detection. In this contribution, we apply a quantum nonlinear interferometer based on an SPDC source to perform applied mid-IR spectroscopy, mid-IR microscopy, and mid-IR optical coherence tomography (OCT) as among the most promising techniques for quantum-based routine non-destructive testing. Moreover, we characterize the system, benchmark it against classical systems, and provide a prospective outlook for this new technology.",
-  "venue": ""
+  "venue": "https://doi.org/10.1007/s00502-026-01428-3"
  },
  {
   "title": "PC-Seg: Progressive Cross-View Consistency for 3D OCT Segmentation from Sparse 2D Annotations",
@@ -13255,8 +13255,8 @@
    "Meng Li",
    "Yuan Pan"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Optical coherence tomography (OCT) has revolutionized retinal disease diagnosis with its high-resolution and three-dimensional imaging nature, yet its full diagnostic automation in clinical practices remains constrained by multi-stage workflows and conventional single-slice single-task AI models. We present Full-process OCT-based Clinical Utility System (FOCUS), a foundation model-driven framework enabling end-to-end automation of 3D OCT retinal disease diagnosis. FOCUS sequentially performs image quality assessment with EfficientNetV2-S, followed by abnormality detection and multi-disease classification using a fine-tuned Vision Foundation Model. Crucially, FOCUS leverages a unified adaptive aggregation method to intelligently integrate 2D slices-level predictions into comprehensive 3D patient-level diagnosis. Trained and tested on 3,300 patients (40,672 slices), and externally validated on 1,345 patients (18,498 slices) across four different-tier centers and diverse OCT devices, FOCUS achieved high F1 scores for quality assessment (99.01%), abnormally detection (97.46%), and patient-level diagnosis (94.39%). Real-world validation across centers also showed stable performance (F1: 90.22%-95.24%). In human-machine comparisons, FOCUS matched expert performance in abnormality detection (F1: 95.47% vs 90.91%) and multi-disease diagnosis (F1: 93.49% vs 91.35%), while demonstrating better efficiency. FOCUS automates the image-to-diagnosis pipeline, representing a critical advance towards unmanned ophthalmology with a validated blueprint for autonomous screening to enhance population scale retinal care accessibility and efficiency.",
+  "venue": "https://doi.org/10.1038/s41746-026-03151-x"
  },
  {
   "title": "Intracoronary Optical Coherence Tomography Image Processing and Vessel Classification Using Machine Learning",
@@ -13268,7 +13268,7 @@
    "Amal Lahchim",
    "Lambros Athanasiou"
   ],
-  "abstract": "",
+  "abstract": "Intracoronary Optical Coherence Tomography (OCT) enables high-resolution visualization of coronary vessel anatomy but presents challenges due to noise, imaging artifacts, and complex tissue structures. This paper proposes a fully automated pipeline for vessel segmentation and classification in OCT images using machine learning techniques. The proposed method integrates image preprocessing, guidewire artifact removal, polar-to-Cartesian transformation, unsupervised K-means clustering, and local feature extraction. These features are used to train Logistic Regression and Support Vector Machine classifiers for pixel-wise vessel classification. Experimental results demonstrate excellent performance, achieving precision, recall, and F1-score values up to 1.00 and overall classification accuracy of 99.68%. The proposed approach provides accurate vessel boundary detection while maintaining low computational complexity and requiring minimal manual annotation. This method offers a reliable and efficient solution for automated OCT image analysis and has potential applications in clinical decision support and real-time medical image processing.",
   "venue": ""
  },
  {
@@ -13632,7 +13632,7 @@
    "Abobaker Ahmed",
    "Nawaf Barebood"
   ],
-  "abstract": "",
+  "abstract": "Multiple-choice benchmarks are cheap to grade and are running out of room, and the standard remedy, writing harder items, is slow and repeated for every benchmark. A saturated benchmark still holds a harder task. Each question's wrong options are written for that question alone, so a model can score by eliminating a few options. We propose AnswerPool: take $N$ questions that share a context, pool all their options into one list, and ask the model to assign every question its answer. No item is written and no label changes. The chance of guessing a group right falls from $10^{-3}$ to $5\\times10^{-7}$ for five four-option questions, and a model that recognizes its answers keeps its multiple-choice score, so the accuracy lost to pooling measures the credit the format gave for elimination. Deleting answers from the pool makes questions unanswerable with exact ground truth, so abstention is scored in the same pass. Across eight text, image, and video benchmarks and eighteen models, pooling is harder for every model, the elimination credit is largest for the weakest models, and seven of eight open-weight models answer 87 to 100% of unanswerable questions.",
   "venue": "arXiv (Cornell University)"
  },
  {
@@ -14351,7 +14351,7 @@
    "Teresa Chen",
    "Brett E. Bouma"
   ],
-  "abstract": "",
+  "abstract": "Polarization-sensitive optical coherence tomography (PS-OCT) extends OCT by analyzing the polarization states of backscattered light to quantify tissue birefringence. However, conventional implementations require polarization-diverse detection and are therefore incompatible with most commercial OCT systems. As a result, PS-OCT has largely remained restricted to specialized research groups, limiting its broader scientific and clinical use. Here, we present a modular PS-OCT framework that integrates with a standard spectral-domain OCT platform through a detachable rotating achromatic half-wave plate in the sample arm. This waveplate modulates both incident and reflected polarization states. Three or more repeated measurements at distinct waveplate orientations enable reconstruction of the sample's round-trip Jones matrix and the corresponding polarization properties. To mitigate random phase variations between repeated measurements, we introduce a phase optimization strategy. We validate the framework with imaging of birefringent phantoms and the human retina in vivo, demonstrating reliable reconstruction of retardance and optic axis orientation. In this study, we implemented a polarization-sensitive module on the SPECTRALIS platform with minimal hardware modification. The framework could potentially be extended to other OCT systems with appropriate mechanical integration and access to acquisition data. By reducing the hardware complexity typically associated with conventional PS-OCT, this framework may facilitate broader adoption of PS-OCT imaging in both research and clinical settings.",
   "venue": ""
  },
  {
@@ -14604,7 +14604,7 @@
    "Niels Benson",
    "Adrián Colomer"
   ],
-  "abstract": "",
+  "abstract": "Non-destructive testing (NDT) is essential in ceramic manufacturing to ensure the quality of components without compromising their integrity. In this context, Optical Coherence Tomography (OCT) enables high-resolution internal imaging, revealing defects such as pores, delaminations, or inclusions. This paper presents an automatic defect detection system based on Deep Learning (DL), trained on OCT images with manually segmented annotations. A neural network based on the U-Net architecture is developed, evaluating multiple experimental configurations to enhance its performance. Post-processing techniques enable both quantitative and qualitative evaluation of the predictions. The system shows an accurate behavior of 0.979 Dice Score, outperforming comparable studies. The inference time of 18.98 seconds per volume supports its viability for detecting inclusions, enabling more efficient, reliable, and automated quality control.",
   "venue": ""
  },
  {
@@ -15672,8 +15672,8 @@
    "Georg Faustmann",
    "Marzieh Oghbaie"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Artificial intelligence (AI) has become a fundamental tool for assisting clinicians in analyzing ophthalmic images, such as optical coherence tomography (OCT). However, developing AI models often requires extensive annotation, and existing models tend to underperform on independent, unseen data. Foundation models (FMs), large AI models trained on vast unlabeled datasets, have shown promise in overcoming these challenges. Nonetheless, available FMs for ophthalmology lack extensive validation, especially for segmentation tasks, and focus on a single imaging modality. In this context, we propose MIRAGE, a novel multimodal FM for the analysis of OCT and scanning laser ophthalmoscopy (SLO) images. Additionally, we propose a new evaluation benchmark with OCT/SLO classification and segmentation tasks. The comparison with general and specialized FMs and segmentation methods shows the superiority of MIRAGE in both types of tasks, highlighting its suitability as a basis for the development of robust AI systems for retinal OCT image analysis. Both MIRAGE and the evaluation benchmark are publicly available: https://github.com/j-morano/MIRAGE.",
+  "venue": "https://doi.org/10.1038/s41746-025-01852-3"
  },
  {
   "title": "Widefield OCT angiography",
@@ -15840,7 +15840,7 @@
   "authors": [
    "Samuel T. M. Ball"
   ],
-  "abstract": "",
+  "abstract": "Optical Coherence Tomography (OCT) provides valuable insights in ophthalmology, cardiology, and neurology due to high-resolution, cross-sectional images of the retina. One critical task for ophthalmologists using OCT is delineation of retinal layers within scans. This process is time-consuming and prone to human bias, affecting the accuracy and reliability of diagnoses. Previous efforts to automate delineation using deep learning face challenges in uptake from clinicians and statisticians due to the absence of uncertainty estimation, leading to \"confidently wrong\" models via hallucinations. In this study, we address these challenges by applying Bayesian convolutional neural networks (BCNNs) to segment an openly available OCT imaging dataset containing 35 human retina OCTs split between healthy controls and patients with multiple sclerosis. Our findings demonstrate that Bayesian models can be used to provide uncertainty maps of the segmentation, which can further be used to identify highly uncertain samples that exhibit recording artefacts such as noise or miscalibration at inference time. Our method also allows for uncertainty-estimation for important secondary measurements such as layer thicknesses, that are medically relevant for patients. We show that these features come in addition to greater performance compared to similar work over all delineations; with an overall Dice score of 95.65%. Our work brings greater clinical applicability, statistical robustness, and performance to retinal OCT segmentation.",
   "venue": ""
  },
  {
@@ -16048,8 +16048,8 @@
    "Wenjing Huang",
    "Zhixuan Wang"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Skin, the primary regulator of heat exchange, relies on sweat glands for thermoregulation. Alterations in sweat gland morphology play a crucial role in various pathological conditions and clinical diagnoses. Current methods for observing sweat gland morphology are limited by their two-dimensional, in vitro, and destructive nature, underscoring the urgent need for real-time, non-invasive, quantifiable technologies. We proposed a novel three-dimensional (3D) transformer-based multi-object segmentation framework, integrating a sliding window approach, joint spatial-channel attention mechanism, and architectural heterogeneity between shallow and deep layers. Our proposed network enables precise 3D sweat gland segmentation from skin volume data captured by optical coherence tomography (OCT). For the first time, subtle variations of sweat gland 3D morphology in response to temperature changes, have been visualized and quantified. Our approach establishes a benchmark for normal sweat gland morphology and provides a real-time, non-invasive tool for quantifying 3D structural parameters. This enables the study of individual variability and pathological changes in sweat gland structure, advancing dermatological research and clinical applications, including thermoregulation and bromhidrosis treatment.",
+  "venue": "https://doi.org/10.1109/TMI.2025.3593284"
  },
  {
   "title": "Optical coherence tomography (OCT) and optical coherence tomography angiography (OCTA) for assessing thyroid-associated ophthalmopathy activity",
@@ -16356,7 +16356,7 @@
    "Rick H. J. A. Volleberg",
    "Ruben G. A. van der Waerden"
   ],
-  "abstract": "",
+  "abstract": "In intracoronary optical coherence tomography (OCT), blood residues and gas bubbles cause attenuation artifacts that can obscure critical vessel structures. The presence and severity of these artifacts may warrant re-acquisition, prolonging procedure time and increasing use of contrast agent. Accurate detection of these artifacts can guide targeted re-acquisition, reducing the amount of repeated scans needed to achieve diagnostically viable images. However, the highly heterogeneous appearance of these artifacts poses a challenge for the automated detection of the affected image regions. To enable automatic detection of the attenuation artifacts caused by blood residues and gas bubbles based on their severity, we propose a convolutional neural network that performs classification of the attenuation lines (A-lines) into three classes: no artifact, mild artifact and severe artifact. Our model extracts and merges features from OCT images in both Cartesian and polar coordinates, where each column of the image represents an A-line. Our method detects the presence of attenuation artifacts in OCT frames reaching F-scores of 0.77 and 0.94 for mild and severe artifacts, respectively. The inference time over a full OCT scan is approximately 6 seconds. Our experiments show that analysis of images represented in both Cartesian and polar coordinate systems outperforms the analysis in polar coordinates only, suggesting that these representations contain complementary features. This work lays the foundation for automated artifact assessment and image acquisition guidance in intracoronary OCT imaging.",
   "venue": ""
  },
  {
@@ -16884,7 +16884,7 @@
    "Hess, Sibylle",
    "Joaquin Vanschoren"
   ],
-  "abstract": "",
+  "abstract": "Transferability estimation metrics are used to find a high-performing pre-trained model for a given target task without fine-tuning models and without access to the source dataset. Despite the growing interest in developing such metrics, the benchmarks used to measure their progress have gone largely unexamined. In this work, we empirically show the shortcomings of widely used benchmark setups to evaluate transferability estimation metrics. We argue that the benchmarks on which these metrics are evaluated are fundamentally flawed. We empirically demonstrate that their unrealistic model spaces and static performance hierarchies artificially inflate the perceived performance of existing metrics, to the point where simple, dataset-agnostic heuristics can outperform sophisticated methods. Our analysis reveals a critical disconnect between current evaluation protocols and the complexities of real-world model selection. To address this, we provide concrete recommendations for constructing more robust and realistic benchmarks to guide future research in a more meaningful direction.",
   "venue": "TU/e Research Portal"
  },
  {
@@ -16898,7 +16898,7 @@
    "Shibo Hong",
    "Xinze Li"
   ],
-  "abstract": "",
+  "abstract": "Large Language Models (LLMs) are advancing at an amazing speed and have become indispensable across academia, industry, and daily applications. To keep pace with the status quo, this survey probes the core challenges that the rise of LLMs poses for evaluation. We identify and analyze two pivotal transitions: (i) from task-specific to capability-based evaluation, which reorganizes benchmarks around core competencies such as knowledge, reasoning, instruction following, multi-modal understanding, and safety; and (ii) from manual to automated evaluation, encompassing dynamic dataset curation and \"LLM-as-a-judge\" scoring. Yet, even with these transitions, a crucial obstacle persists: the evaluation generalization issue. Bounded test sets cannot scale alongside models whose abilities grow seemingly without limit. We will dissect this issue, along with the core challenges of the above two transitions, from the perspectives of methods, datasets, evaluators, and metrics. Due to the fast evolving of this field, we will maintain a living GitHub repository (links are in each section) to crowd-source updates and corrections, and warmly invite contributors and collaborators.",
   "venue": "arXiv (Cornell University)"
  },
  {
@@ -17540,7 +17540,7 @@
    "Thomas S. Hwang",
    "Steven T. Bailey"
   ],
-  "abstract": "",
+  "abstract": "To develop a new method to quantify nonperfused retinal capillaries (NPCs) by using co-registered optical coherence tomography (OCT) and OCT angiography (OCTA), and to evaluate NPCs in eyes with age-related macular degeneration (AMD) and diabetic retinopathy (DR). Multiple consecutive 3x3-mm OCT/OCTA scans were obtained using a commercial device (Solix; Visionix/Optovue, Inc., California, USA). We averaged multiple registered OCT/OCTA scans to create high-definition volumes. The deep capillary plexus slab was defined and segmented. A novel deep learning denoising algorithm removed tissue background noise from capillaries in the en face OCT/OCTA. The algorithm segmented NPCs by identifying capillaries from OCT without corresponding flow signals in the OCTA. We then investigated the relationships between NPCs and known features in AMD and DR. The denoised en face OCT/OCTA revealed the structure and flow of the capillaries. The automatically segmented NPC achieved an accuracy of 88.2% compared to manual grading of DR. Compared to healthy controls, both the mean number and total length (mm) of NPCs were significantly increased in eyes with AMD and eyes with DR (P < 0.001). Compared to early and intermediate AMD, the number and total length of NPCs were significantly higher in advanced AMD (number: P<0.001, P<0.001; total length: P = 0.002, P =0.003). Geography atrophy, macular neovascularization, drusen volume, and extrafoveal avascular area (EAA) significantly correlated with increased NPCs (P<0.05). In eyes with DR, NPCs correlated with the number of microaneurysms and EAA (P<0.05). The presence of fluid did not significantly correlate with NPCs in AMD and DR. Conclusions A deep learning-based algorithm can segment and quantify retinal capillaries that lack flow using colocalized OCT/OCTA. This novel biomarker may be useful in AMD and DR.",
   "venue": ""
  },
  {
@@ -18080,7 +18080,7 @@
    "Debashree Guha",
    "Debjani Chakraborty"
   ],
-  "abstract": "",
+  "abstract": "Automatic diagnosis techniques have evolved to identify age-related macular degeneration (AMD) by employing single modality Fundus images or optical coherence tomography (OCT). To classify ocular diseases, fundus and OCT images are the most crucial imaging modalities used in the clinical setting. Most deep learning-based techniques are established on a single imaging modality, which contemplates the ocular disorders to a specific extent and disregards other modality that comprises exhaustive information among distinct imaging modalities. This paper proposes a modality-specific multiscale color space embedding integrated with the attention mechanism based on transfer learning for classification (MCGAEc), which can efficiently extract the distinct modality information at various scales using the distinct color spaces. In this work, we first introduce the modality-specific multiscale color space encoder model, which includes diverse feature representations by integrating distinct characteristic color spaces on a multiscale into a unified framework. The extracted features from the prior encoder module are incorporated with the attention mechanism to extract the global features representation, which is integrated with the prior extracted features and transferred to the random forest classifier for the classification of AMD. To analyze the performance of the proposed MCGAEc method, a publicly available multi-modality dataset from Project Macula for AMD is utilized and compared with the existing models.",
   "venue": ""
  },
  {
@@ -18518,7 +18518,7 @@
    "Tariq Farrah",
    "Niall Strang"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography (OCT) and scanning laser ophthalmoscopy (SLO) of the eye has become essential to ophthalmology and the emerging field of oculomics, thus requiring a need for transparent, reproducible, and rapid analysis of this data for clinical research and the wider research community. Here, we introduce OCTolyzer, the first open-source toolkit for retinochoroidal analysis in OCT/SLO data. It features two analysis suites for OCT and SLO data, facilitating deep learning-based anatomical segmentation and feature extraction of the cross-sectional retinal and choroidal layers and en face retinal vessels. We describe OCTolyzer and evaluate the reproducibility of its OCT choroid analysis. At the population level, metrics for choroid region thickness were highly reproducible, with a mean absolute error (MAE)/Pearson correlation for macular volume choroid thickness (CT) of 6.7$μ$m/0.99, macular B-scan CT of 11.6$μ$m/0.99, and peripapillary CT of 5.0$μ$m/0.99. Macular choroid vascular index (CVI) also showed strong reproducibility, with MAE/Pearson for volume CVI yielding 0.0271/0.97 and B-scan CVI 0.0130/0.91. At the eye level, measurement noise for regional and vessel metrics was below 5% and 20% of the population's variability, respectively. Outliers were caused by poor-quality B-scans with thick choroids and invisible choroid-sclera boundary. Processing times on a laptop CPU were under three seconds for macular/peripapillary B-scans and 85 seconds for volume scans. OCTolyzer can convert OCT/SLO data into reproducible and clinically meaningful retinochoroidal features and will improve the standardisation of ocular measurements in OCT/SLO image analysis, requiring no specialised training or proprietary software to be used. OCTolyzer is freely available here: https://github.com/jaburke166/OCTolyzer.",
   "venue": ""
  },
  {
@@ -18777,7 +18777,7 @@
   "authors": [
    "Sayan Mandal"
   ],
-  "abstract": "",
+  "abstract": "Glaucoma is a chronic eye disease characterized by optic neuropathy, leading to irreversible vision loss. It progresses gradually, often remaining undiagnosed until advanced stages. Early detection is crucial to monitor atrophy and develop treatment strategies to prevent further vision impairment. Data-centric methods have enabled computer-aided algorithms for precise glaucoma diagnosis. In this study, we use deep learning models to identify complex disease traits and progression criteria, detecting subtle changes indicative of glaucoma. We explore the structure-function relationship in glaucoma progression and predict functional impairment from structural eye deterioration. We analyze statistical and machine learning methods, including deep learning techniques with optical coherence tomography (OCT) scans for accurate progression prediction. Addressing challenges like age variability, data imbalances, and noisy labels, we develop novel semi-supervised time-series algorithms: 1. Weakly-Supervised Time-Series Learning: We create a CNN-LSTM model to encode spatiotemporal features from OCT scans. This approach uses age-related progression and positive-unlabeled data to establish robust pseudo-progression criteria, bypassing gold-standard labels. 2. Semi-Supervised Time-Series Learning: Using labels from Guided Progression Analysis (GPA) in a contrastive learning scheme, the CNN-LSTM architecture learns from potentially mislabeled data to improve prediction accuracy. Our methods outperform conventional and state-of-the-art techniques.",
   "venue": ""
  },
  {
@@ -19000,7 +19000,7 @@
    "Qiang Chen",
    "Huazhu Fu"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography (OCT) image analysis plays an important role in the field of ophthalmology. Current successful analysis models rely on available large datasets, which can be challenging to be obtained for certain tasks. The use of deep generative models to create realistic data emerges as a promising approach. However, due to limitations in hardware resources, it is still difficulty to synthesize high-resolution OCT volumes. In this paper, we introduce a cascaded amortized latent diffusion model (CA-LDM) that can synthesis high-resolution OCT volumes in a memory-efficient way. First, we propose non-holistic autoencoders to efficiently build a bidirectional mapping between high-resolution volume space and low-resolution latent space. In tandem with autoencoders, we propose cascaded diffusion processes to synthesize high-resolution OCT volumes with a global-to-local refinement process, amortizing the memory and computational demands. Experiments on a public high-resolution OCT dataset show that our synthetic data have realistic high-resolution and global features, surpassing the capabilities of existing methods. Moreover, performance gains on two down-stream fine-grained segmentation tasks demonstrate the benefit of the proposed method in training deep learning models for medical imaging tasks. The code is public available at: https://github.com/nicetomeetu21/CA-LDM.",
   "venue": ""
  },
  {
@@ -19082,7 +19082,7 @@
    "Bruno D. Lumbroso",
    "Yali Jia"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography (OCT) angiography is an important new imaging modality that is already being used by ophthalmologists in retina centers worldwide. It uses motion as intrinsic contrast, thus obviating the need to inject any intravenous dye. It uses infrared light that is invisible to the patient, and only requires few seconds per scan. This makes it both easier to use and much better tolerated by patients than traditional dye-based fluorescein angiography (FA) and indocyanine green (ICG) angiography. Inside Optical Coherence Tomography Angiography of the Eye Drs. David Huang, Bruno Lumbroso, Yali Jia, and Nadia Waheed include detailed information on clinical applications and fundamental principles needed to understand and use this new technology. This includes information on high-speed OCT systems, algorithms to extract flow contrast, the appearance of the normal eye, the findings in myriad diseases, and tips on how to deal with artifact and pitfalls. The 3-dimensional nature of OCT angiography provides visualization that was not possible before with either FA or ICG and readers will come to appreciate how this enables the visualization of previously difficult to image vascular beds such as the 4 retinal vascular plexuses (radial peripapillary, superficial, intermediate, and deep), the choriocapillaris, and the deeper choroidal vessels. Given its noninvasive nature and ease of use, OCT angiography imaging is rapidly taking an important place in everyday ophthalmology and may soon replace fluorescein angiography in everyday practice. Optical Coherence Tomography Angiography of the Eye is designed to be the definitive text on this cutting-edge technology for the retina specialist and comprehensive ophthalmologist.",
   "venue": "CRC Press eBooks"
  },
  {
@@ -20048,7 +20048,7 @@
    "Shengchao Chen",
    "Sufen Ren"
   ],
-  "abstract": "",
+  "abstract": "Retinal optical coherence tomography (OCT) images provide crucial insights into the health of the posterior ocular segment. Therefore, the advancement of automated image analysis methods is imperative to equip clinicians and researchers with quantitative data, thereby facilitating informed decision-making. The application of deep learning (DL)-based approaches has gained extensive traction for executing these analysis tasks, demonstrating remarkable performance compared to labor-intensive manual analyses. However, the acquisition of Retinal OCT images often presents challenges stemming from privacy concerns and the resource-intensive labeling procedures, which contradicts the prevailing notion that DL models necessitate substantial data volumes for achieving superior performance. Moreover, limitations in available computational resources constrain the progress of high-performance medical artificial intelligence, particularly in less developed regions and countries. This paper introduces a novel ensemble learning mechanism designed for recognizing retinal diseases under limited resources (e.g., data, computation). The mechanism leverages insights from multiple pre-trained models, facilitating the transfer and adaptation of their knowledge to Retinal OCT images. This approach establishes a robust model even when confronted with limited labeled data, eliminating the need for an extensive array of parameters, as required in learning from scratch. Comprehensive experimentation on real-world datasets demonstrates that the proposed approach can achieve superior performance in recognizing Retinal OCT images, even when dealing with exceedingly restricted labeled datasets. Furthermore, this method obviates the necessity of learning extensive-scale parameters, making it well-suited for deployment in low-resource scenarios.",
   "venue": ""
  },
  {
@@ -20337,7 +20337,7 @@
    "Ege Erdil",
    "Tamay Besiroglu"
   ],
-  "abstract": "",
+  "abstract": "We introduce FrontierMath, a benchmark of hundreds of original, exceptionally challenging mathematics problems crafted and vetted by expert mathematicians. The questions cover most major branches of modern mathematics -- from computationally intensive problems in number theory and real analysis to abstract questions in algebraic geometry and category theory. Solving a typical problem requires multiple hours of effort from a researcher in the relevant branch of mathematics, and for the upper end questions, multiple days. FrontierMath uses new, unpublished problems and automated verification to reliably evaluate models while minimizing risk of data contamination. Current state-of-the-art AI models solve under 2% of problems, revealing a vast gap between AI capabilities and the prowess of the mathematical community. As AI systems advance toward expert-level mathematical abilities, FrontierMath offers a rigorous testbed that quantifies their progress.",
   "venue": "arXiv (Cornell University)"
  },
  {
@@ -20351,7 +20351,7 @@
    "Kun Huang",
    "Qiuzhuo Xu"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography angiography (OCTA) is a novel imaging modality that has been widely utilized in ophthalmology and neuroscience studies to observe retinal vessels and microvascular systems. However, publicly available OCTA datasets remain scarce. In this paper, we introduce the largest and most comprehensive OCTA dataset dubbed OCTA-500, which contains OCTA imaging under two fields of view (FOVs) from 500 subjects. The dataset provides rich images and annotations including two modalities (OCT/OCTA volumes), six types of projections, four types of text labels (age / gender / eye / disease) and seven types of segmentation labels (large vessel/capillary/artery/vein/2D FAZ/3D FAZ/retinal layers). Then, we propose a multi-object segmentation task called CAVF, which integrates capillary segmentation, artery segmentation, vein segmentation, and FAZ segmentation under a unified framework. In addition, we optimize the 3D-to-2D image projection network (IPN) to IPN-V2 to serve as one of the segmentation baselines. Experimental results demonstrate that IPN-V2 achieves an ~10% mIoU improvement over IPN on CAVF task. Finally, we further study the impact of several dataset characteristics: the training set size, the model input (OCT/OCTA, 3D volume/2D projection), the baseline networks, and the diseases. The dataset and code are publicly available at: https://ieee-dataport.org/open-access/octa-500.",
   "venue": "Medical Image Analysis"
  },
  {
@@ -20947,8 +20947,8 @@
    "Vasilii Borisov",
    "Alexander Bogachev"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Optical coherence tomography (OCT) is a non-invasive imaging technique with extensive clinical applications in ophthalmology. OCT enables the visualization of the retinal layers, playing a vital role in the early detection and monitoring of retinal diseases. OCT uses the principle of light wave interference to create detailed images of the retinal microstructures, making it a valuable tool for diagnosing ocular conditions. This work presents an open-access OCT dataset (OCTDL) comprising over 2000 OCT images labeled according to disease group and retinal pathology. The dataset consists of OCT records of patients with Age-related Macular Degeneration (AMD), Diabetic Macular Edema (DME), Epiretinal Membrane (ERM), Retinal Artery Occlusion (RAO), Retinal Vein Occlusion (RVO), and Vitreomacular Interface Disease (VID). The images were acquired with an Optovue Avanti RTVue XR using raster scanning protocols with dynamic scan length and image resolution. Each retinal b-scan was acquired by centering on the fovea and interpreted and cataloged by an experienced retinal specialist. In this work, we applied Deep Learning classification techniques to this new open-access dataset.",
+  "venue": "https://doi.org/10.1038/s41597-024-03182-7"
  },
  {
   "title": "Use of Optical Coherence Tomography in Dentistry",
@@ -21220,8 +21220,8 @@
    "Peter Walter",
    "Johannes Stegmaier"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Modern biomedical image analysis using deep learning often encounters the challenge of limited annotated data. To overcome this issue, deep generative models can be employed to synthesize realistic biomedical images. In this regard, we propose an image synthesis method that utilizes denoising diffusion probabilistic models (DDPMs) to automatically generate retinal optical coherence tomography (OCT) images. By providing rough layer sketches, the trained DDPMs can generate realistic circumpapillary OCT images. We further find that more accurate pseudo labels can be obtained through knowledge adaptation, which greatly benefits the segmentation task. Through this, we observe a consistent improvement in layer segmentation accuracy, which is validated using various neural networks. Furthermore, we have discovered that a layer segmentation model trained solely with synthesized images can achieve comparable results to a model trained exclusively with real images. These findings demonstrate the promising potential of DDPMs in reducing the need for manual annotations of retinal OCT images.",
+  "venue": "https://doi.org/10.1109/ISBI56570.2024.10635836"
  },
  {
   "title": "Deep learning segmentation of fibrous cap in intravascular optical coherence tomography images",
@@ -21239,7 +21239,7 @@
    "Mohamed H. E. Makhlouf",
    "Giulio Guagliumi"
   ],
-  "abstract": "",
+  "abstract": "Thin-cap fibroatheroma (TCFA) is a prominent risk factor for plaque rupture. Intravascular optical coherence tomography (IVOCT) enables identification of fibrous cap (FC), measurement of FC thicknesses, and assessment of plaque vulnerability. We developed a fully-automated deep learning method for FC segmentation. This study included 32,531 images across 227 pullbacks from two registries. Images were semi-automatically labeled using our OCTOPUS with expert editing using established guidelines. We employed preprocessing including guidewire shadow detection, lumen segmentation, pixel-shifting, and Gaussian filtering on raw IVOCT (r,theta) images. Data were augmented in a natural way by changing theta in spiral acquisitions and by changing intensity and noise values. We used a modified SegResNet and comparison networks to segment FCs. We employed transfer learning from our existing much larger, fully-labeled calcification IVOCT dataset to reduce deep-learning training. Overall, our method consistently delivered better FC segmentation results (Dice: 0.837+/-0.012) than other deep-learning methods. Transfer learning reduced training time by 84% and reduced the need for more training samples. Our method showed a high level of generalizability, evidenced by highly-consistent segmentations across five-fold cross-validation (sensitivity: 85.0+/-0.3%, Dice: 0.846+/-0.011) and the held-out test (sensitivity: 84.9%, Dice: 0.816) sets. In addition, we found excellent agreement of FC thickness with ground truth (2.95+/-20.73 um), giving clinically insignificant bias. There was excellent reproducibility in pre- and post-stenting pullbacks (average FC angle: 200.9+/-128.0 deg / 202.0+/-121.1 deg). Our method will be useful for multiple research purposes and potentially for planning stent deployments that avoid placing a stent edge over an FC.",
   "venue": ""
  },
  {
@@ -21271,7 +21271,7 @@
    "Mohammad Mahdi Dehshibi",
    "David Masip"
   ],
-  "abstract": "",
+  "abstract": "Glaucoma is the leading cause of irreversible blindness worldwide and poses significant diagnostic challenges due to its reliance on subjective evaluation. However, recent advances in computer vision and deep learning have demonstrated the potential for automated assessment. In this paper, we survey recent studies on AI-based glaucoma diagnosis using fundus, optical coherence tomography, and visual field images, with a particular emphasis on deep learning-based methods. We provide an updated taxonomy that organizes methods into architectural paradigms and includes links to available source code to enhance the reproducibility of the methods. Through rigorous benchmarking on widely-used public datasets, we reveal performance gaps in generalizability, uncertainty estimation, and multimodal integration. Additionally, our survey curates key datasets while highlighting limitations such as scale, labeling inconsistencies, and bias. We outline open research challenges and detail promising directions for future studies. This survey is expected to be useful for both AI researchers seeking to translate advances into practice and ophthalmologists aiming to improve clinical workflows and diagnosis using the latest AI outcomes.",
   "venue": ""
  },
  {
@@ -21287,7 +21287,7 @@
    "Jyotirmoy Chatterjee",
    "Subhamoy Mandal"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography (OCT) is a medical imaging modality that allows us to probe deeper substructures of skin. The state-of-the-art wound care prediction and monitoring methods are based on visual evaluation and focus on surface information. However, research studies have shown that sub-surface information of the wound is critical for understanding the wound healing progression. This work demonstrated the use of OCT as an effective imaging tool for objective and non-invasive assessments of wound severity, the potential for healing, and healing progress by measuring the optical characteristics of skin components. We have demonstrated the efficacy of OCT in studying wound healing progress in vivo small animal models. Automated analysis of OCT datasets poses multiple challenges, such as limitations in the training dataset size, variation in data distribution induced by uncertainties in sample quality and experiment conditions. We have employed a U-Net-based model for the segmentation of skin layers based on OCT images and to study epithelial and regenerated tissue thickness wound closure dynamics and thus quantify the progression of wound healing. In the experimental evaluation of the OCT skin image datasets, we achieved the objective of skin layer segmentation with an average intersection over union (IOU) of 0.9234. The results have been corroborated using gold-standard histology images and co-validated using inputs from pathologists. Clinical Relevance: To monitor wound healing progression without disrupting the healing procedure by superficial, noninvasive means via the identification of pixel characteristics of individual layers.",
   "venue": ""
  },
  {
@@ -21306,7 +21306,7 @@
    "Truong Q. Nguyen",
    "Cheolhong An"
   ],
-  "abstract": "",
+  "abstract": "Optical Coherence Tomography (OCT) is one of the most important retinal imaging technique. However, involuntary motion artifacts still pose a major challenge in OCT imaging that compromises the quality of downstream analysis, such as retinal layer segmentation and OCT Angiography. We propose deep learning based neural networks to correct axial and coronal motion artifacts in OCT based on a single volumetric scan. The proposed method consists of two fully-convolutional neural networks that predict Z and X dimensional displacement maps sequentially in two stages. The experimental result shows that the proposed method can effectively correct motion artifacts and achieve smaller error than other methods. Specifically, the method can recover the overall curvature of the retina, and can be generalized well to various diseases and resolutions.",
   "venue": ""
  },
  {
@@ -21353,7 +21353,7 @@
    "Siyu Chen",
    "Eric M. Moult"
   ],
-  "abstract": "",
+  "abstract": "Optical coherence tomography angiography (OCTA) can visualize vasculature structures, but provides limited information about the blood flow speeds. Here, we present a second generation variable interscan time analysis (VISTA) OCTA, which evaluates a quantitative surrogate marker for blood flow speed in vasculature. At the capillary level, spatially compiled OCTA and a simple temporal autocorrelation model, ρ(τ) = exp(-ατ), were used to evaluate a temporal autocorrelation decay constant, α, as the blood flow speed marker. A 600 kHz A-scan rate swept-source provides short interscan time OCTA and fine A-scan spacing acquisition, while maintaining multi mm2 field of views for human retinal imaging. We demonstrate the cardiac pulsatility and repeatability of α measured with VISTA. We show different α for different retinal capillary plexuses in healthy eyes and present representative VISTA OCTA of eyes with diabetic retinopathy.",
   "venue": ""
  },
  {
@@ -21368,7 +21368,7 @@
    "Zidong Wang",
    "Yongmin Li"
   ],
-  "abstract": "",
+  "abstract": "Retinal Optical Coherence Tomography (OCT), a noninvasive cross-sectional scan of the eye with qualitative 3D visualization of the retinal anatomy is use to study the retinal structure and the presence of pathogens. The advent of the retinal OCT has transformed ophthalmology and it is currently paramount for the diagnosis, monitoring and treatment of many eye pathogens including Macular Edema which impairs vision severely or Glaucoma that can cause irreversible blindness. However the quality of retinal OCT images varies among device manufacturers. Deep Learning methods have had their success in the medical image segmentation community but it is still not clear if the level of success can be generalised across OCT images collected from different device vendors. In this work we propose two variants of the nnUNet [8]. The standard nnUNet and an enhanced vision call nnUnet_RASPP (nnU-Net with residual and Atrous Spatial Pyramid Pooling) both of which are robust and generalise with consistent high performance across images from multiple device vendors. The algorithm was validated on the MICCAI 2017 RETOUCH challenge dataset [1] acquired from 3 device vendors across 3 medical centers from patients suffering from 2 retinal disease types. Experimental results show that our algorithms outperform the current state-of-the-arts algorithms by a clear margin for segmentation obtaining a mean Dice Score (DS) of 82.3% for the 3 retinal fluids scoring 84.0%, 80.0%, 83.0% for Intraretinal Fluid (IRF), Subretinal Fluid (SRF), and Pigment Epithelium Detachments (PED) respectively on the testing dataset. Also we obtained a perfect Area Under the Curve (AUC) score of 100% for the detection of the presence of fluid for all 3 fluid classes on the testing dataset.",
   "venue": ""
  },
  {
@@ -21382,7 +21382,7 @@
    "Yutao Zhu",
    "Zhipeng Chen"
   ],
-  "abstract": "",
+  "abstract": "Large language models~(LLMs) have greatly advanced the frontiers of artificial intelligence, attaining remarkable improvement in model capacity. To assess the model performance, a typical approach is to construct evaluation benchmarks for measuring the ability level of LLMs in different aspects. Despite that a number of high-quality benchmarks have been released, the concerns about the appropriate use of these benchmarks and the fair comparison of different models are increasingly growing. Considering these concerns, in this paper, we discuss the potential risk and impact of inappropriately using evaluation benchmarks and misleadingly interpreting the evaluation results. Specially, we focus on a special issue that would lead to inappropriate evaluation, \\ie \\emph{benchmark leakage}, referring that the data related to evaluation sets is occasionally used for model training. This phenomenon now becomes more common since pre-training data is often prepared ahead of model test. We conduct extensive experiments to study the effect of benchmark leverage, and find that it can dramatically boost the evaluation results, which would finally lead to an unreliable assessment of model performance. To improve the use of existing evaluation benchmarks, we finally present several guidelines for both LLM developers and benchmark maintainers. We hope this work can draw attention to appropriate training and evaluation of LLMs.",
   "venue": "arXiv (Cornell University)"
  },
  {
@@ -21424,7 +21424,7 @@
    "Chunyang Li",
    "Yi Zong"
   ],
-  "abstract": "",
+  "abstract": "Large Language Models(LLMs) have demonstrated remarkable performance across various natural language processing tasks; however, how to comprehensively and accurately assess their performance becomes an urgent issue to be addressed. This paper introduces GAOKAO-Bench, an intuitive benchmark that employs questions from the Chinese GAOKAO examination as test samples, including both subjective and objective questions. To align with human examination methods, we design a method based on zero-shot settings to evaluate the performance of LLMs. With human evaluation, we obtain the converted total score of LLMs, including GPT-4, ChatGPT and ERNIE-Bot.Our findings reveal that LLMs have achieved competitive scores in Chinese GAOKAO examination, while they exhibit significant performance disparities across various subjects. We also use LLMs to grade the subjective questions, and find that model scores achieve a moderate level of consistency with human scores. In conclusion, this research contributes a robust evaluation benchmark for future large language models and offers valuable insights into the advantages and limitations of such models.",
   "venue": "arXiv (Cornell University)"
  },
  {
@@ -21457,8 +21457,8 @@
    "Yuancong Huang",
    "Jin Yuan"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "The lack of efficient segmentation methods and fully-labeled datasets limits the comprehensive assessment of optical coherence tomography angiography (OCTA) microstructures like retinal vessel network (RVN) and foveal avascular zone (FAZ), which are of great value in ophthalmic and systematic diseases evaluation. Here, we introduce an innovative OCTA microstructure segmentation network (OMSN) by combining an encoder-decoder-based architecture with multi-scale skip connections and the split-attention-based residual network ResNeSt, paying specific attention to OCTA microstructural features while facilitating better model convergence and feature representations. The proposed OMSN achieves excellent single/multi-task performances for RVN or/and FAZ segmentation. Especially, the evaluation metrics on multi-task models outperform single-task models on the same dataset. On this basis, a fully annotated retinal OCTA segmentation (FAROS) dataset is constructed semi-automatically, filling the vacancy of a pixel-level fully-labeled OCTA dataset. OMSN multi-task segmentation model retrained with FAROS further certifies its outstanding accuracy for simultaneous RVN and FAZ segmentation.",
+  "venue": "https://doi.org/10.1016/j.imed.2025.05.008"
  },
  {
   "title": "Algorithms for Weld Depth Measurement in Laser Welding of Copper with Scanning Optical Coherence Tomography",
@@ -21490,7 +21490,7 @@
    "Silvio H. Litovsky",
    "Yu Gan"
   ],
-  "abstract": "",
+  "abstract": "Histopathological analysis is crucial in artery characterization for coronary artery disease (CAD). However, histology requires an invasive and time-consuming process. In this paper, we propose to generate virtual histology staining using Optical Coherence Tomography (OCT) images to enable real-time histological visualization. We develop a deep learning network, namely Coronary-GAN, to transfer coronary OCT images to virtual histology images. With a special consideration on the structural constraints in coronary OCT images, our method achieves better image generation performance than the conventional GAN-based method. The experimental results indicate that Coronary-GAN generates virtual histology images that are similar to real histology images, revealing the human coronary layers.",
   "venue": ""
  },
  {
@@ -21525,7 +21525,7 @@
    "Xiaoyu Song",
    "Yuye Ling"
   ],
-  "abstract": "",
+  "abstract": "Coronary artery disease (CAD) is a cardiovascular condition with high morbidity and mortality. Intravascular optical coherence tomography (IVOCT) has been considered as an optimal imagining system for the diagnosis and treatment of CAD. Constrained by Nyquist theorem, dense sampling in IVOCT attains high resolving power to delineate cellular structures/ features. There is a trade-off between high spatial resolution and fast scanning rate for coronary imaging. In this paper, we propose a viable spectral-spatial acquisition method that down-scales the sampling process in both spectral and spatial domain while maintaining high quality in image reconstruction. The down-scaling schedule boosts data acquisition speed without any hardware modifications. Additionally, we propose a unified multi-scale reconstruction framework, namely Multiscale- Spectral-Spatial-Magnification Network (MSSMN), to resolve highly down-scaled (compressed) OCT images with flexible magnification factors. We incorporate the proposed methods into Spectral Domain OCT (SD-OCT) imaging of human coronary samples with clinical features such as stent and calcified lesions. Our experimental results demonstrate that spectral-spatial downscaled data can be better reconstructed than data that is downscaled solely in either spectral or spatial domain. Moreover, we observe better reconstruction performance using MSSMN than using existing reconstruction methods. Our acquisition method and multi-scale reconstruction framework, in combination, may allow faster SD-OCT inspection with high resolution during coronary intervention.",
   "venue": ""
  },
  {
@@ -21539,8 +21539,8 @@
    "Anders Eklund",
    "Neda Haj-Hosseini"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "In the application of deep learning on optical coherence tomography (OCT) data, it is common to train classification networks using 2D images originating from volumetric data. Given the micrometer resolution of OCT systems, consecutive images are often very similar in both visible structures and noise. Thus, an inappropriate data split can result in overlap between the training and testing sets, with a large portion of the literature overlooking this aspect. In this study, the effect of improper dataset splitting on model evaluation is demonstrated for three classification tasks using three OCT open-access datasets extensively used, Kermany's and Srinivasan's ophthalmology datasets, and AIIMS breast tissue dataset. Results show that the classification performance is inflated by 0.07 up to 0.43 in terms of Matthews Correlation Coefficient (accuracy: 5% to 30%) for models tested on datasets with improper splitting, highlighting the considerable effect of dataset handling on model evaluation. This study intends to raise awareness on the importance of dataset splitting given the increased research interest in implementing deep learning on OCT data.",
+  "venue": "https://doi.org/10.1038/s41597-022-01618-6"
  },
  {
   "title": "ADC-Net: An Open-Source Deep Learning Network for Automated Dispersion Compensation in Optical Coherence Tomography",
@@ -21558,7 +21558,7 @@
    "University of Illinois at Chicago",
    "Department of Ophthalmology"
   ],
-  "abstract": "",
+  "abstract": "Chromatic dispersion is a common problem to degrade the system resolution in optical coherence tomography (OCT). This study is to develop a deep learning network for automated dispersion compensation (ADC-Net) in OCT. The ADC-Net is based on a redesigned UNet architecture which employs an encoder-decoder pipeline. The input section encompasses partially compensated OCT B-scans with individual retinal layers optimized. Corresponding output is a fully compensated OCT B-scans with all retinal layers optimized. Two numeric parameters, i.e., peak signal to noise ratio (PSNR) and structural similarity index metric computed at multiple scales (MS-SSIM), were used for objective assessment of the ADC-Net performance. Comparative analysis of training models, including single, three, five, seven and nine input channels were implemented. The five-input channels implementation was observed as the optimal mode for ADC-Net training to achieve robust dispersion compensation in OCT",
   "venue": ""
  },
  {
@@ -21587,8 +21587,8 @@
    "Abrar Islam",
    "MD. Golam Rabiul Alam"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "In the world of medical diagnostics, the adoption of various deep learning techniques is quite common as well as effective, and its statement is equally true when it comes to implementing it into the retina Optical Coherence Tomography (OCT) sector, but (i)These techniques have the black box characteristics that prevent the medical professionals to completely trust the results generated from them (ii)Lack of precision of these methods restricts their implementation in clinical and complex cases (iii)The existing works and models on the OCT classification are substantially large and complicated and they require a considerable amount of memory and computational power, reducing the quality of classifiers in real-time applications. To meet these problems, in this paper a self-developed CNN model has been proposed which is comparatively smaller and simpler along with the use of Lime that introduces Explainable AI to the study and helps to increase the interpretability of the model. This addition will be an asset to the medical experts for getting major and detailed information and will help them in making final decisions and will also reduce the opacity and vulnerability of the conventional deep learning models.",
+  "venue": "https://doi.org/10.1109/CSDE53843.2021.9718400"
  },
  {
   "title": "Automatic Segmentation of the Optic Nerve Head Region in Optical Coherence Tomography : A Methodological Review",
@@ -21606,7 +21606,7 @@
    "Stefan Klein",
    "Pedro G. Vaz"
   ],
-  "abstract": "",
+  "abstract": "The optic nerve head represents the intraocular section of the optic nerve (ONH), which is prone to damage by intraocular pressure. The advent of optical coherence tomography (OCT) has enabled the evaluation of novel optic nerve head parameters, namely the depth and curvature of the lamina cribrosa (LC). Together with the Bruch's membrane opening minimum-rim-width, these seem to be promising optic nerve head parameters for diagnosis and monitoring of retinal diseases such as glaucoma. Nonetheless, these optical coherence tomography derived biomarkers are mostly extracted through manual segmentation, which is time-consuming and prone to bias, thus limiting their usability in clinical practice. The automatic segmentation of optic nerve head in OCT scans could further improve the current clinical management of glaucoma and other diseases. This review summarizes the current state-of-the-art in automatic segmentation of the ONH in OCT. PubMed and Scopus were used to perform a systematic review. Additional works from other databases (IEEE, Google Scholar and ARVO IOVS) were also included, resulting in a total of 27 reviewed studies. For each algorithm, the methods, the size and type of dataset used for validation, and the respective results were carefully analyzed. The results show that deep learning-based algorithms provide the highest accuracy, sensitivity and specificity for segmenting the different structures of the ONH including the LC. However, a lack of consensus regarding the definition of segmented regions, extracted parameters and validation approaches has been observed, highlighting the importance and need of standardized methodologies for ONH segmentation.",
   "venue": ""
  },
  {
@@ -21620,8 +21620,8 @@
    "Qingbin Wang",
    "Yutao Ma"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Background: Cervical cancer seriously affects the health of the female reproductive system. Optical coherence tomography (OCT) emerged as a non-invasive, high-resolution imaging technology for cervical disease detection. However, OCT image annotation is knowledge-intensive and time-consuming, which impedes the training process of deep-learning-based classification models. Purpose: This study aims to develop a computer-aided diagnosis (CADx) approach to classifying in-vivo cervical OCT images based on self-supervised learning. Methods: In addition to high-level semantic features extracted by a convolutional neural network (CNN), the proposed CADx approach leverages unlabeled cervical OCT images' texture features learned by contrastive texture learning. We conducted ten-fold cross-validation on the OCT image dataset from a multi-center clinical study on 733 patients from China. Results: In a binary classification task for detecting high-risk diseases, including high-grade squamous intraepithelial lesion and cervical cancer, our method achieved an area-under-the-curve value of 0.9798 plus or minus 0.0157 with a sensitivity of 91.17 plus or minus 4.99% and a specificity of 93.96 plus or minus 4.72% for OCT image patches; also, it outperformed two out of four medical experts on the test set. Furthermore, our method achieved a 91.53% sensitivity and 97.37% specificity on an external validation dataset containing 287 3D OCT volumes from 118 Chinese patients in a new hospital using a cross-shaped threshold voting strategy. Conclusions: The proposed contrastive-learning-based CADx method outperformed the end-to-end CNN models and provided better interpretability based on texture features, which holds great potential to be used in the clinical protocol of \"see-and-treat.\"",
+  "venue": "https://doi.org/10.1002/mp.15630"
  },
  {
   "title": "Neural network-based image reconstruction in swept - source optical coherence tomography using undersampled spectral data",
@@ -21638,8 +21638,8 @@
    "Kirill V. Larin",
    "Aydogan Ozcan"
   ],
-  "abstract": "",
-  "venue": ""
+  "abstract": "Optical Coherence Tomography (OCT) is a widely used non-invasive biomedical imaging modality that can rapidly provide volumetric images of samples. Here, we present a deep learning-based image reconstruction framework that can generate swept-source OCT (SS-OCT) images using undersampled spectral data, without any spatial aliasing artifacts. This neural network-based image reconstruction does not require any hardware changes to the optical set-up and can be easily integrated with existing swept-source or spectral domain OCT systems to reduce the amount of raw spectral data to be acquired. To show the efficacy of this framework, we trained and blindly tested a deep neural network using mouse embryo samples imaged by an SS-OCT system. Using 2-fold undersampled spectral data (i.e., 640 spectral points per A-line), the trained neural network can blindly reconstruct 512 A-lines in ~6.73 ms using a desktop computer, removing spatial aliasing artifacts due to spectral undersampling, also presenting a very good match to the images of the same samples, reconstructed using the full spectral OCT data (i.e., 1280 spectral points per A-line). We also successfully demonstrate that this framework can be further extended to process 3x undersampled spectral data per A-line, with some performance degradation in the reconstructed image quality compared to 2x spectral undersampling. This deep learning-enabled image reconstruction approach can be broadly used in various forms of spectral domain OCT systems, helping to increase their imaging speed without sacrificing image resolution and signal-to-noise ratio.",
+  "venue": "https://doi.org/10.1038/s41377-021-00594-7"
  },
  {
   "title": "OCT Capillary Depth Measurement in Copper Micro Welding Using Green Lasers",
@@ -21695,7 +21695,7 @@
    "Nils Reimers",
    "Andreas Rücklé"
   ],
-  "abstract": "",
+  "abstract": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities. To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval. We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-the-art retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark. Our results show BM25 is a robust baseline and re-ranking and late-interaction-based models on average achieve the best zero-shot performances, however, at high computational costs. In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities. We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future. BEIR is publicly available at https://github.com/UKPLab/beir.",
   "venue": "arXiv (Cornell University)"
  },
  {
@@ -21733,7 +21733,7 @@
    "Yalin Zheng",
    "Yitian Zhao"
   ],
-  "abstract": "",
+  "abstract": "Optical Coherence Tomography Angiography (OCT-A) is a non-invasive imaging technique, and has been increasingly used to image the retinal vasculature at capillary level resolution. However, automated segmentation of retinal vessels in OCT-A has been under-studied due to various challenges such as low capillary visibility and high vessel complexity, despite its significance in understanding many eye-related diseases. In addition, there is no publicly available OCT-A dataset with manually graded vessels for training and validation. To address these issues, for the first time in the field of retinal image analysis we construct a dedicated Retinal OCT-A SEgmentation dataset (ROSE), which consists of 229 OCT-A images with vessel annotations at either centerline-level or pixel level. This dataset has been released for public access to assist researchers in the community in undertaking research in related topics. Secondly, we propose a novel Split-based Coarse-to-Fine vessel segmentation network (SCF-Net), with the ability to detect thick and thin vessels separately. In the SCF-Net, a split-based coarse segmentation (SCS) module is first introduced to produce a preliminary confidence map of vessels, and a split-based refinement (SRN) module is then used to optimize the shape/contour of the retinal microvasculature. Thirdly, we perform a thorough evaluation of the state-of-the-art vessel segmentation models and our SCF-Net on the proposed ROSE dataset. The experimental results demonstrate that our SCF-Net yields better vessel segmentation performance in OCT-A than both traditional methods and other deep learning methods.",
   "venue": ""
  },
  {

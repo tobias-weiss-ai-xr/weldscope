@@ -34,7 +34,12 @@ def doi_of(url):
     return url.lower().replace("https://doi.org/", "").replace("http://doi.org/", "").replace("https://dx.doi.org/", "").replace("http://dx.doi.org/", "").rstrip(".,;)")
 
 
-corpus = {doi_of(p.get("url", "")) for p in papers}
+corpus = set()
+for p in papers:
+    for field in ("url", "doi", "venue"):
+        v = p.get(field, "")
+        if v:
+            corpus.add(doi_of(v))
 need("mit license" in read(f"{SNAP}/LICENSE").lower(), "LICENSE must be the upstream MIT license")
 
 ledger = load("config/sources.json")
