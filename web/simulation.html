@@ -137,6 +137,21 @@
   section#full-weld-oct-station p.station-path { color: #c8d3e6;
                                                   font-size: .92rem; }
   section#full-weld-oct-station p.station-path strong { color: var(--acc); }
+  /* the next-level station box: the DES queue, the OCT error propagation and
+     the reference ingest — the same amber model-only treatment, three layers
+     over the station box above it and not one implemented data feed */
+  section#station-next { padding: 1rem 1.15rem 1.1rem; margin: 0 0 2rem;
+                         border-radius: 8px; background: #191008;
+                         border: 1px solid #5b430c; }
+  section#station-next h2 { color: #fbbf24; }
+  section#station-next p.where { margin: 0 0 .75rem; font-size: .8rem;
+                                 color: #9fb2cc; }
+  section#station-next table.audit { margin: .25rem 0 .75rem; }
+  section#station-next p.station-path { color: #c8d3e6; font-size: .92rem; }
+  section#station-next p.station-path strong { color: var(--acc); }
+  section#station-next ul.plain { margin-top: .75rem; }
+  section#station-next ul.plain b { color: #fbbf24; }
+  section#station-next p.see { margin: .75rem 0 0; }
 </style>
 </head>
 <body>
@@ -194,7 +209,14 @@
      <strong>published-anchor audit</strong> further down compares the 2-D
      model with one published number (Sokolov 2020, 0.68 mm) and
      publishes the distance between them: <strong>not calibrated</strong>,
-     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration. The <a href="#oct-value">OCT software value box</a> publishes four software-only layers over those models — the virtual OCT bench, the sensitivity band, the software-in-the-loop replay and the decision matrix: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every residual a processing-chain residual and never a sensor accuracy, and no predicted weld penetration. The <a href="#full-weld-oct-station">full-weld OCT production station box</a> follows the offline reference, surrogate, virtual OCT e2e and production-KPI reading chain: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, <strong>no full CFD run</strong>, no measured production data and no predicted weld penetration.</p>
+     no predicted weld penetration, and no gap closed. The <a href="#frontier">2025–2026 frontier box</a> and the <a href="#modality">modality audit</a> below read that same literature — published methods and published numbers, none of them a WeldScope measurement and none of them a predicted weld penetration. The <a href="#oct-product">OCT product design sweep</a> is a software-only design tool: <strong>synthetic</strong>, <strong>not calibrated</strong>, a <strong>sensor-class reference</strong> for its 250 kHz rate, <strong>no hardware validation</strong> and no predicted weld penetration. The <a href="#machine-error">simulated machine box</a> publishes the machine's separated error sources — the imperfections between the actuator and the plant — and the error budget of each one alone: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every amplitude a labelled model choice, and no predicted weld penetration. The <a href="#oct-value">OCT software value box</a> publishes four software-only layers over those models — the virtual OCT bench, the sensitivity band, the software-in-the-loop replay and the decision matrix: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, every residual a processing-chain residual and never a sensor accuracy, and no predicted weld penetration. The <a href="#full-weld-oct-station">full-weld OCT production station box</a> follows the offline reference, surrogate, virtual OCT e2e and production-KPI reading chain: <strong>synthetic</strong>, <strong>not calibrated</strong>, <strong>no hardware validation</strong>, <strong>no full CFD run</strong>, no measured production data and no predicted weld penetration. The
+     <a href="#station-next">next-level station box</a> adds the three layers
+     over it — the <strong>discrete-event</strong> queue with its scrap and
+     rework, the <strong>OCT error propagation</strong> of four sensor errors
+     through the station loop, and the reference ingest that today ingests
+     nothing: <strong>synthetic</strong>, <strong>not calibrated</strong>,
+     <strong>no hardware validation</strong>, <strong>no reference data</strong>
+     and no predicted weld penetration.</p>
 
   <section id="diagram">
     <h2>The chain, end to end</h2>
@@ -2150,6 +2172,206 @@
       Gate: <code>python scripts/gates/gate_t78_station_site.py</code>.</p>
   </section>
 
+  <section id="station-next">
+    <h2>The next station layer: discrete-event queues, OCT error propagation and reference ingest — synthetic, not calibrated, no hardware validation, no predicted weld penetration</h2>
+    <p class="where"><code>docs/station-des.md</code>,
+      <code>docs/oct-error-propagation.md</code> and
+      <code>docs/full-weld-ingest.md</code>, with the three examples they
+      document — <code>cargo run -q -p pipeline --example station_des</code>,
+      <code>--example oct_error_propagation</code> and
+      <code>--example full_weld_ingest</code> — three model-level readings,
+      not a station commissioning report</p>
+
+    <p class="station-path"><strong>Queue → propagated error →
+      reference.</strong> Three layers over the station box above, read in that
+      order and <strong>not three implemented data handoffs</strong>. The
+      discrete-event model reads four scenario files for their laser-on times
+      and <em>draws</em> its inspection verdicts; the error-propagation sweep
+      injects four sensor errors into the station loop of
+      <code>docs/oct-station-e2e.md</code>, one labelled level at a time, on
+      common random numbers; and the reference ingest reads a schema whose
+      declared container does not exist. No queue feeds the sweep and no case
+      feeds the model — because no case record exists.</p>
+
+    <table class="audit">
+      <caption>The discrete-event station: four arrival/availability cases over one 4-hour shift each — model arithmetic on the model's own event trace, not measured factory data</caption>
+      <thead>
+        <tr><th scope="col">Layer</th><th scope="col">Published model output</th>
+            <th scope="col">How to read it</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>The model</td>
+            <td class="num">3 single-server queues (weld, inspect, rework), an infeed buffer of 8 jobs, FIFO, 1 seeded generator, 6 event kinds</td>
+            <td>A station layout, not a claim about the sensor: in-process OCT rides on the weld and adds no time</td></tr>
+        <tr><td>Arrivals</td>
+            <td class="num">takt 1.80 s (8001 jobs), Poisson mean 1.80 s (8046), takt 1.40 s (10 286), Poisson + MTBF 1800 s / MTTR 240 s (8004)</td>
+            <td>14 400 s of arrivals each, then the model drains; 34 337 arrivals and 108 355 events in all</td></tr>
+        <tr><td>Throughput</td>
+            <td class="num">2000 / 2011 / 2353 / 1999 joints/h</td>
+            <td>Completed joints over the span of a <strong>synthetic arrival
+              stream</strong>: not a station's output, never measured, and it
+              moves with the handling assumption</td></tr>
+        <tr><td>Queue</td>
+            <td class="num">takt weld queue high-water mark 0; seeded 8 at the same 1.80 s mean, mean wait 4.092 s</td>
+            <td>Variability queues — a property of the assumptions, not of a
+              line; no queue here was ever observed</td></tr>
+        <tr><td>Buffer</td>
+            <td class="num">10 191 arrivals held upstream in the overload case, held high-water mark 866, mean blocked 656.333 s</td>
+            <td>A finite buffer does not create capacity; it only moves the
+              wait, and the job is held and served in order rather than lost</td></tr>
+        <tr><td>Scrap</td>
+            <td class="num">0.045–0.046 of completed joints; takt: 326 non-reworkable + 42 rework exhausted + 0 interrupted by downtime</td>
+            <td>A draw from 0.90 / 0.06 / 0.04 — not a quality record, not a
+              yield, and not a depth; the three causes partition the scrap</td></tr>
+        <tr><td>Rework</td>
+            <td class="num">0.060 of completed joints, 8.2 visits per 100 good joints, rework busy 0.108, at most 2 visits</td>
+            <td>One constant and a probability, not a seam: there is no
+              re-weld-over-a-weld physics in this repository</td></tr>
+        <tr><td>Bottleneck</td>
+            <td class="num">weld station, utilisation 0.850–1.000, nameplate 2353 joints/h = 3600 / 1.5300 s</td>
+            <td>The busiest stage by construction, not a diagnosis; relieving
+              inspection or rework would change nothing</td></tr>
+        <tr><td>Checks</td>
+            <td class="num">16 relations asserted before it prints; Little's law worst relative gap 2.15e-13; 34 337 arrived = 34 337 completed, 0 stranded</td>
+            <td>Accounting identities the model can check on its own trace —
+              and none of them is evidence about a line</td></tr>
+      </tbody>
+    </table>
+
+    <table class="audit">
+      <caption>OCT error propagation: four sensor errors injected one at a time into the same station loop — a diagnostic of labelled model choices, not a calibration and not measurement uncertainty</caption>
+      <thead>
+        <tr><th scope="col">Axis</th><th scope="col">Published model output</th>
+            <th scope="col">How to read it</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>The loop</td>
+            <td class="num">30 runs of 24 control windows = 1920 A-scans = 7.68 ms of seam each; 57 600 A-scans in all</td>
+            <td>One synthetic seam, one operating point, one P controller; the
+              laser's 24 ms lag bounds what a 7.68 ms seam can show</td></tr>
+        <tr><td>k-grid misalignment</td>
+            <td class="num">±2 % of k-step: ±12.9 µm shift at a 638 µm keyhole (±1.6 bins), the law changing its action in 24 of 24 windows</td>
+            <td>A depth scale error the loop answers: it reports a depth it
+              believes and welds a depth nobody asked for</td></tr>
+        <tr><td>k-grid nonlinearity</td>
+            <td class="num">up to 5 %: the depth does not move (−0.2 µm) while the peak falls 0.99 → 0.72; at 10 %: 57 % wrong-depth A-scans, 0.94 confidence, 0 % dark</td>
+            <td>The station does not go dark — it goes wrong; the wrong-depth
+              fraction is the KPI that catches this one</td></tr>
+        <tr><td>Sample noise</td>
+            <td class="num">invisible up to 50 % (shift −0.1 µm, scatter 2.3 µm); at 200 % one A-scan in six reports a wrong depth and 29 % of the windows clip</td>
+            <td>A precision term right up to the point where it is a
+              false-depth term — the step, not the slope</td></tr>
+        <tr><td>Calibration bias</td>
+            <td class="num">the report moves by exactly −320.0 / +320.0 µm while the chain's own measurement does not move; in-tolerance fraction 0.218 → 0.000</td>
+            <td>The one error the loop cannot see, and the only one that moves
+              the weld rather than the measurement</td></tr>
+        <tr><td>Depth bin</td>
+            <td class="num">16 / 32 µm: half a bin of rounding (4.8 and 9.2 µm of scatter) and a quieter loop, command span 633.8–674.2 → 646.3–653.2 W; 4 µm: every A-scan clamps and the report is 178 µm wrong</td>
+            <td>A resolution, not an error: a finer bin at a fixed transform
+              length is a narrower imaged range, and it can cost the depth</td></tr>
+        <tr><td>Stacked</td>
+            <td class="num">plausible stack: +86.4 µm of shift, +80.0 µm of it the bias; worst stack: 100 % of the A-scans clamped, so the bias stops propagating</td>
+            <td>The errors do not add, they hide — a budget that summed four
+              error terms would have been wrong in both rows</td></tr>
+        <tr><td>Checks</td>
+            <td class="num">11 relations asserted before it prints; worst |reported − shown| 4.0 µm = 0.50 bins; 0 drops in 57 600 A-scans</td>
+            <td>The chain reads the depth it was written and the queue kept up:
+              model timing, not a hardware rate test</td></tr>
+      </tbody>
+    </table>
+
+    <table class="audit">
+      <caption>Reference ingest: the schema read, the container found absent, and the one row that would be printed if a case existed — no reference data, no full CFD run</caption>
+      <thead>
+        <tr><th scope="col">Step</th><th scope="col">Published model output</th>
+            <th scope="col">How to read it</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>The container</td>
+            <td class="num"><code>config/reference/full-weld-cases.json</code>: ABSENT, 0 case records, contains_data=false</td>
+            <td>A labelled interface, not a data set: the schema describes a
+              record that does not exist</td></tr>
+        <tr><td>What it prints</td>
+            <td class="num">NO REFERENCE DATA — 0 cases compared, nothing ingested</td>
+            <td>No CFD row, no depth, no temperature and no spatter count:
+              every one of those would have to be invented here, and none is</td></tr>
+        <tr><td>What a record needs</td>
+            <td class="num">14 required fields, schema_version full-weld-cases/1; a depth travels with definition + datum + steady_window_s + steady_mean_um</td>
+            <td>A bare number is not a comparable quantity: two solvers'
+              "keyhole depth" differ by exactly that</td></tr>
+        <tr><td>Refusals</td>
+            <td class="num">3 const-false flags — a run performed here, measured, calibrated; a refused record exits 2</td>
+            <td>A record claiming a run, a measurement or a calibration is
+              refused, not reported</td></tr>
+        <tr><td>Shape of a residual</td>
+            <td class="num">scratch fixture: surrogate 383.8 µm against a 500.0 µm case → residual −116.2 µm = 23 % of the case value; melt pool +130.0 µm kept apart</td>
+            <td>A synthetic record that exercises the code path and is never
+              written to <code>config/reference/</code> — the shape of a row,
+              not a case</td></tr>
+        <tr><td>Quoted, not subtracted</td>
+            <td class="num">modality gap 0.220 mm (<code>joint.alcu.wpd_error_core_mm</code>, sourced) sits next to the residual</td>
+            <td>Keyhole depth is not penetration depth; subtracting it would be
+              a calibration, and nothing here is calibrated</td></tr>
+        <tr><td>Not compared</td>
+            <td class="num">a defocused case, a stack that is not two Al/Cu layers, a status other than imported, a conduction-mode point</td>
+            <td>Stopping is a finding: two numbers that do not describe the same
+              quantity would manufacture agreement if compared</td></tr>
+        <tr><td>Tests</td>
+            <td class="num">21 tests over the schema reader, the shape check and the residual terms</td>
+            <td>Cheap and green, and none of them makes a case exist</td></tr>
+      </tbody>
+    </table>
+
+    <ul class="plain">
+      <li><b>Synthetic.</b> Every arrival, service time, failure, inspection
+        verdict, A-scan and residual above is generated by the three examples.
+        No job arrived on a line, no A-scan came off a spectrometer and no
+        solver field, case record or cross-section stands behind a number in
+        this box.</li>
+      <li><b>Not calibrated.</b> No constant of any of the three layers was
+        fitted to a cross-section, a published figure, a shift, another plant
+        or a reference case. The residual the ingest would print is reported
+        next to the model-vs-published residual and closes neither.</li>
+      <li><b>No hardware validation.</b> No spectrometer, camera, source,
+        sample arm, FPGA, acquisition, laser, welding machine or conveyor was
+        timed, measured or driven to produce a figure here. Queue counts,
+        action changes and drop counts are statements about synthetic
+        replays.</li>
+      <li><b>No full CFD run.</b> Nothing in this repository ran a welding
+        simulation: no solver, no case directory, no mesh, no solver field and
+        no log file. The ingest reads a schema; the six parameter sets of
+        <code>docs/full-weld-reference.md</code> are not records and are not
+        printed as rows.</li>
+      <li><b>No reference data.</b> The container the schema declares is
+        absent, so the ingest compares nothing and this box quotes no case
+        depth. The one residual shown is a scratch fixture's, published to show
+        the shape of a row.</li>
+      <li><b>No predicted weld penetration.</b> The depths here are a model's
+        keyhole depths and one synthetic case's extracted quantity. Neither is
+        a penetration prediction, a weld recipe or a number to weld by; the
+        scrap rate is a probability and not a depth.</li>
+      <li><b>No vendor is named</b> in this box, and no solver, sensor, product
+        or station builder is recommended or implied.</li>
+      <li><b>Model numbers only.</b> Every value above is printed by the cited
+        docs and examples; nothing was retyped from a datasheet and no measured
+        factory, production or validation data are invented. The takt, the
+        handling, inspection and rework times, the buffer depth, the MTBF, the
+        MTTR, the inspection split and every error level are labelled
+        assumptions, not observations.</li>
+    </ul>
+
+    <p class="see">Full reading and reproduction:
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/station-des.md">docs/station-des.md</a>,
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-error-propagation.md">docs/oct-error-propagation.md</a>,
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/full-weld-ingest.md">docs/full-weld-ingest.md</a>
+      and the loop the errors are injected into,
+      <a href="https://github.com/tobias-weiss-ai-xr/weldscope/blob/main/docs/oct-station-e2e.md">docs/oct-station-e2e.md</a>.
+      Gates: <code>python scripts/gates/gate_t79_station_des.py</code>,
+      <code>gate_t80_oct_error_propagation.py</code>,
+      <code>gate_t81_full_weld_ingest.py</code> and this box,
+      <code>gate_t82_station_next_site.py</code>.</p>
+  </section>
+
   <section id="stages">
     <h2>What each stage models — and what it does not</h2>
     <ol class="chain">
@@ -2407,6 +2629,19 @@
         ranking of labelled assumptions: nothing in it is
         <strong>calibrated</strong>, <strong>no hardware validation</strong>
         exists for any figure in it, and it states <strong>no predicted weld
+        penetration</strong>.</li>
+      <li><b>Not a station, a sensor accuracy or a reference
+        comparison.</b> The <a href="#station-next">next-level station
+        box</a> publishes three more model layers — a discrete-event queue
+        with its scrap and rework, the OCT error propagation of four sensor
+        errors through the station loop, and a reference ingest that finds no
+        case to read. Its queues are properties of labelled arrival and
+        service-time assumptions and were never observed, its residuals are a
+        diagnostic of labelled error levels and <strong>not measurement
+        uncertainty</strong>, and its residual against a case does not exist
+        because no case record does: nothing in it is
+        <strong>calibrated</strong>, <strong>no hardware validation</strong>
+        stands behind a figure in it, and it states <strong>no predicted weld
         penetration</strong>.</li>
       <li><b>Not silicon.</b> The mesh, area, power, routing, quantization and
         control stages are models and counts — not synthesis, not
