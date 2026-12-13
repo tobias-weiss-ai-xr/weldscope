@@ -758,7 +758,7 @@
       "unit": "%",
       "kind": "sourced",
       "doi": "10.2351/7.0000803",
-      "evidence": "Brezan et al. 2023, Journal of Laser Applications (embedded corpus): OCT plus photodiode fusion reached '87 % classification accuracy of the tested welding scenarios'. A published classifier accuracy, not a station pass rate or a measured yield."
+      "evidence": "Brezan et al. 2023, Journal of Laser Applications (embedded corpus): 'their integration reached 87% classification accuracy of the tested welding scenarios'. A published classifier accuracy, not a station pass rate or a measured yield."
     },
     "oct.gas_tightness_accuracy_pct": {
       "value": 96.0,

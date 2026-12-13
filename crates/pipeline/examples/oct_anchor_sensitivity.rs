@@ -109,13 +109,13 @@ fn main() {
     println!("OCT-RESEARCH ANCHOR SENSITIVITY — published anchors beside model assumptions");
     println!();
     println!(
-        "  {:<36} {:>10} {:>10} {:>10} {}",
-        "anchor", "published", "model", "residual", "label"
+        "  {:<36} {:>8} {:>10} {:>10} {:>10} {}",
+        "anchor", "unit", "published", "model", "residual", "label"
     );
     for r in rows {
         println!(
-            "  {:<36} {:>10.3} {:>10.3} {:>10.3} {}",
-            r.name, r.published, r.model, r.residual, r.label
+            "  {:<36} {:>8} {:>10.3} {:>10.3} {:>10.3} {}",
+            r.name, r.unit, r.published, r.model, r.residual, r.label
         );
     }
     println!();

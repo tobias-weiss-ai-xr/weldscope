@@ -50,6 +50,8 @@ CONFIRMED = {
     "joint.cual.bottom_um": ("10.2351/7.0000803", 2000.0),
     "sensor.acquisition_hz": ("10.2351/7.0000803", 40000.0),
     "sensor.oct_spot_um": ("10.1016/j.jajp.2026.100396", 34.0),
+    "oct.fusion_accuracy_pct": ("10.2351/7.0000803", 87.0),
+    "oct.weld_speed_max_mm_s": ("10.1016/j.jajp.2026.100396", 800.0),
 }
 
 # Figures the ledger carries from these papers that no abstract prints. They keep
