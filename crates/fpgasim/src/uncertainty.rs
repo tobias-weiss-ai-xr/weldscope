@@ -204,7 +204,10 @@ pub struct Band {
 
 impl Band {
     /// The degenerate band `[0, 0]`: what an unusable input collapses to.
-    pub const ZERO: Band = Band { low: 0.0, high: 0.0 };
+    pub const ZERO: Band = Band {
+        low: 0.0,
+        high: 0.0,
+    };
 
     /// `[min(low, high), max(low, high)]` — ordered, whatever the input.
     ///
@@ -215,7 +218,10 @@ impl Band {
         if low <= high {
             Self { low, high }
         } else {
-            Self { low: high, high: low }
+            Self {
+                low: high,
+                high: low,
+            }
         }
     }
 
@@ -354,10 +360,16 @@ impl UncertaintyReport {
     pub fn check(&self) -> Result<(), String> {
         for (name, band) in self.bands() {
             if !band.is_ordered() {
-                return Err(format!("{name} is inverted: low {} > high {}", band.low, band.high));
+                return Err(format!(
+                    "{name} is inverted: low {} > high {}",
+                    band.low, band.high
+                ));
             }
             if !(band.low >= 0.0 && band.high >= 0.0) {
-                return Err(format!("{name} has a negative end: {}..{}", band.low, band.high));
+                return Err(format!(
+                    "{name} has a negative end: {}..{}",
+                    band.low, band.high
+                ));
             }
         }
         Ok(())
@@ -435,14 +447,16 @@ pub fn bands(config: &SimConfig, effective_rate_hz: f64) -> UncertaintyReport {
     // 2. The same clock count at both ends of that envelope: the low end of
     //    the latency band is the fast clock, the high end the slow one.
     let clocks = latency_clocks(config);
-    let latency_band =
-        Band::new(latency_us(clocks, clock_band.low), latency_us(clocks, clock_band.high));
+    let latency_band = Band::new(
+        latency_us(clocks, clock_band.low),
+        latency_us(clocks, clock_band.high),
+    );
 
     // 3. The demand side: nominal rates, then effective rates.
     let rate_band =
         Band::new(RATE_LOW_HZ, RATE_HIGH_HZ).including_all(config.rates_hz.iter().copied());
-    let effective_rate_band = Band::new(EFFECTIVE_RATE_LOW_HZ, EFFECTIVE_RATE_HIGH_HZ)
-        .including(effective_rate_hz);
+    let effective_rate_band =
+        Band::new(EFFECTIVE_RATE_LOW_HZ, EFFECTIVE_RATE_HIGH_HZ).including(effective_rate_hz);
 
     UncertaintyReport {
         clock_band,
@@ -473,18 +487,51 @@ mod tests {
     fn every_band_is_ordered() {
         let shapes = [
             (SimConfig::default(), 81_000.0),
-            (SimConfig { n: 1024, tiles: 8, ..Default::default() }, 312_000.0),
-            (SimConfig { n: 512, tiles: 4, ..Default::default() }, 0.0),
+            (
+                SimConfig {
+                    n: 1024,
+                    tiles: 8,
+                    ..Default::default()
+                },
+                312_000.0,
+            ),
+            (
+                SimConfig {
+                    n: 512,
+                    tiles: 4,
+                    ..Default::default()
+                },
+                0.0,
+            ),
             (SimConfig::default(), 500_000.0),
-            (SimConfig { clock_hz: 125.0e6, ..Default::default() }, f64::NAN),
-            (SimConfig { clock_hz: 700.0e6, ..Default::default() }, f64::INFINITY),
+            (
+                SimConfig {
+                    clock_hz: 125.0e6,
+                    ..Default::default()
+                },
+                f64::NAN,
+            ),
+            (
+                SimConfig {
+                    clock_hz: 700.0e6,
+                    ..Default::default()
+                },
+                f64::INFINITY,
+            ),
         ];
         for (config, effective) in shapes {
             let u = bands(&config, effective);
-            assert!(u.is_ordered(), "inverted band for {config:?} at {effective}");
-            u.check().unwrap_or_else(|e| panic!("{e} for {config:?} at {effective}"));
+            assert!(
+                u.is_ordered(),
+                "inverted band for {config:?} at {effective}"
+            );
+            u.check()
+                .unwrap_or_else(|e| panic!("{e} for {config:?} at {effective}"));
             for (name, band) in u.bands() {
-                assert!(band.low >= 0.0 && band.high >= 0.0, "{name} has a negative end");
+                assert!(
+                    band.low >= 0.0 && band.high >= 0.0,
+                    "{name} has a negative end"
+                );
                 assert!(
                     band.contains(band.low) && band.contains(band.high),
                     "{name} does not contain its own ends"
@@ -510,7 +557,11 @@ mod tests {
         // is exactly what `simulate` reports in its rate rows.
         assert!(u.latency_band.contains(point.rates[0].latency_us));
         assert_eq!(u.latency_band.high, point.rates[0].latency_us);
-        assert!((u.latency_band.high - 2.86).abs() < 1e-9, "{:?}", u.latency_band);
+        assert!(
+            (u.latency_band.high - 2.86).abs() < 1e-9,
+            "{:?}",
+            u.latency_band
+        );
 
         // Rates: both configured anchors, and the effective rate passed in.
         for rate in &config.rates_hz {
@@ -586,10 +637,20 @@ mod tests {
     #[test]
     fn latency_band_follows_the_mesh() {
         let default = default_bands();
-        let small = bands(&SimConfig { n: 1024, tiles: 8, ..Default::default() }, 81_000.0);
+        let small = bands(
+            &SimConfig {
+                n: 1024,
+                tiles: 8,
+                ..Default::default()
+            },
+            81_000.0,
+        );
         assert!(small.latency_band.high < default.latency_band.high);
         assert!(small.latency_band.low < default.latency_band.low);
-        assert_eq!(small.clock_band, default.clock_band, "the clock band is not a mesh property");
+        assert_eq!(
+            small.clock_band, default.clock_band,
+            "the clock band is not a mesh property"
+        );
     }
 
     /// The clock envelope is the published 250…600 MHz, and its upper end is
@@ -614,7 +675,13 @@ mod tests {
     #[test]
     fn out_of_band_points_widen_instead_of_escaping() {
         // A clock below the modelled one.
-        let slow = bands(&SimConfig { clock_hz: 125.0e6, ..Default::default() }, 81_000.0);
+        let slow = bands(
+            &SimConfig {
+                clock_hz: 125.0e6,
+                ..Default::default()
+            },
+            81_000.0,
+        );
         assert_eq!(slow.clock_band.low, 125.0e6);
         assert_eq!(slow.clock_band.high, CLOCK_HIGH_HZ);
         assert!(slow.clock_band.contains(125.0e6));
@@ -622,13 +689,25 @@ mod tests {
         assert!((slow.latency_band.high - 715.0 / 125.0e6 * 1.0e6).abs() < 1e-9);
 
         // A clock above the engineering limit.
-        let fast = bands(&SimConfig { clock_hz: 700.0e6, ..Default::default() }, 81_000.0);
+        let fast = bands(
+            &SimConfig {
+                clock_hz: 700.0e6,
+                ..Default::default()
+            },
+            81_000.0,
+        );
         assert_eq!(fast.clock_band.high, 700.0e6);
-        assert!(fast.clock_band.contains(600.0e6), "the anchor survives the widening");
+        assert!(
+            fast.clock_band.contains(600.0e6),
+            "the anchor survives the widening"
+        );
 
         // A rate anchor of the configuration's own.
         let wide = bands(
-            &SimConfig { rates_hz: vec![500_000.0], ..Default::default() },
+            &SimConfig {
+                rates_hz: vec![500_000.0],
+                ..Default::default()
+            },
             81_000.0,
         );
         assert_eq!(wide.rate_band.high, 500_000.0);
@@ -662,9 +741,27 @@ mod tests {
     /// non-finite end collapses to zero instead of poisoning the ordering.
     #[test]
     fn band_new_is_total_and_ordered() {
-        assert_eq!(Band::new(3.0, 5.0), Band { low: 3.0, high: 5.0 });
-        assert_eq!(Band::new(5.0, 3.0), Band { low: 3.0, high: 5.0 });
-        assert_eq!(Band::new(-2.0, -1.0), Band { low: -2.0, high: -1.0 });
+        assert_eq!(
+            Band::new(3.0, 5.0),
+            Band {
+                low: 3.0,
+                high: 5.0
+            }
+        );
+        assert_eq!(
+            Band::new(5.0, 3.0),
+            Band {
+                low: 3.0,
+                high: 5.0
+            }
+        );
+        assert_eq!(
+            Band::new(-2.0, -1.0),
+            Band {
+                low: -2.0,
+                high: -1.0
+            }
+        );
         for (low, high) in [
             (f64::NAN, 1.0),
             (1.0, f64::NAN),
@@ -727,10 +824,21 @@ mod tests {
         let anchors = json["effective_rate_band_anchors"].as_array().unwrap();
         assert_eq!(anchors.len(), 2);
         let text = format!("{anchors:?}");
-        assert!(text.contains("10.1016/j.addma.2023.103798"), "Fleming 2023 uncited");
-        assert!(text.contains("10.1364/ol.39.006217"), "Webster 2014 uncited");
+        assert!(
+            text.contains("10.1016/j.addma.2023.103798"),
+            "Fleming 2023 uncited"
+        );
+        assert!(
+            text.contains("10.1364/ol.39.006217"),
+            "Webster 2014 uncited"
+        );
         // Every band serialises as an ordered [low, high] pair.
-        for key in ["clock_band", "latency_band", "rate_band", "effective_rate_band"] {
+        for key in [
+            "clock_band",
+            "latency_band",
+            "rate_band",
+            "effective_rate_band",
+        ] {
             let pair = json[key].as_array().unwrap();
             assert_eq!(pair.len(), 2, "{key}");
             let (low, high) = (pair[0].as_f64().unwrap(), pair[1].as_f64().unwrap());
@@ -762,10 +870,16 @@ mod tests {
     /// the crate refuses it, not silently banded.
     #[test]
     fn an_invalid_config_panics_like_the_rest_of_the_crate() {
-        let bad = SimConfig { tiles: 12, ..Default::default() };
+        let bad = SimConfig {
+            tiles: 12,
+            ..Default::default()
+        };
         assert!(bad.validate().is_err());
         let result = std::panic::catch_unwind(|| bands(&bad, 81_000.0));
-        assert!(result.is_err(), "an invalid SimConfig must not produce bands");
+        assert!(
+            result.is_err(),
+            "an invalid SimConfig must not produce bands"
+        );
         let result = std::panic::catch_unwind(|| latency_clocks(&bad));
         assert!(result.is_err());
     }

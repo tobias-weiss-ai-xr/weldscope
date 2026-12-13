@@ -15,11 +15,11 @@ mod tests {
     #[test]
     fn loads_and_predicts_argmax() {
         let c = Classifier::load(W).unwrap();
-        let (cls, _) = c.predict(&[0.0; 8]);           // all scores 0 => "ok"
+        let (cls, _) = c.predict(&[0.0; 8]); // all scores 0 => "ok"
         assert_eq!(cls, "ok");
-        let (cls, _) = c.predict(&[0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0]); // incomplete
+        let (cls, _) = c.predict(&[0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]); // incomplete
         assert_eq!(cls, "incomplete");
-        let (cls, _) = c.predict(&[0.0,0.0,0.0,0.0,0.0,0.0,2.0,0.0]); // pore
+        let (cls, _) = c.predict(&[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0]); // pore
         assert_eq!(cls, "pore");
     }
 
@@ -64,7 +64,9 @@ pub struct Classifier {
 
 impl Classifier {
     pub fn load(json: &str) -> Result<Self, serde_json::Error> {
-        Ok(Classifier { m: serde_json::from_str(json)? })
+        Ok(Classifier {
+            m: serde_json::from_str(json)?,
+        })
     }
 
     /// Multinomial logistic (softmax) prediction over the feature vector.
@@ -78,7 +80,10 @@ impl Classifier {
     /// distribution; `t < 1` sharpens it. This is calibration on synthetic
     /// data only, not a measured confidence calibration.
     pub fn predict_probs(&self, f: &[f32], temperature: f32) -> (String, Vec<f32>) {
-        assert!(temperature > 0.0 && temperature.is_finite(), "temperature must be finite and positive");
+        assert!(
+            temperature > 0.0 && temperature.is_finite(),
+            "temperature must be finite and positive"
+        );
         let n = self.m.classes.len();
         let mut scores = vec![0.0f32; n];
         for (c, s) in scores.iter_mut().enumerate() {
@@ -89,14 +94,20 @@ impl Classifier {
             *s = acc / temperature;
         }
         let mut smax = f32::MIN;
-        for s in &scores { smax = smax.max(*s); }
+        for s in &scores {
+            smax = smax.max(*s);
+        }
         let mut denom = 0.0;
-        for s in &scores { denom += (s - smax).exp(); }
+        for s in &scores {
+            denom += (s - smax).exp();
+        }
         let mut probs = vec![0.0f32; n];
         let mut best = 0;
         for (i, s) in scores.iter().enumerate() {
             probs[i] = (s - smax).exp() / denom;
-            if s > &scores[best] { best = i; }
+            if s > &scores[best] {
+                best = i;
+            }
         }
         (self.m.classes[best].clone(), probs)
     }

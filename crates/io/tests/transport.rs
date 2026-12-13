@@ -6,8 +6,8 @@
 //! link's update rate is far below the 250 kHz local loop. No network trace is
 //! involved: the bytes come from the `Frame` codec in this crate.
 
-use io::transport::{DepthBatch, TransportModel, batch_depth_frames};
-use io::{Frame, FrameType, HDR_LEN, codec};
+use io::transport::{batch_depth_frames, DepthBatch, TransportModel};
+use io::{codec, Frame, FrameType, HDR_LEN};
 
 fn depth_frames(n: usize, m: &TransportModel) -> Vec<Frame> {
     (0..n)
@@ -36,7 +36,10 @@ fn batching_keeps_the_per_ascan_latency() {
     let b = &batches[0];
     assert_eq!(b.len(), 25);
     assert_eq!(b.per_ascan_latency_us, m.per_ascan_latency_us());
-    assert_eq!(b.per_ascan_latency_us, io::transport::LOCAL_ASCAN_LATENCY_US);
+    assert_eq!(
+        b.per_ascan_latency_us,
+        io::transport::LOCAL_ASCAN_LATENCY_US
+    );
     assert_eq!(
         b.delivery_latency_us,
         b.per_ascan_latency_us + b.wait_us + b.link_latency_us

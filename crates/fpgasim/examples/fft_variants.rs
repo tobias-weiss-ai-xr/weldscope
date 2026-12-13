@@ -1,8 +1,8 @@
 //! FFT design-space sweep: tiles × clock against the 250 kHz preset, to find
 //! where the transform is cheap *and* fast enough. Model numbers, not silicon.
 //! `cargo run -q -p fpgasim --example fft_variants`
-use fpgasim::{simulate, SimConfig};
 use fpgasim::area::estimate;
+use fpgasim::{simulate, SimConfig};
 
 fn main() {
     println!(
@@ -28,7 +28,11 @@ fn main() {
                 a.lut as usize,
                 a.ff as usize,
                 c.clock_hz / r.clocks as f64,
-                if c.clock_hz / r.clocks as f64 >= 250_000.0 { "yes" } else { "no" }
+                if c.clock_hz / r.clocks as f64 >= 250_000.0 {
+                    "yes"
+                } else {
+                    "no"
+                }
             );
         }
     }

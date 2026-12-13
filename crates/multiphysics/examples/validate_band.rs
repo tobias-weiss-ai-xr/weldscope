@@ -8,7 +8,7 @@
 //! Run:
 //!   cargo run -p multiphysics --example validate_band
 
-use multiphysics::{StationModel2D, Station2DConfig, DISCLAIMER, MODEL_NAME_2D};
+use multiphysics::{Station2DConfig, StationModel2D, DISCLAIMER, MODEL_NAME_2D};
 use sim::Sources;
 
 const ANCHOR_MM: f64 = 0.68;
@@ -20,7 +20,8 @@ fn keyhole_mm(station: &StationModel2D) -> f64 {
 
 fn main() {
     let sources = Sources::load();
-    let power_w = sources.value("joint.alcu.core_min_w") + sources.value("laser.power_step_limit_w");
+    let power_w =
+        sources.value("joint.alcu.core_min_w") + sources.value("laser.power_step_limit_w");
     let speed_mm_s = sources.value("joint.alcu.speed_mm_s");
     let run_ms = RUN_S * 1.0e3;
 

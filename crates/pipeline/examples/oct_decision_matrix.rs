@@ -581,10 +581,7 @@ fn read_chain(config: &SimConfig, extra_noise_rel: f64) -> Vec<(f64, Option<usiz
         .map(|(i, _)| {
             let step = &report.steps[i];
             let written = WRITTEN_FIRST_BIN + i as f64 * WRITTEN_STEP_BIN;
-            (
-                written,
-                (step.peak_amp > 0.0).then(|| step.peak_bin),
-            )
+            (written, (step.peak_amp > 0.0).then(|| step.peak_bin))
         })
         .collect()
 }
@@ -803,7 +800,8 @@ fn machine_terms(spot_um: f64) -> Vec<MachineTerm> {
             input: format!("{SPATTER_AMP_UM:.0} um at {SPATTER_FREQ_HZ:.0} Hz"),
             errors: ideal.with_spatter(SPATTER_AMP_UM, SPATTER_FREQ_HZ),
             group: Group::MachinePhysics,
-            pinned_by: "a high-rate depth trace of a real keyhole (a measured instability spectrum)",
+            pinned_by:
+                "a high-rate depth trace of a real keyhole (a measured instability spectrum)",
         },
     ]
 }
@@ -825,7 +823,10 @@ fn machine_budget(recipe: &sim::SimConfig) -> MachineBudget {
     let spot_um = sources.value("sensor.oct_spot_um");
     let terms = machine_terms(spot_um);
     let ideal = run_machine(recipe, MachineError::none());
-    let lines: Vec<MachineLine> = terms.iter().map(|t| run_machine(recipe, t.errors)).collect();
+    let lines: Vec<MachineLine> = terms
+        .iter()
+        .map(|t| run_machine(recipe, t.errors))
+        .collect();
     let all_on = run_machine(
         recipe,
         MachineError::none()
@@ -846,7 +847,12 @@ fn machine_budget(recipe: &sim::SimConfig) -> MachineBudget {
 }
 
 /// Turn one machine term and its run into an error row.
-fn machine_row(term: &MachineTerm, line: &MachineLine, ideal: &MachineLine, reference_um: f64) -> ErrorRow {
+fn machine_row(
+    term: &MachineTerm,
+    line: &MachineLine,
+    ideal: &MachineLine,
+    reference_um: f64,
+) -> ErrorRow {
     let d_true = (line.mean_true_um - ideal.mean_true_um).abs();
     let d_report = (line.mean_reported_um - ideal.mean_reported_um).abs();
     // The amplitude: a bias is the mean it moves, an excursion is half the
@@ -859,7 +865,10 @@ fn machine_row(term: &MachineTerm, line: &MachineLine, ideal: &MachineLine, refe
     };
     let side_effect = match term.group {
         Group::MachineOptics if term.label.starts_with("tracking") => {
-            format!("measurement gain {:.3} (ideal {:.3})", line.gain, ideal.gain)
+            format!(
+                "measurement gain {:.3} (ideal {:.3})",
+                line.gain, ideal.gain
+            )
         }
         Group::MachineOptics => format!(
             "reflector width {:.1} bins (ideal {:.1})",
@@ -891,10 +900,7 @@ fn machine_row(term: &MachineTerm, line: &MachineLine, ideal: &MachineLine, refe
 /// reference preset's own depth bin.
 fn chain_rows(read: &ChainRead, depth_bin_um: f64) -> Vec<ErrorRow> {
     let floor = Amplitude::Scatter(read.floor_bin * depth_bin_um);
-    let worst_scatter = read.scatter_bin[1..]
-        .iter()
-        .copied()
-        .fold(0.0f64, f64::max);
+    let worst_scatter = read.scatter_bin[1..].iter().copied().fold(0.0f64, f64::max);
     let noise = Amplitude::Scatter(worst_scatter * depth_bin_um);
     vec![
         ErrorRow {
@@ -1020,9 +1026,7 @@ struct Checks {
 
 impl Checks {
     fn new() -> Self {
-        Checks {
-            passed: Vec::new(),
-        }
+        Checks { passed: Vec::new() }
     }
 
     /// Keep one relation, or fail the example naming it.
@@ -1056,7 +1060,11 @@ fn main() {
         DEFAULT_TARGET_BIN,
         FRAMES,
     );
-    assert_eq!(frames.len(), FRAMES, "the sweep needs {FRAMES} frames of the synthetic ramp");
+    assert_eq!(
+        frames.len(),
+        FRAMES,
+        "the sweep needs {FRAMES} frames of the synthetic ramp"
+    );
     // And one A-scan for the fixed-point comparison, at the chain's own target.
     let samples = depth_stimulus(N, DEFAULT_TARGET_BIN, DEFAULT_STIMULUS_SEED);
 
@@ -1160,7 +1168,11 @@ fn check_the_matrix(
 
     // 1. The demand does not depend on the rate, which is what lets the sweep
     //    run each design at one rate and claim it for all of them.
-    let lowest = design(arch[best].tiles, arch[best].dsp_per_tile, arch[best].clock_hz);
+    let lowest = design(
+        arch[best].tiles,
+        arch[best].dsp_per_tile,
+        arch[best].clock_hz,
+    );
     let slow = run_pipeline(
         &lowest,
         frames,
@@ -1382,8 +1394,19 @@ fn print_architectures(arch: &[ArchRow], fronts: &[(f64, Vec<usize>)], best: usi
     println!();
     println!(
         "   {:<4} {:>5} {:>4} {:>6} {:>6} {:>7} {:>7} {:>7} {:>8} {:>7} {:>6} {:>10} {:>9}",
-        "id", "tiles", "dsp", "MHz", "DSP48", "BRAM36", "LUT", "FF", "ceiling", "serves", "drops",
-        "fixed-pt", "fixed-pt",
+        "id",
+        "tiles",
+        "dsp",
+        "MHz",
+        "DSP48",
+        "BRAM36",
+        "LUT",
+        "FF",
+        "ceiling",
+        "serves",
+        "drops",
+        "fixed-pt",
+        "fixed-pt",
     );
     println!(
         "   {:<4} {:>5} {:>4} {:>6} {:>6} {:>7} {:>7} {:>7} {:>8} {:>7} {:>6} {:>10} {:>9}",
@@ -1490,16 +1513,16 @@ fn print_budget(
     for (rank, &i) in order.iter().enumerate() {
         let row = &errors[i];
         println!(
-        "   {:<4} {:<40} {:<22} {:>8.1} {:>9.1} {:>9.1} {:>10.1}  {}",
-        rank + 1,
-        row.source,
-        row.group.as_str(),
-        row.d_true_um,
-        row.d_report_um,
-        row.amp_um,
-        row.amp_deep_um,
-        row.scales_with
-    );
+            "   {:<4} {:<40} {:<22} {:>8.1} {:>9.1} {:>9.1} {:>10.1}  {}",
+            rank + 1,
+            row.source,
+            row.group.as_str(),
+            row.d_true_um,
+            row.d_report_um,
+            row.amp_um,
+            row.amp_deep_um,
+            row.scales_with
+        );
     }
     println!();
     println!(
@@ -1509,7 +1532,10 @@ fn print_budget(
     );
     for &i in order.iter() {
         let row = &errors[i];
-        println!("     {:<40} {:<46} {}", row.source, row.input, row.side_effect);
+        println!(
+            "     {:<40} {:<46} {}",
+            row.source, row.input, row.side_effect
+        );
     }
     println!();
     println!(
@@ -1562,7 +1588,12 @@ fn print_ranking(errors: &[ErrorRow], order: &[usize], order_deep: &[usize], ref
     println!();
     println!("   summed amplitude by group (an arithmetic sum, not an error estimate):");
     for (group, amp, n) in by_group {
-        println!("     {:<24} {:>7.1} um  across {} row(s)", group.as_str(), amp, n);
+        println!(
+            "     {:<24} {:>7.1} um  across {} row(s)",
+            group.as_str(),
+            amp,
+            n
+        );
     }
     println!();
 }
@@ -1923,7 +1954,10 @@ mod tests {
         let samples = depth_stimulus(N, DEFAULT_TARGET_BIN, DEFAULT_STIMULUS_SEED);
         let arch = architectures(&frames, &samples, 1.0);
         let best = cheapest(&arch);
-        assert_eq!(arch[best].dsp, 64, "the cheapest design is 16 tiles x 4 DSP");
+        assert_eq!(
+            arch[best].dsp, 64,
+            "the cheapest design is 16 tiles x 4 DSP"
+        );
         assert!(arch[best].serves_top_rate && arch[best].drops == 0);
         assert!(
             arch[best].ceiling_hz > TOP_RATE_HZ,
@@ -1996,7 +2030,11 @@ mod tests {
             },
         ];
         assert_eq!(rank(&rows), vec![1, 2, 0], "largest amplitude first");
-        assert_eq!(rank_deep(&rows), vec![2, 1, 0], "the proportional row wins deep");
+        assert_eq!(
+            rank_deep(&rows),
+            vec![2, 1, 0],
+            "the proportional row wins deep"
+        );
     }
 
     /// The calibration bias is the whole of the report error and nothing else:
@@ -2022,4 +2060,3 @@ mod tests {
         assert!(fpgasim::quantization_error(&config, &samples) <= fpgasim::quant::MAX_QUANT_ERROR);
     }
 }
-

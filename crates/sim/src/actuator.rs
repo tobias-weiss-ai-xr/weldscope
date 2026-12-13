@@ -70,7 +70,10 @@ impl Actuator {
             "the actuator needs a positive base power, got {base_power_w}"
         );
         let tau_s = sources.value("laser.step_response_s");
-        assert!(tau_s > 0.0, "laser.step_response_s must be positive: {tau_s}");
+        assert!(
+            tau_s > 0.0,
+            "laser.step_response_s must be positive: {tau_s}"
+        );
         Actuator {
             base_power_w,
             command_w: base_power_w,
@@ -106,7 +109,10 @@ impl Actuator {
     /// clamp changed the request. A non-finite request panics rather than
     /// propagating a NaN into the plant.
     pub fn request(&mut self, target_w: f64) -> f64 {
-        assert!(target_w.is_finite(), "the actuator got a non-finite power request");
+        assert!(
+            target_w.is_finite(),
+            "the actuator got a non-finite power request"
+        );
         let step = (target_w - self.command_w).clamp(-self.step_limit_w(), self.step_limit_w());
         let (lo, hi) = self.band_w();
         let accepted = (self.command_w + step).clamp(lo, hi).max(0.0);
@@ -121,7 +127,10 @@ impl Actuator {
     /// `dt_s` may be larger than `tau_s`: the fraction `dt / tau` is clamped to
     /// 1, so a coarse step cannot make the laser overshoot its command.
     pub fn step(&mut self, dt_s: f64) -> f64 {
-        assert!(dt_s.is_finite() && dt_s >= 0.0, "dt_s must be finite and non-negative");
+        assert!(
+            dt_s.is_finite() && dt_s >= 0.0,
+            "dt_s must be finite and non-negative"
+        );
         // The exact solution of dP/dt = (command - P) / tau over dt_s, not a
         // forward-Euler step: unconditionally stable, and a step wider than tau
         // lands on the command instead of overshooting it.
@@ -184,7 +193,10 @@ mod tests {
     fn the_constants_come_from_the_ledger() {
         let a = laser(650.0);
         assert!((a.tau_s() - 0.024).abs() < 1e-12, "laser.step_response_s");
-        assert!((a.offset_w() - (-30.0)).abs() < 1e-12, "laser.power_offset_w");
+        assert!(
+            (a.offset_w() - (-30.0)).abs() < 1e-12,
+            "laser.power_offset_w"
+        );
         assert_eq!(a.band_w(), (520.0, 780.0), "base +- 20 %");
         // min(20 % of 650 = 130 W, Sokolov's 150 W) = 130 W.
         assert!((a.step_limit_w() - 130.0).abs() < 1e-9);
@@ -218,9 +230,7 @@ mod tests {
         assert_eq!(c.request(0.0), 520.0, "and the band's floor holds it there");
         // A non-finite request is refused rather than propagated.
         let mut d = laser(650.0);
-        let err = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            d.request(f64::NAN)
-        }));
+        let err = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| d.request(f64::NAN)));
         assert!(err.is_err(), "a non-finite power request must be refused");
     }
 
@@ -237,7 +247,10 @@ mod tests {
         for _ in 0..200 {
             a.step(0.024);
         }
-        assert!((a.delivered_w() - 750.0).abs() < 1e-6, "settles at command + offset");
+        assert!(
+            (a.delivered_w() - 750.0).abs() < 1e-6,
+            "settles at command + offset"
+        );
         assert!((a.power_w() - 780.0).abs() < 1e-6);
         // A step wider than tau cannot overshoot the command.
         let mut b = laser(650.0);
@@ -256,6 +269,9 @@ mod tests {
         // carries it, which is the model's way of saying "v is not a knob here".
         let a = laser(650.0);
         let text = format!("{a:?}");
-        assert!(!text.contains("speed"), "the actuator must not hold a speed: {text}");
+        assert!(
+            !text.contains("speed"),
+            "the actuator must not hold a speed: {text}"
+        );
     }
 }

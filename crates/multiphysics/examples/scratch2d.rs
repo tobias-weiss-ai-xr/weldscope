@@ -57,23 +57,38 @@ fn main() {
             m.advance_for_s(400.0, 175.0, 0.02);
             show(&m, "dropped to 400 W, 20ms");
             let prof = m.temperature_profile_c(13);
-            println!("axis  {:?}", prof.iter().map(|v| format!("{v:.0}")).collect::<Vec<_>>());
+            println!(
+                "axis  {:?}",
+                prof.iter().map(|v| format!("{v:.0}")).collect::<Vec<_>>()
+            );
             let prof = m.radial_profile_c(0.0, 13);
-            println!("radial {:?}", prof.iter().map(|v| format!("{v:.0}")).collect::<Vec<_>>());
+            println!(
+                "radial {:?}",
+                prof.iter().map(|v| format!("{v:.0}")).collect::<Vec<_>>()
+            );
         }
         "profile" => {
-            for (top, bot, p) in [(450.0, 300.0, 3000.0), (100.0, 100.0, 3000.0), (100.0, 100.0, 6000.0)] {
-                let mut m = StationModel2D::new(multiphysics::Station2DConfig::alcu_joint(top, bot));
+            for (top, bot, p) in [
+                (450.0, 300.0, 3000.0),
+                (100.0, 100.0, 3000.0),
+                (100.0, 100.0, 6000.0),
+            ] {
+                let mut m =
+                    StationModel2D::new(multiphysics::Station2DConfig::alcu_joint(top, bot));
                 m.advance_for_s(p, 175.0, 0.02);
                 show(&m, &format!("{top}/{bot} {p} W"));
                 let prof = m.temperature_profile_c(33);
-                println!("axis {:?}", prof.iter().map(|v| format!("{v:.0}")).collect::<Vec<_>>());
+                println!(
+                    "axis {:?}",
+                    prof.iter().map(|v| format!("{v:.0}")).collect::<Vec<_>>()
+                );
             }
         }
         "blow" => {
             for (top, bot) in [(450.0, 300.0), (200.0, 150.0), (100.0, 100.0), (50.0, 50.0)] {
                 for p in [2000.0, 3000.0, 4000.0, 6000.0] {
-                    let mut m = StationModel2D::new(multiphysics::Station2DConfig::alcu_joint(top, bot));
+                    let mut m =
+                        StationModel2D::new(multiphysics::Station2DConfig::alcu_joint(top, bot));
                     m.advance_for_s(p, 175.0, 0.02);
                     show(&m, &format!("{top}/{bot} um {p} W"));
                 }

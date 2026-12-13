@@ -1,5 +1,7 @@
-use io::codec::{depth_dec, depth_enc, features_dec, features_enc,
-                spectrum_dec, spectrum_enc, verdict_dec, verdict_enc};
+use io::codec::{
+    depth_dec, depth_enc, features_dec, features_enc, spectrum_dec, spectrum_enc, verdict_dec,
+    verdict_enc,
+};
 
 #[test]
 fn spectrum_roundtrip() {

@@ -192,7 +192,10 @@ pub fn natural_band_position(trial: usize, trials: usize) -> f64 {
 /// spaced in between, and a single trial in the middle. No RNG anywhere.
 fn band_position(trial: usize, trials: usize, audit: &str) -> f64 {
     assert!(trials > 0, "{audit} trials must be positive, got {trials}");
-    assert!(trial < trials, "trial {trial} outside {trials} {audit} trials");
+    assert!(
+        trial < trials,
+        "trial {trial} outside {trials} {audit} trials"
+    );
     if trials == 1 {
         0.5
     } else {
@@ -212,10 +215,7 @@ fn band_value(lo: f64, hi: f64, position: f64) -> f64 {
 /// Returned in `f64` because these are the values the trials *report*: the plant
 /// reads them through the recipe's `f32` fields, which differs by less than
 /// `1e-7` and changes no KPI.
-pub fn natural_band_values(
-    position: f64,
-    reference_detector_noise_amp: f64,
-) -> (f64, f64, f64) {
+pub fn natural_band_values(position: f64, reference_detector_noise_amp: f64) -> (f64, f64, f64) {
     let (s_lo, s_hi) = NATURAL_SURFACE_BAND;
     let (c_lo, c_hi) = NATURAL_SECONDARY_BAND;
     let (d_lo, d_hi) = NATURAL_DETECTOR_FACTOR_BAND;
@@ -298,10 +298,8 @@ pub fn run_natural_trials(
         // joint, controller and actuator stay fixed. The parameters come from a
         // deterministic interpolation of their bands, not from a draw.
         let position = natural_band_position(trial, trials);
-        let (surface, secondary, noise) = natural_band_values(
-            position,
-            f64::from(config.recipe.detector_noise_amp),
-        );
+        let (surface, secondary, noise) =
+            natural_band_values(position, f64::from(config.recipe.detector_noise_amp));
         assert!(
             (NATURAL_SURFACE_BAND.0..=NATURAL_SURFACE_BAND.1).contains(&surface),
             "surface_amp left its band: {surface}"
@@ -491,11 +489,7 @@ pub fn spatter_disturbances(scenario: &Scenario) -> Vec<usize> {
 /// run: `sim::KeyholeModel::set_spatter` *clears* the excursion at `amp_um = 0`,
 /// so an unchecked factor could quietly turn a spatter trial into an undisturbed
 /// seam and report a sensitivity that was never tested.
-pub fn spatter_scaled_scenario(
-    scenario: &Scenario,
-    amp_factor: f64,
-    freq_factor: f64,
-) -> Scenario {
+pub fn spatter_scaled_scenario(scenario: &Scenario, amp_factor: f64, freq_factor: f64) -> Scenario {
     for factor in [amp_factor, freq_factor] {
         assert!(
             factor.is_finite() && factor > 0.0,
@@ -856,11 +850,7 @@ impl LoopConfig {
         );
         // The loop's mesh has 128 depth bins; rescale the recipe's length scale
         // so those bins span the joint (see LOOP_DEPTH_BIN_UM).
-        recipe
-            .physics
-            .as_mut()
-            .expect("checked above")
-            .depth_bin_um = LOOP_DEPTH_BIN_UM;
+        recipe.physics.as_mut().expect("checked above").depth_bin_um = LOOP_DEPTH_BIN_UM;
         LoopConfig {
             recipe,
             mesh: fpgasim::SimConfig {
@@ -910,7 +900,10 @@ impl LoopConfig {
                 .map(|p| p.ascan_rate_hz)
                 .unwrap_or(sim::LEGACY_ASCAN_RATE_HZ),
         );
-        assert!(rate.is_finite() && rate > 0.0, "the recipe's ascan_rate_hz must be positive");
+        assert!(
+            rate.is_finite() && rate > 0.0,
+            "the recipe's ascan_rate_hz must be positive"
+        );
         rate
     }
 
@@ -1271,9 +1264,8 @@ fn run_loop(
     // The loop's minimum detectable depth (see [`MIN_MEASURABLE_FRACTION`]):
     // a peak below it is the detector floor a dark A-scan still carries, not a
     // depth, and §15's law must hold the operating point on it.
-    let min_measurable = MIN_MEASURABLE_FRACTION
-        * f64::from(config.recipe.peak_amp)
-        * config.mesh.n as f64;
+    let min_measurable =
+        MIN_MEASURABLE_FRACTION * f64::from(config.recipe.peak_amp) * config.mesh.n as f64;
 
     let mut actuator = sim::Actuator::new(joint.nominal_power_w, sources);
     let base_speed_mm_s = scenario.speed_mm_s;
@@ -1394,38 +1386,38 @@ fn run_loop(
         //    fixed nominal, so the corrections accumulate instead of shrinking
         //    with the error.
         let last = report.steps.last().expect("a window has A-scans");
-        let action = if matches!(controller, Controller::Open) || t_start < scenario.open_loop_warmup_s
-        {
-            None
-        } else {
-            let noise_bins = timing
-                .map(|t| t.noise_bins.get(w).copied().unwrap_or(0.0))
-                .unwrap_or(0.0);
-            let peak_bin = (last.peak_bin as f64 + noise_bins).max(0.0).round() as usize;
-            let profile = DepthProfile {
-                bins: Vec::new(),
-                peak_bin,
-                // A peak at the detector floor is *no* peak (`has_peak()` is
-                // false), so the law holds the operating point instead of
-                // correcting towards noise.
-                peak_amp: if measured_amp(last.peak_amp, min_measurable) > 0.0 {
-                    last.peak_amp
-                } else {
-                    0.0
-                },
+        let action =
+            if matches!(controller, Controller::Open) || t_start < scenario.open_loop_warmup_s {
+                None
+            } else {
+                let noise_bins = timing
+                    .map(|t| t.noise_bins.get(w).copied().unwrap_or(0.0))
+                    .unwrap_or(0.0);
+                let peak_bin = (last.peak_bin as f64 + noise_bins).max(0.0).round() as usize;
+                let profile = DepthProfile {
+                    bins: Vec::new(),
+                    peak_bin,
+                    // A peak at the detector floor is *no* peak (`has_peak()` is
+                    // false), so the law holds the operating point instead of
+                    // correcting towards noise.
+                    peak_amp: if measured_amp(last.peak_amp, min_measurable) > 0.0 {
+                        last.peak_amp
+                    } else {
+                        0.0
+                    },
+                };
+                let operating_point_w = actuator.command_w();
+                Some(match controller {
+                    Controller::PI => pi_step(
+                        &profile,
+                        target_bin,
+                        operating_point_w,
+                        base_speed_mm_s,
+                        &mut integral_bins,
+                    ),
+                    _ => control::step(&profile, target_bin, operating_point_w, base_speed_mm_s),
+                })
             };
-            let operating_point_w = actuator.command_w();
-            Some(match controller {
-                Controller::PI => pi_step(
-                    &profile,
-                    target_bin,
-                    operating_point_w,
-                    base_speed_mm_s,
-                    &mut integral_bins,
-                ),
-                _ => control::step(&profile, target_bin, operating_point_w, base_speed_mm_s),
-            })
-        };
         pipeline = Some(report);
 
         // 6. The latency: the action is scheduled `latency` windows later.
@@ -1433,7 +1425,9 @@ fn run_loop(
         let latency = timing
             .map(|t| t.latency_windows.get(w).copied().unwrap_or(latency_windows))
             .unwrap_or(latency_windows);
-        let dropped = timing.map(|t| t.drop.get(w).copied().unwrap_or(false)).unwrap_or(false);
+        let dropped = timing
+            .map(|t| t.drop.get(w).copied().unwrap_or(false))
+            .unwrap_or(false);
         let offset = timing.map(|t| t.power_offset_w).unwrap_or(0.0);
         if let Some(a) = action {
             if !dropped {
@@ -1462,9 +1456,15 @@ fn run_loop(
     // return above the minimum detectable depth (see
     // [`MIN_MEASURABLE_FRACTION`]) — which is not a depth of zero and not a
     // weld verdict. `samples` is non-zero: the loop asserts at least one window.
-    let dark = frames.iter().filter(|f| f.measured_depth_um.is_none()).count();
+    let dark = frames
+        .iter()
+        .filter(|f| f.measured_depth_um.is_none())
+        .count();
     let dark_frac = dark as f64 / samples as f64;
-    let mean_abs_error = frames.iter().map(|f| (f.true_depth_um - f.target_depth_um).abs()).sum::<f64>()
+    let mean_abs_error = frames
+        .iter()
+        .map(|f| (f.true_depth_um - f.target_depth_um).abs())
+        .sum::<f64>()
         / samples as f64;
     let peak_temp_c = frames
         .iter()
@@ -1534,7 +1534,10 @@ pub fn run_http_trials(
 ) -> HttpTrialSummary {
     assert!(trials > 0, "trials must be positive, got {trials}");
     assert!(
-        api.min_ms.is_finite() && api.min_ms > 0.0 && api.max_ms.is_finite() && api.max_ms >= api.min_ms,
+        api.min_ms.is_finite()
+            && api.min_ms > 0.0
+            && api.max_ms.is_finite()
+            && api.max_ms >= api.min_ms,
         "HTTP latency must be finite and min_ms <= max_ms, got {}..{}",
         api.min_ms,
         api.max_ms
@@ -1565,7 +1568,11 @@ pub fn run_http_trials(
     let window_s = cfg.window_s();
     let window_frames = cfg.window_frames();
     let windows = ((scenario.duration_s / dt) as usize) / window_frames;
-    assert!(windows >= 1, "{}: the seam is shorter than one control window", scenario.name);
+    assert!(
+        windows >= 1,
+        "{}: the seam is shorter than one control window",
+        scenario.name
+    );
 
     let depth_bin_um = cfg.depth_bin_um();
     let mut rng = Rng::new(api.seed);
@@ -1606,7 +1613,9 @@ pub fn run_http_trials(
                 trial_drops += 1;
                 drop_total += 1;
             }
-            timing.noise_bins.push((rng.next() * 2.0 - 1.0) * (api.noise_um / depth_bin_um));
+            timing
+                .noise_bins
+                .push((rng.next() * 2.0 - 1.0) * (api.noise_um / depth_bin_um));
         }
         let avg_us = latency_sum_us / windows as f64;
         let r = run_loop(&cfg, joint, scenario, controller, avg_us, Some(&timing));
@@ -1717,7 +1726,8 @@ fn pi_step(
     }
     let err = profile.peak_bin as isize - target_bin as isize;
     *integral_bins += err as f64;
-    let u = (err as f64 * GAIN_PER_BIN + KI_PER_BIN * *integral_bins).clamp(-MAX_ADJUST, MAX_ADJUST);
+    let u =
+        (err as f64 * GAIN_PER_BIN + KI_PER_BIN * *integral_bins).clamp(-MAX_ADJUST, MAX_ADJUST);
     ControlAction {
         laser_power_w: (base_power_w.max(0.0) * (1.0 - u)).max(0.0),
         speed_mm_s: (base_speed_mm_s.max(0.0) * (1.0 + u)).max(0.0),
@@ -1840,7 +1850,10 @@ mod tests {
     }
 
     fn json_disclaimer(run: &ClosedLoopReport) -> String {
-        run.to_json()["disclaimer"].as_str().unwrap_or_default().to_string()
+        run.to_json()["disclaimer"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string()
     }
 
     fn run(name: &str, controller: Controller, latency_us: f64) -> ClosedLoopReport {
@@ -1877,7 +1890,10 @@ mod tests {
             .iter()
             .filter_map(|f| f.measured_depth_um.map(|m| (m - f.true_depth_um).abs()))
             .fold(0.0, f64::max);
-        assert!(err <= 2.0 * config().depth_bin_um(), "measurement error {err} um");
+        assert!(
+            err <= 2.0 * config().depth_bin_um(),
+            "measurement error {err} um"
+        );
         assert!(closed.samples > 0 && closed.windows > 0);
         assert_eq!(closed.samples, closed.windows * closed.window_frames);
     }
@@ -1891,7 +1907,10 @@ mod tests {
         let map = run("thickness-step", Controller::P, FPGA_LOOP_LATENCY_US);
         assert!(!map.is_physical());
         assert_eq!(map.model_name(), LOOP_MODEL);
-        assert!(map.station.is_none(), "the map has no second depth to report");
+        assert!(
+            map.station.is_none(),
+            "the map has no second depth to report"
+        );
         assert_eq!(map.to_json()["physical"], false);
         assert_eq!(map.to_json()["model"], LOOP_MODEL);
         assert_eq!(map.disclaimer(), DISCLAIMER);
@@ -1903,7 +1922,13 @@ mod tests {
         config.plant = PlantKind::Physical;
         let scenario = Scenario::load("thickness-step", root());
         let joint = joint();
-        let physical = run_closed_loop(&config, &joint, &scenario, Controller::P, FPGA_LOOP_LATENCY_US);
+        let physical = run_closed_loop(
+            &config,
+            &joint,
+            &scenario,
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
+        );
         assert!(physical.is_physical());
         assert_eq!(physical.model_name(), multiphysics::MODEL_NAME);
         let json = physical.to_json();
@@ -1928,11 +1953,20 @@ mod tests {
         // The scenario's T_crit criterion is not evaluated on a model that has no
         // cell probe, and the report says so instead of inventing a verdict.
         assert!(!physical.temp_exceeded);
-        assert!(json["temp_criterion"].as_str().unwrap().contains("NOT evaluated"));
+        assert!(json["temp_criterion"]
+            .as_str()
+            .unwrap()
+            .contains("NOT evaluated"));
 
         // The loop is really closing through the physical model: the controller
         // moves the plant, so the closed loop's KPIs are not the open loop's.
-        let open = run_closed_loop(&config, &joint, &scenario, Controller::Open, FPGA_LOOP_LATENCY_US);
+        let open = run_closed_loop(
+            &config,
+            &joint,
+            &scenario,
+            Controller::Open,
+            FPGA_LOOP_LATENCY_US,
+        );
         assert!(
             physical.mean_abs_error_um != open.mean_abs_error_um
                 || physical.in_tolerance_frac != open.in_tolerance_frac,
@@ -1941,7 +1975,9 @@ mod tests {
         );
         assert_ne!(physical.saturation_frac, open.saturation_frac);
         // Two depths, kept apart: the OCT observes the keyhole, not the melt pool.
-        let station = physical.station.expect("a physical run reports its station");
+        let station = physical
+            .station
+            .expect("a physical run reports its station");
         assert!(station.melt_pool_depth_um >= station.keyhole_depth_um);
         assert!(station.melt_film_depth_um >= 0.0);
     }
@@ -1959,11 +1995,20 @@ mod tests {
         assert_eq!(config().plant, PlantKind::Map);
         let mut config = config();
         config.plant = PlantKind::Physical2D;
-        assert_eq!(LoopConfig::physical2d(crate::reference_recipe()).plant, PlantKind::Physical2D);
+        assert_eq!(
+            LoopConfig::physical2d(crate::reference_recipe()).plant,
+            PlantKind::Physical2D
+        );
 
         let scenario = Scenario::load("thickness-step", root());
         let joint = joint();
-        let two_d = run_closed_loop(&config, &joint, &scenario, Controller::P, FPGA_LOOP_LATENCY_US);
+        let two_d = run_closed_loop(
+            &config,
+            &joint,
+            &scenario,
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
+        );
         // Identifiable as itself and as nothing else: the 2-D name in `model`,
         // `plant` and inside the station snapshot, and the map's fields absent.
         assert!(two_d.is_physical());
@@ -1975,7 +2020,10 @@ mod tests {
         assert_eq!(json["plant"], multiphysics::MODEL_NAME_2D);
         assert_eq!(json["physical"], true);
         assert_eq!(json["station"]["model"], multiphysics::MODEL_NAME_2D);
-        assert!(two_d.station.is_none(), "the 1-D snapshot stays out of a 2-D report");
+        assert!(
+            two_d.station.is_none(),
+            "the 1-D snapshot stays out of a 2-D report"
+        );
         assert!(two_d.disclaimer().contains("NO PREDICTED WELD PENETRATION"));
         assert!(two_d.disclaimer().contains("RELATIVE"));
         // The same KPI shape as the map's, every number finite.
@@ -1996,7 +2044,10 @@ mod tests {
         assert!((0.0..=1.0).contains(&two_d.saturation_frac));
         // The criterion the model cannot evaluate is not evaluated.
         assert!(!two_d.temp_exceeded);
-        assert!(json["temp_criterion"].as_str().unwrap().contains("NOT evaluated"));
+        assert!(json["temp_criterion"]
+            .as_str()
+            .unwrap()
+            .contains("NOT evaluated"));
         // The four quantities the 2-D model keeps apart, in the report: the two
         // depths the 1-D column also gives, and the width and radius only a
         // second dimension can.
@@ -2010,7 +2061,13 @@ mod tests {
         assert!(station.recoil_pressure_pa.is_finite() && station.recoil_pressure_pa >= 0.0);
         // The loop is really closing through the 2-D model: the controller moves
         // the plant, so the closed loop's KPIs are not the open loop's.
-        let open = run_closed_loop(&config, &joint, &scenario, Controller::Open, FPGA_LOOP_LATENCY_US);
+        let open = run_closed_loop(
+            &config,
+            &joint,
+            &scenario,
+            Controller::Open,
+            FPGA_LOOP_LATENCY_US,
+        );
         assert!(
             two_d.mean_abs_error_um != open.mean_abs_error_um
                 || two_d.in_tolerance_frac != open.in_tolerance_frac,
@@ -2052,7 +2109,13 @@ mod tests {
         // The latency is refused when it is not a usable number.
         for bad in [-1.0, f64::NAN] {
             let err = std::panic::catch_unwind(|| {
-                run_closed_loop(&config(), &joint(), &Scenario::load("thickness-step", root()), Controller::P, bad)
+                run_closed_loop(
+                    &config(),
+                    &joint(),
+                    &Scenario::load("thickness-step", root()),
+                    Controller::P,
+                    bad,
+                )
             });
             assert!(err.is_err(), "{bad} must be refused");
         }
@@ -2064,8 +2127,14 @@ mod tests {
         // a LAN HTTP API at 20-50 ms is ~62-156 control windows late.
         for ms in [20.0, 50.0] {
             let r = run("thickness-step", Controller::P, ms * 1000.0);
-            assert!(r.blow_through, "{ms} ms LAN HTTP loop must blow through the joint");
-            assert!(r.in_tolerance_frac < 1.0, "{ms} ms LAN HTTP loop must miss the window");
+            assert!(
+                r.blow_through,
+                "{ms} ms LAN HTTP loop must blow through the joint"
+            );
+            assert!(
+                r.in_tolerance_frac < 1.0,
+                "{ms} ms LAN HTTP loop must miss the window"
+            );
         }
     }
 
@@ -2099,10 +2168,7 @@ mod tests {
         // Whatever it does, the actuator's band bounds it: no command may
         // leave base +- 20 %, in either controller.
         for report in [&p, &pi] {
-            let (lo, hi) = (
-                joint().nominal_power_w * 0.8,
-                joint().nominal_power_w * 1.2,
-            );
+            let (lo, hi) = (joint().nominal_power_w * 0.8, joint().nominal_power_w * 1.2);
             for f in &report.frames {
                 assert!(
                     (lo - 1e-9..=hi + 1e-9).contains(&f.power_command_w),
@@ -2134,7 +2200,11 @@ mod tests {
         ] {
             assert!(j.get(key).is_some(), "the report must carry `{key}`");
         }
-        assert!(j["disclaimer"].as_str().unwrap().to_lowercase().contains("not a weld recipe"));
+        assert!(j["disclaimer"]
+            .as_str()
+            .unwrap()
+            .to_lowercase()
+            .contains("not a weld recipe"));
         assert!(j["model"].as_str().unwrap().contains("not silicon"));
         // Every DOI the report cites is a ledger DOI: the gate enforces it, and
         // so does this test.
@@ -2152,7 +2222,10 @@ mod tests {
         assert_eq!(j["trace"].as_array().map(Vec::len), Some(r.windows));
         // The measurement-quality KPI travels with the rest: `kpis()` carries it
         // and `to_json()` gets it through `kpis()`, never as a second copy.
-        assert!(r.kpis().get("dark_frac").is_some(), "kpis() must publish dark_frac");
+        assert!(
+            r.kpis().get("dark_frac").is_some(),
+            "kpis() must publish dark_frac"
+        );
         assert_eq!(j["kpis"]["dark_frac"], r.dark_frac);
         assert!(
             (0.0..=1.0).contains(&r.dark_frac),
@@ -2161,9 +2234,17 @@ mod tests {
         );
         // Every KPI the report published before is still there, unchanged.
         for key in [
-            "samples", "windows", "in_tolerance_frac", "mean_abs_error_um",
-            "saturation_frac", "verdict", "peak_temp_c", "temp_exceeded",
-            "blow_through", "mean_confidence", "dark_frac",
+            "samples",
+            "windows",
+            "in_tolerance_frac",
+            "mean_abs_error_um",
+            "saturation_frac",
+            "verdict",
+            "peak_temp_c",
+            "temp_exceeded",
+            "blow_through",
+            "mean_confidence",
+            "dark_frac",
         ] {
             assert!(j["kpis"].get(key).is_some(), "kpis lost '{key}'");
         }
@@ -2177,7 +2258,10 @@ mod tests {
         let closed = run("power-drift", Controller::P, FPGA_LOOP_LATENCY_US);
         assert!(open.in_tolerance_frac > 0.0 && closed.in_tolerance_frac > 0.0);
         assert!(open.mean_abs_error_um.is_finite() && closed.mean_abs_error_um.is_finite());
-        assert_eq!(open.saturation_frac, 0.0, "the open loop never requests anything");
+        assert_eq!(
+            open.saturation_frac, 0.0,
+            "the open loop never requests anything"
+        );
         // The drift is real: the delivered power is not the commanded power.
         let drifted = closed
             .frames
@@ -2198,8 +2282,15 @@ mod tests {
             blind.frames.iter().any(|f| f.measured_depth_um.is_none()),
             "a spot 34 um off the keyhole must produce dark A-scans"
         );
-        let dark = blind.frames.iter().filter(|f| f.measured_depth_um.is_none()).count();
-        assert!(dark > blind.samples / 2, "most of the seam must be dark: {dark}");
+        let dark = blind
+            .frames
+            .iter()
+            .filter(|f| f.measured_depth_um.is_none())
+            .count();
+        assert!(
+            dark > blind.samples / 2,
+            "most of the seam must be dark: {dark}"
+        );
 
         // `dark_frac` is that count over `samples`, published as a KPI so the
         // measurement quality is visible instead of hiding inside
@@ -2219,10 +2310,12 @@ mod tests {
         // The offset fires at 8 ms of a 24 ms seam, so exactly the last two
         // thirds of the A-scans *can* be dark: everything before it is measured
         // (the seam is undisturbed there) and everything after it is not.
-        let offset_frame = (Scenario::load("beam-offset", root()).disturbances[0].at_s
-            / config().dt_s()) as usize;
+        let offset_frame =
+            (Scenario::load("beam-offset", root()).disturbances[0].at_s / config().dt_s()) as usize;
         assert!(
-            blind.frames[..offset_frame].iter().all(|f| f.measured_depth_um.is_some()),
+            blind.frames[..offset_frame]
+                .iter()
+                .all(|f| f.measured_depth_um.is_some()),
             "the seam before the offset must measure every A-scan"
         );
         assert!(
@@ -2243,12 +2336,26 @@ mod tests {
         // same seam with the disturbance moved to t = 0, not a new scenario.
         let mut from_start = Scenario::load("beam-offset", root());
         from_start.disturbances[0].at_s = 0.0;
-        let blind_from_start =
-            run_closed_loop(&config(), &joint(), &from_start, Controller::P, FPGA_LOOP_LATENCY_US);
-        assert_eq!(blind_from_start.dark_frac, 1.0, "a seam offset from its first A-scan is all dark");
-        assert!(blind_from_start.dark_frac >= 0.9, "a fully offset seam is almost all dark");
+        let blind_from_start = run_closed_loop(
+            &config(),
+            &joint(),
+            &from_start,
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
+        );
+        assert_eq!(
+            blind_from_start.dark_frac, 1.0,
+            "a seam offset from its first A-scan is all dark"
+        );
         assert!(
-            blind_from_start.frames.iter().all(|f| f.measured_depth_um.is_none()),
+            blind_from_start.dark_frac >= 0.9,
+            "a fully offset seam is almost all dark"
+        );
+        assert!(
+            blind_from_start
+                .frames
+                .iter()
+                .all(|f| f.measured_depth_um.is_none()),
             "and every one of its A-scans is dark"
         );
 
@@ -2257,8 +2364,8 @@ mod tests {
         // From the whole window after that on, nothing is measured, nothing is
         // requested and nothing is clipped: the command freezes wherever the
         // trim had got to, and the loop has stopped closing.
-        let offset_frame = (Scenario::load("beam-offset", root()).disturbances[0].at_s
-            / config().dt_s()) as usize;
+        let offset_frame =
+            (Scenario::load("beam-offset", root()).disturbances[0].at_s / config().dt_s()) as usize;
         let window = config().window_frames();
         let blind_from = (offset_frame / window + 1) * window;
         let held = blind.frames[blind_from].power_command_w;
@@ -2267,7 +2374,11 @@ mod tests {
             "the trim must have moved the command before the spot left: {held}"
         );
         for f in blind.frames.iter().skip(blind_from) {
-            assert_eq!(f.measured_depth_um, None, "frame {} still measured", f.frame);
+            assert_eq!(
+                f.measured_depth_um, None,
+                "frame {} still measured",
+                f.frame
+            );
             assert!(
                 (f.power_command_w - held).abs() < 1e-9,
                 "the command must freeze at {held}, got {}",
@@ -2320,14 +2431,20 @@ mod tests {
                 f.power_command_w
             );
         }
-        let (a, b) = (&tail[tail.len() / 2], &open.frames[blind_from + tail.len() / 2]);
+        let (a, b) = (
+            &tail[tail.len() / 2],
+            &open.frames[blind_from + tail.len() / 2],
+        );
         assert!(
             (a.true_depth_um - b.true_depth_um).abs() > 1.0,
             "a frozen trimmed command is not the nominal power: {} vs {}",
             a.true_depth_um,
             b.true_depth_um
         );
-        assert_eq!(open.saturation_frac, 0.0, "the open loop never requests anything");
+        assert_eq!(
+            open.saturation_frac, 0.0,
+            "the open loop never requests anything"
+        );
     }
 
     #[test]
@@ -2337,9 +2454,8 @@ mod tests {
         // percentile" holds of pure noise too. The loop's minimum detectable
         // depth is what keeps an offset A-scan dark, and it must sit between the
         // two regimes with a wide margin on both sides.
-        let min_measurable = MIN_MEASURABLE_FRACTION
-            * f64::from(config().recipe.peak_amp)
-            * config().mesh.n as f64;
+        let min_measurable =
+            MIN_MEASURABLE_FRACTION * f64::from(config().recipe.peak_amp) * config().mesh.n as f64;
         let blind = run("beam-offset", Controller::P, FPGA_LOOP_LATENCY_US);
         let dark: Vec<f64> = blind.pipeline.steps.iter().map(|s| s.peak_amp).collect();
         assert!(
@@ -2404,8 +2520,14 @@ mod tests {
         assert_eq!(kpis["mean_confidence"], spatter.mean_confidence);
         // Every pre-existing KPI key is still there, with its unit unchanged.
         for key in [
-            "samples", "windows", "in_tolerance_frac", "mean_abs_error_um",
-            "saturation_frac", "verdict", "peak_temp_c", "temp_exceeded",
+            "samples",
+            "windows",
+            "in_tolerance_frac",
+            "mean_abs_error_um",
+            "saturation_frac",
+            "verdict",
+            "peak_temp_c",
+            "temp_exceeded",
             "blow_through",
         ] {
             assert!(kpis.get(key).is_some(), "kpis lost '{key}'");
@@ -2428,7 +2550,12 @@ mod tests {
             let tail = &r.frames[r.frames.len() / 2..];
             let n = tail.len() as f64;
             let mean = tail.iter().map(|f| f.true_depth_um).sum::<f64>() / n;
-            (tail.iter().map(|f| (f.true_depth_um - mean).powi(2)).sum::<f64>() / n).sqrt()
+            (tail
+                .iter()
+                .map(|f| (f.true_depth_um - mean).powi(2))
+                .sum::<f64>()
+                / n)
+                .sqrt()
         };
         assert!(
             std(&open_spatter) > 5.0 * std(&open_quiet),
@@ -2438,9 +2565,14 @@ mod tests {
         );
         // And it is deterministic: the same seam replays to the same KPIs.
         let again = run("spatter", Controller::P, FPGA_LOOP_LATENCY_US);
-        assert_eq!(spatter.kpis(), again.kpis(), "spatter must replay bit for bit");
+        assert_eq!(
+            spatter.kpis(),
+            again.kpis(),
+            "spatter must replay bit for bit"
+        );
         // The excursion is bounded by the scenario's own amplitude.
-        let amp = Scenario::amount_f64(&Scenario::load("spatter", root()).disturbances[0], "amp_um");
+        let amp =
+            Scenario::amount_f64(&Scenario::load("spatter", root()).disturbances[0], "amp_um");
         for f in &open_spatter.frames {
             assert!(
                 f.true_depth_um >= 450.0 && f.true_depth_um <= 750.0 + amp,
@@ -2468,8 +2600,15 @@ mod tests {
         let seam = Scenario::load("thickness-step", root());
         for (surface, secondary, noise) in bands {
             let cfg = config_with(surface, secondary, noise);
-            let closed = run_closed_loop(&cfg, &joint(), &seam, Controller::P, FPGA_LOOP_LATENCY_US);
-            let open = run_closed_loop(&cfg, &joint(), &seam, Controller::Open, FPGA_LOOP_LATENCY_US);
+            let closed =
+                run_closed_loop(&cfg, &joint(), &seam, Controller::P, FPGA_LOOP_LATENCY_US);
+            let open = run_closed_loop(
+                &cfg,
+                &joint(),
+                &seam,
+                Controller::Open,
+                FPGA_LOOP_LATENCY_US,
+            );
             assert!(
                 closed.in_tolerance_frac > open.in_tolerance_frac,
                 "band ({surface}, {secondary}, {noise}): closed {:.3} must beat open {:.3}",
@@ -2487,10 +2626,15 @@ mod tests {
     #[test]
     fn a_defocus_scenario_runs_with_a_broader_peak() {
         let defocus = run("defocus", Controller::P, FPGA_LOOP_LATENCY_US);
-        assert!(defocus.frames.iter().any(|f| f.measured_depth_um.is_some()),
-                "a defocused seam must still return a depth somewhere");
-        assert!((0.0..=1.0).contains(&defocus.mean_confidence),
-                "mean_confidence must be a probability: {}", defocus.mean_confidence);
+        assert!(
+            defocus.frames.iter().any(|f| f.measured_depth_um.is_some()),
+            "a defocused seam must still return a depth somewhere"
+        );
+        assert!(
+            (0.0..=1.0).contains(&defocus.mean_confidence),
+            "mean_confidence must be a probability: {}",
+            defocus.mean_confidence
+        );
         let kpis = defocus.kpis();
         assert_eq!(kpis["mean_confidence"], defocus.mean_confidence);
         assert!(kpis.get("verdict").is_some());
@@ -2503,8 +2647,12 @@ mod tests {
     #[test]
     fn natural_trials_report_a_distribution_not_one_number() {
         let s = run_natural_trials(
-            &config(), &joint(), &Scenario::load("thickness-step", root()),
-            Controller::P, 3, 17,
+            &config(),
+            &joint(),
+            &Scenario::load("thickness-step", root()),
+            Controller::P,
+            3,
+            17,
         );
         assert_eq!(s.trials, 3);
         assert_eq!(s.pass + s.scrap, 3, "every trial has a verdict");
@@ -2520,42 +2668,64 @@ mod tests {
         let json = s.to_json();
         assert_eq!(json["trials"], 3);
         assert_eq!(json["rows"].as_array().unwrap().len(), 3);
-        assert!(json["disclaimer"].as_str().unwrap().contains("not a weld recipe"));
+        assert!(json["disclaimer"]
+            .as_str()
+            .unwrap()
+            .contains("not a weld recipe"));
     }
 
     #[test]
     fn natural_trials_vary_reflectors_and_detector_floor_across_their_bands() {
         let s = run_natural_trials(
-            &config(), &joint(), &Scenario::load("thickness-step", root()),
-            Controller::P, 3, 17,
+            &config(),
+            &joint(),
+            &Scenario::load("thickness-step", root()),
+            Controller::P,
+            3,
+            17,
         );
         let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
         let f64_of = |r: &serde_json::Value, key: &str| r[key].as_f64().unwrap();
         assert_eq!(s.rows.len(), 3, "one row per trial");
         let surface: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "surface_amp")).collect();
         let secondary: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "secondary_amp")).collect();
-        let noise: Vec<f64> = s.rows.iter().map(|r| f64_of(r, "detector_noise_amp")).collect();
+        let noise: Vec<f64> = s
+            .rows
+            .iter()
+            .map(|r| f64_of(r, "detector_noise_amp"))
+            .collect();
 
         // Three trials cover the bands: bottom, reference point, top — the
         // interpolation is deterministic, so these are the values, not draws.
-        assert!(close(surface[0], 0.0) && close(surface[1], 0.25) && close(surface[2], 0.5),
-                "surface band 0..0.5: {surface:?}");
-        assert!(close(secondary[0], 0.0) && close(secondary[1], 0.15) && close(secondary[2], 0.3),
-                "secondary band 0..0.3: {secondary:?}");
+        assert!(
+            close(surface[0], 0.0) && close(surface[1], 0.25) && close(surface[2], 0.5),
+            "surface band 0..0.5: {surface:?}"
+        );
+        assert!(
+            close(secondary[0], 0.0) && close(secondary[1], 0.15) && close(secondary[2], 0.3),
+            "secondary band 0..0.3: {secondary:?}"
+        );
         let floor = f64::from(crate::reference_recipe().detector_noise_amp);
-        assert!(close(noise[0], 0.5 * floor) && close(noise[1], floor)
-                && close(noise[2], 1.5 * floor),
-                "detector floor 0.5x..1.5x of {floor}: {noise:?}");
+        assert!(
+            close(noise[0], 0.5 * floor) && close(noise[1], floor) && close(noise[2], 1.5 * floor),
+            "detector floor 0.5x..1.5x of {floor}: {noise:?}"
+        );
 
         // Every row carries the three parameters, and they stay inside the bands
         // the audit states — the reflector fractions and the floor alike.
         for r in &s.rows {
-            assert!((0.0..=0.5).contains(&f64_of(r, "surface_amp")),
-                    "surface_amp must stay in 0..0.5: {r}");
-            assert!((0.0..=0.3).contains(&f64_of(r, "secondary_amp")),
-                    "secondary_amp must stay in 0..0.3: {r}");
-            assert!(f64_of(r, "detector_noise_amp") > 0.0,
-                    "the detector floor must stay on: {r}");
+            assert!(
+                (0.0..=0.5).contains(&f64_of(r, "surface_amp")),
+                "surface_amp must stay in 0..0.5: {r}"
+            );
+            assert!(
+                (0.0..=0.3).contains(&f64_of(r, "secondary_amp")),
+                "secondary_amp must stay in 0..0.3: {r}"
+            );
+            assert!(
+                f64_of(r, "detector_noise_amp") > 0.0,
+                "the detector floor must stay on: {r}"
+            );
             assert!(f64_of(r, "seed") >= 17.0, "the seed variation is kept: {r}");
         }
         // The trials are not one parameter set repeated, and the KPIs stay a
@@ -2574,16 +2744,27 @@ mod tests {
         // One trial has nothing to interpolate across, so it sits in the middle
         // of every band — which is the recipe's own point, not a new assumption.
         let s = run_natural_trials(
-            &config(), &joint(), &Scenario::load("thickness-step", root()),
-            Controller::P, 1, 17,
+            &config(),
+            &joint(),
+            &Scenario::load("thickness-step", root()),
+            Controller::P,
+            1,
+            17,
         );
         let recipe = crate::reference_recipe();
         let row = &s.rows[0];
         assert_eq!(row["trial"], 0);
-        assert!((row["surface_amp"].as_f64().unwrap() - f64::from(recipe.surface_amp)).abs() < 1e-6);
-        assert!((row["secondary_amp"].as_f64().unwrap() - f64::from(recipe.secondary_amp)).abs() < 1e-6);
-        assert!((row["detector_noise_amp"].as_f64().unwrap()
-                 - f64::from(recipe.detector_noise_amp)).abs() < 1e-6);
+        assert!(
+            (row["surface_amp"].as_f64().unwrap() - f64::from(recipe.surface_amp)).abs() < 1e-6
+        );
+        assert!(
+            (row["secondary_amp"].as_f64().unwrap() - f64::from(recipe.secondary_amp)).abs() < 1e-6
+        );
+        assert!(
+            (row["detector_noise_amp"].as_f64().unwrap() - f64::from(recipe.detector_noise_amp))
+                .abs()
+                < 1e-6
+        );
         assert!(row["detector_noise_amp"].as_f64().unwrap() > 0.0);
     }
 
@@ -2595,9 +2776,15 @@ mod tests {
         // "twice 0.15" carries the f32's last bit and is not the f64 `0.3`.)
         let close = |a: f64, b: f64| (a - b).abs() < 1e-6;
         assert!(close(NATURAL_SURFACE_BAND.0, 0.0));
-        assert!(close(NATURAL_SURFACE_BAND.1, 2.0 * f64::from(sim::DEFAULT_SURFACE_AMP)));
+        assert!(close(
+            NATURAL_SURFACE_BAND.1,
+            2.0 * f64::from(sim::DEFAULT_SURFACE_AMP)
+        ));
         assert!(close(NATURAL_SECONDARY_BAND.0, 0.0));
-        assert!(close(NATURAL_SECONDARY_BAND.1, 2.0 * f64::from(sim::DEFAULT_SECONDARY_AMP)));
+        assert!(close(
+            NATURAL_SECONDARY_BAND.1,
+            2.0 * f64::from(sim::DEFAULT_SECONDARY_AMP)
+        ));
         assert_eq!(NATURAL_DETECTOR_FACTOR_BAND, (0.5, 1.5));
         // The interpolation is deterministic: the same (trials, seed) gives the
         // same parameters, and no trial leaves its band — no RNG is involved.
@@ -2621,12 +2808,23 @@ mod tests {
     #[test]
     fn natural_spatter_trials_are_not_all_certain() {
         let s = run_natural_trials(
-            &config(), &joint(), &Scenario::load("spatter", root()),
-            Controller::P, 3, 17,
+            &config(),
+            &joint(),
+            &Scenario::load("spatter", root()),
+            Controller::P,
+            3,
+            17,
         );
-        assert!(s.max_confidence < 1.0, "spatter must not become certain: {}", s.max_confidence);
+        assert!(
+            s.max_confidence < 1.0,
+            "spatter must not become certain: {}",
+            s.max_confidence
+        );
         assert!(s.min_confidence <= s.mean_confidence && s.mean_confidence <= s.max_confidence);
-        assert!(s.rows.iter().all(|r| r["verdict"].as_str().unwrap() == "pass"));
+        assert!(s
+            .rows
+            .iter()
+            .all(|r| r["verdict"].as_str().unwrap() == "pass"));
     }
 
     #[test]
@@ -2650,8 +2848,13 @@ mod tests {
             sources: vec![],
             notes: String::new(),
         };
-        let warmed =
-            run_closed_loop(&config(), &joint(), &short, Controller::P, FPGA_LOOP_LATENCY_US);
+        let warmed = run_closed_loop(
+            &config(),
+            &joint(),
+            &short,
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
+        );
         let warm_frames = (short.open_loop_warmup_s / config().dt_s()) as usize;
         let during: Vec<&FrameRecord> = warmed.frames.iter().take(warm_frames).collect();
         assert!(!during.is_empty());
@@ -2690,7 +2893,13 @@ mod tests {
             sources: vec![],
             notes: String::new(),
         };
-        let r = run_closed_loop(&config(), &busbar, &scenario, Controller::P, FPGA_LOOP_LATENCY_US);
+        let r = run_closed_loop(
+            &config(),
+            &busbar,
+            &scenario,
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
+        );
         assert_eq!(r.verdict, Verdict::Scrap);
         assert!(r.saturation_frac > 0.0);
         assert!(r.blow_through || r.frames.iter().any(|f| !f.in_window));
@@ -2721,7 +2930,10 @@ mod tests {
         let err = std::panic::catch_unwind(|| {
             run_closed_loop(&config(), &joint(), &scenario, Controller::P, 0.0)
         });
-        assert!(err.is_err(), "an unknown disturbance must not run as a quiet seam");
+        assert!(
+            err.is_err(),
+            "an unknown disturbance must not run as a quiet seam"
+        );
         // A scenario whose T_crit is not the ledger's is refused too.
         let mut hot = Scenario::load("thickness-step", root());
         hot.tcrit_c = 95.0;
@@ -2740,7 +2952,12 @@ mod tests {
     #[test]
     fn spatter_trials_sweep_amplitude_and_frequency_across_their_band() {
         let s = run_spatter_trials(
-            &config(), &joint(), &spatter_scenario(), Controller::P, 3, 17,
+            &config(),
+            &joint(),
+            &spatter_scenario(),
+            Controller::P,
+            3,
+            17,
         );
         assert_eq!(s.trials, 3);
         assert_eq!(s.rows.len(), 3, "one row per trial");
@@ -2752,10 +2969,14 @@ mod tests {
         // The scenario's own figures: 60 um at 1.2 kHz, both labelled model
         // choices. The band is 0.5x..1.5x of *them*, and the interpolation is
         // deterministic — these are the values, not a sample of them.
-        assert!(close(amps[0], 30.0) && close(amps[1], 60.0) && close(amps[2], 90.0),
-                "amp_um 0.5x..1.5x of 60 um: {amps:?}");
-        assert!(close(freqs[0], 1_800.0) && close(freqs[1], 1_200.0) && close(freqs[2], 600.0),
-                "freq_hz 1.5x..0.5x of 1200 Hz: {freqs:?}");
+        assert!(
+            close(amps[0], 30.0) && close(amps[1], 60.0) && close(amps[2], 90.0),
+            "amp_um 0.5x..1.5x of 60 um: {amps:?}"
+        );
+        assert!(
+            close(freqs[0], 1_800.0) && close(freqs[1], 1_200.0) && close(freqs[2], 600.0),
+            "freq_hz 1.5x..0.5x of 1200 Hz: {freqs:?}"
+        );
         // Both knobs really move, and neither leaves the band.
         assert_ne!(amps[0], amps[2]);
         assert_ne!(freqs[0], freqs[2]);
@@ -2763,58 +2984,106 @@ mod tests {
             let (a, f) = (f64_of(r, "amp_um"), f64_of(r, "freq_hz"));
             assert!((30.0..=90.0).contains(&a), "amp_um left the band: {r}");
             assert!((600.0..=1_800.0).contains(&f), "freq_hz left the band: {r}");
-            assert!((SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1)
-                    .contains(&f64_of(r, "amp_factor")));
-            assert!((SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1)
-                    .contains(&f64_of(r, "freq_factor")));
+            assert!(
+                (SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1).contains(&f64_of(r, "amp_factor"))
+            );
+            assert!(
+                (SPATTER_FACTOR_BAND.0..=SPATTER_FACTOR_BAND.1).contains(&f64_of(r, "freq_factor"))
+            );
             assert_eq!(r["seed"], 17, "the sensor seed stays fixed across the band");
         }
 
         // Every trial has a verdict, and the KPIs are an ordered distribution.
-        assert_eq!(s.pass + s.scrap, s.trials, "every spatter trial has a verdict");
+        assert_eq!(
+            s.pass + s.scrap,
+            s.trials,
+            "every spatter trial has a verdict"
+        );
         for r in &s.rows {
             let v = r["verdict"].as_str().unwrap();
             assert!(v == "pass" || v == "scrap", "a verdict per trial, got {v}");
         }
-        assert!(s.min_in_tolerance_frac <= s.mean_in_tolerance_frac
-                && s.mean_in_tolerance_frac <= s.max_in_tolerance_frac);
-        assert!(s.min_confidence <= s.mean_confidence
-                && s.mean_confidence <= s.max_confidence);
+        assert!(
+            s.min_in_tolerance_frac <= s.mean_in_tolerance_frac
+                && s.mean_in_tolerance_frac <= s.max_in_tolerance_frac
+        );
+        assert!(s.min_confidence <= s.mean_confidence && s.mean_confidence <= s.max_confidence);
 
         // The middle trial is the scenario file's own operating point: with the
         // reference recipe's seed it is the deterministic default run, KPI for
         // KPI — which is the proof that 1.0x means "unchanged" and that the
         // amplitude and frequency really reach the plant.
         let default = run_closed_loop(
-            &config(), &joint(), &spatter_scenario(), Controller::P, FPGA_LOOP_LATENCY_US,
+            &config(),
+            &joint(),
+            &spatter_scenario(),
+            Controller::P,
+            FPGA_LOOP_LATENCY_US,
         );
         let centre = run_spatter_trials(
-            &config(), &joint(), &spatter_scenario(), Controller::P, 3, 7,
+            &config(),
+            &joint(),
+            &spatter_scenario(),
+            Controller::P,
+            3,
+            7,
         );
         let mid = &centre.rows[1];
         assert!(close(f64_of(mid, "amp_um"), 60.0) && close(f64_of(mid, "freq_hz"), 1_200.0));
-        assert!(close(f64_of(mid, "in_tolerance_frac"), default.in_tolerance_frac),
-                "the 1.0x trial must be the default run: {} vs {}",
-                f64_of(mid, "in_tolerance_frac"), default.in_tolerance_frac);
-        assert!(close(f64_of(mid, "mean_confidence"), default.mean_confidence));
-        assert!(close(f64_of(mid, "mean_abs_error_um"), default.mean_abs_error_um));
+        assert!(
+            close(f64_of(mid, "in_tolerance_frac"), default.in_tolerance_frac),
+            "the 1.0x trial must be the default run: {} vs {}",
+            f64_of(mid, "in_tolerance_frac"),
+            default.in_tolerance_frac
+        );
+        assert!(close(
+            f64_of(mid, "mean_confidence"),
+            default.mean_confidence
+        ));
+        assert!(close(
+            f64_of(mid, "mean_abs_error_um"),
+            default.mean_abs_error_um
+        ));
         assert_eq!(mid["verdict"], default.verdict.as_str());
 
         // The report carries the band and says what it is not.
         let j = s.to_json();
         assert_eq!(j["trials"], 3);
         assert_eq!(j["rows"].as_array().unwrap().len(), 3);
-        for key in ["trials", "pass", "scrap", "blow_through", "temp_exceeded",
-                    "mean_in_tolerance_frac", "min_in_tolerance_frac",
-                    "max_in_tolerance_frac", "mean_confidence", "min_confidence",
-                    "max_confidence", "rows", "sources", "units", "model", "disclaimer"] {
-            assert!(j.get(key).is_some(), "the spatter report must carry `{key}`");
+        for key in [
+            "trials",
+            "pass",
+            "scrap",
+            "blow_through",
+            "temp_exceeded",
+            "mean_in_tolerance_frac",
+            "min_in_tolerance_frac",
+            "max_in_tolerance_frac",
+            "mean_confidence",
+            "min_confidence",
+            "max_confidence",
+            "rows",
+            "sources",
+            "units",
+            "model",
+            "disclaimer",
+        ] {
+            assert!(
+                j.get(key).is_some(),
+                "the spatter report must carry `{key}`"
+            );
         }
         let disclaimer = j["disclaimer"].as_str().unwrap().to_lowercase();
         assert!(disclaimer.contains("model choices"), "{disclaimer}");
         assert!(disclaimer.contains("not measured"), "{disclaimer}");
-        assert!(disclaimer.contains("no predicted weld penetration"), "{disclaimer}");
-        assert_eq!(j["units"], "um (depth/amplitude), Hz (excursion frequency), W (power), fraction (KPIs)");
+        assert!(
+            disclaimer.contains("no predicted weld penetration"),
+            "{disclaimer}"
+        );
+        assert_eq!(
+            j["units"],
+            "um (depth/amplitude), Hz (excursion frequency), W (power), fraction (KPIs)"
+        );
         assert!(!s.sources.is_empty(), "the trial must still cite its DOIs");
     }
 
@@ -2824,34 +3093,65 @@ mod tests {
         // inside the band, the classifier must not become certain, and the
         // confidence stays a probability in 0..1, ordered.
         let s = run_spatter_trials(
-            &config(), &joint(), &spatter_scenario(), Controller::P, 5, 17,
+            &config(),
+            &joint(),
+            &spatter_scenario(),
+            Controller::P,
+            5,
+            17,
         );
         assert_eq!(s.rows.len(), 5);
-        assert!(s.max_confidence < 1.0,
-                "no spatter trial may become certain: {}", s.max_confidence);
-        assert!((0.0..=1.0).contains(&s.min_confidence), "{}", s.min_confidence);
-        assert!((0.0..=1.0).contains(&s.max_confidence), "{}", s.max_confidence);
-        assert!(s.min_confidence <= s.mean_confidence
-                && s.mean_confidence <= s.max_confidence,
-                "the confidence range must be ordered: {} {} {}",
-                s.min_confidence, s.mean_confidence, s.max_confidence);
+        assert!(
+            s.max_confidence < 1.0,
+            "no spatter trial may become certain: {}",
+            s.max_confidence
+        );
+        assert!(
+            (0.0..=1.0).contains(&s.min_confidence),
+            "{}",
+            s.min_confidence
+        );
+        assert!(
+            (0.0..=1.0).contains(&s.max_confidence),
+            "{}",
+            s.max_confidence
+        );
+        assert!(
+            s.min_confidence <= s.mean_confidence && s.mean_confidence <= s.max_confidence,
+            "the confidence range must be ordered: {} {} {}",
+            s.min_confidence,
+            s.mean_confidence,
+            s.max_confidence
+        );
         for r in &s.rows {
             let c = r["mean_confidence"].as_f64().unwrap();
-            assert!((0.0..=1.0).contains(&c) && c < 1.0, "per-trial confidence: {r}");
+            assert!(
+                (0.0..=1.0).contains(&c) && c < 1.0,
+                "per-trial confidence: {r}"
+            );
         }
         // The verdicts are stable across the band on this seam: one pass per
         // trial, so the excursion moves the *error* and the *confidence*, not
         // the verdict. (A relative statement between trials of one model seam.)
         assert_eq!(s.pass + s.scrap, s.trials);
         assert_eq!(s.pass, s.trials, "verdicts must stay stable: {:?}", s.rows);
-        assert!(s.max_in_tolerance_frac - s.min_in_tolerance_frac < 1e-9,
-                "the window KPI must stay stable across the band: {} {}",
-                s.min_in_tolerance_frac, s.max_in_tolerance_frac);
+        assert!(
+            s.max_in_tolerance_frac - s.min_in_tolerance_frac < 1e-9,
+            "the window KPI must stay stable across the band: {} {}",
+            s.min_in_tolerance_frac,
+            s.max_in_tolerance_frac
+        );
         // The excursion is not decorative: it moves the depth, so the mean
         // absolute error is not the same at both ends of the band.
-        let err: Vec<f64> = s.rows.iter().map(|r| r["mean_abs_error_um"].as_f64().unwrap()).collect();
-        assert!(err.iter().any(|e| (e - err[0]).abs() > 1e-6),
-                "the amplitude must reach the plant: {err:?}");
+        let err: Vec<f64> = s
+            .rows
+            .iter()
+            .map(|r| r["mean_abs_error_um"].as_f64().unwrap())
+            .collect();
+        assert!(
+            err.iter().any(|e| (e - err[0]).abs() > 1e-6),
+            "the amplitude must reach the plant: {err:?}"
+        );
     }
 
     #[test]
@@ -2863,9 +3163,15 @@ mod tests {
             let err = std::panic::catch_unwind(|| {
                 run_spatter_trials(&config(), &joint(), &scenario, Controller::P, 3, 17)
             });
-            assert!(err.is_err(), "{name} has no spatter disturbance and must be refused");
+            assert!(
+                err.is_err(),
+                "{name} has no spatter disturbance and must be refused"
+            );
             let err = std::panic::catch_unwind(|| spatter_disturbances(&scenario));
-            assert!(err.is_err(), "{name}: spatter_disturbances must refuse it too");
+            assert!(
+                err.is_err(),
+                "{name}: spatter_disturbances must refuse it too"
+            );
         }
         // A seam with no disturbances at all is refused the same way.
         let quiet = Scenario {
@@ -2886,7 +3192,14 @@ mod tests {
         .is_err());
         // A non-positive trial count is refused too.
         assert!(std::panic::catch_unwind(|| {
-            run_spatter_trials(&config(), &joint(), &spatter_scenario(), Controller::P, 0, 17)
+            run_spatter_trials(
+                &config(),
+                &joint(),
+                &spatter_scenario(),
+                Controller::P,
+                0,
+                17,
+            )
         })
         .is_err());
     }
@@ -2897,7 +3210,10 @@ mod tests {
         // two figures it audits, leaving the rest of the seam alone.
         let scenario = spatter_scenario();
         let scaled = spatter_scaled_scenario(&scenario, 1.5, 0.5);
-        assert_eq!(scenario.disturbances[0].amount["amp_um"], 60.0, "the input is untouched");
+        assert_eq!(
+            scenario.disturbances[0].amount["amp_um"], 60.0,
+            "the input is untouched"
+        );
         assert_eq!(scaled.disturbances[0].amount["amp_um"], 90.0);
         assert_eq!(scaled.disturbances[0].amount["freq_hz"], 600.0);
         assert_eq!(scaled.disturbances[0].at_s, scenario.disturbances[0].at_s);
@@ -2908,14 +3224,13 @@ mod tests {
         assert_eq!(scaled.sources, scenario.sources);
         // A factor that would switch the excursion off is refused: at amp_um = 0
         // the plant clears the disturbance and the trial would be a quiet seam.
-        assert!(std::panic::catch_unwind(|| {
-            spatter_scaled_scenario(&scenario, 0.0, 1.0)
-        })
-        .is_err());
-        assert!(std::panic::catch_unwind(|| {
-            spatter_scaled_scenario(&scenario, 1.0, f64::NAN)
-        })
-        .is_err());
+        assert!(
+            std::panic::catch_unwind(|| { spatter_scaled_scenario(&scenario, 0.0, 1.0) }).is_err()
+        );
+        assert!(
+            std::panic::catch_unwind(|| { spatter_scaled_scenario(&scenario, 1.0, f64::NAN) })
+                .is_err()
+        );
         // A second spatter disturbance is scaled by the same factors, and an
         // unrelated disturbance beside it is left alone.
         let mut two = scenario.clone();
@@ -2934,7 +3249,10 @@ mod tests {
         assert_eq!(scaled.disturbances[0].amount["amp_um"], 30.0);
         assert_eq!(scaled.disturbances[2].amount["amp_um"], 10.0);
         assert_eq!(scaled.disturbances[2].amount["freq_hz"], 750.0);
-        assert_eq!(scaled.disturbances[1].amount, serde_json::json!({"offset_w": -10.0}));
+        assert_eq!(
+            scaled.disturbances[1].amount,
+            serde_json::json!({"offset_w": -10.0})
+        );
     }
 
     #[test]
@@ -2947,12 +3265,21 @@ mod tests {
         assert_eq!(spatter_band_position(0, 1), 0.5);
         let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
         let (a, f) = spatter_band_factors(1, 3);
-        assert!(close(a, 1.0) && close(f, 1.0), "one trial in the middle is 1.0x: {a} {f}");
+        assert!(
+            close(a, 1.0) && close(f, 1.0),
+            "one trial in the middle is 1.0x: {a} {f}"
+        );
         for trials in [1usize, 2, 3, 5, 9] {
             for trial in 0..trials {
                 let (amp, freq) = spatter_band_factors(trial, trials);
-                assert!((0.5..=1.5).contains(&amp), "amp factor left the band: {amp}");
-                assert!((0.5..=1.5).contains(&freq), "freq factor left the band: {freq}");
+                assert!(
+                    (0.5..=1.5).contains(&amp),
+                    "amp factor left the band: {amp}"
+                );
+                assert!(
+                    (0.5..=1.5).contains(&freq),
+                    "freq factor left the band: {freq}"
+                );
                 assert_eq!(spatter_band_factors(trial, trials), (amp, freq));
             }
         }

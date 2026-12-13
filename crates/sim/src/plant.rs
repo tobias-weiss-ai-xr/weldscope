@@ -127,9 +127,7 @@ impl PlantConstants {
     /// The map's constant `k`, in `µm / W^p / (mm/s)^q`, fixed by the Sokolov
     /// anchor: `d_ss(800 W, 175 mm/s) = 680 µm` for the Al 450 / Cu 300 tab.
     pub fn k_um(&self) -> f64 {
-        self.anchor_depth_um
-            / (self.anchor_power_hi_w.powf(self.depth_exponent_p)
-                * (self.anchor_speed_mm_s / self.anchor_speed_mm_s).powf(self.speed_exponent))
+        self.anchor_depth_um / self.anchor_power_hi_w.powf(self.depth_exponent_p)
     }
 
     /// The **unclamped** steady-state depth of the map, in µm.
@@ -280,7 +278,10 @@ mod tests {
         // The Al-Cu tab is 750 um thick: 2 kW asks for far more than that.
         let (d, clamped) = p.d_ss_um(2_000.0, 175.0, 450.0, 300.0);
         assert!(clamped, "2 kW must blow through a 750 um joint");
-        assert!((d - 750.0).abs() < 1e-9, "the clamp is the joint's total thickness: {d}");
+        assert!(
+            (d - 750.0).abs() < 1e-9,
+            "the clamp is the joint's total thickness: {d}"
+        );
         // Inside the joint the clamp is silent.
         let (d, clamped) = p.d_ss_um(650.0, 175.0, 450.0, 300.0);
         assert!(!clamped);
@@ -294,7 +295,11 @@ mod tests {
     fn growth_is_slower_than_collapse() {
         let p = c();
         assert!(p.tau_down_s() > 0.0);
-        assert!((p.tau_down_s() - 5.5e-5).abs() < 1e-12, "Kroos: {}", p.tau_down_s());
+        assert!(
+            (p.tau_down_s() - 5.5e-5).abs() < 1e-12,
+            "Kroos: {}",
+            p.tau_down_s()
+        );
         // tau_up = d_ss / v*: 450 um at 1.5 m/s is 300 us, i.e. ~5x collapse.
         let up = p.tau_up_s(450.0);
         assert!((up - 3.0e-4).abs() < 1e-9, "tau_up(450 um) = {up}");

@@ -256,7 +256,12 @@ fn main() {
                 println!("scenarios in {}:", Scenario::dir(repo_root()).display());
                 for name in Scenario::available(repo_root()) {
                     let s = Scenario::load(&name, repo_root());
-                    println!("  {name:<16} joint {:<14} {:>5.0} ms  {:>4.1} mm", s.joint, s.duration_s * 1e3, s.seam_mm);
+                    println!(
+                        "  {name:<16} joint {:<14} {:>5.0} ms  {:>4.1} mm",
+                        s.joint,
+                        s.duration_s * 1e3,
+                        s.seam_mm
+                    );
                 }
                 return;
             }
@@ -304,7 +309,11 @@ fn main() {
         ("--spatter-trials", spatter_trials.is_some()),
         ("--http-min-ms", http_min_ms.is_some()),
     ];
-    let active: Vec<&str> = modes.iter().filter(|(_, on)| *on).map(|(f, _)| *f).collect();
+    let active: Vec<&str> = modes
+        .iter()
+        .filter(|(_, on)| *on)
+        .map(|(f, _)| *f)
+        .collect();
     if active.len() > 1 {
         eprintln!(
             "e2e: {} are separate operating points; run one at a time",
@@ -327,8 +336,7 @@ fn main() {
     }
 
     if let Some(n) = spatter_trials {
-        let summary =
-            run_spatter_trials(&config, &joint, &scenario, controller, n, spatter_seed);
+        let summary = run_spatter_trials(&config, &joint, &scenario, controller, n, spatter_seed);
         if report {
             println!("{}", summary.to_json());
             return;
@@ -339,7 +347,11 @@ fn main() {
         );
         println!(
             "  trials    : {} — pass {} / scrap {}, blow-through {}, temp exceeded {}",
-            summary.trials, summary.pass, summary.scrap, summary.blow_through, summary.temp_exceeded
+            summary.trials,
+            summary.pass,
+            summary.scrap,
+            summary.blow_through,
+            summary.temp_exceeded
         );
         println!(
             "  KPIs      : in_tolerance {:.3} (min {:.3}, max {:.3}), confidence {:.4} (min {:.4}, max {:.4}), mean |error| {:.1} um",
@@ -352,8 +364,7 @@ fn main() {
         for row in &summary.rows {
             println!(
                 "  trial {}   : amp_um {:.1} ({:.2}x), freq_hz {:.0} ({:.2}x)",
-                row["trial"], row["amp_um"], row["amp_factor"],
-                row["freq_hz"], row["freq_factor"]
+                row["trial"], row["amp_um"], row["amp_factor"], row["freq_hz"], row["freq_factor"]
             );
         }
         println!(
@@ -377,7 +388,11 @@ fn main() {
         );
         println!(
             "  trials    : {} — pass {} / scrap {}, blow-through {}, temp exceeded {}",
-            summary.trials, summary.pass, summary.scrap, summary.blow_through, summary.temp_exceeded
+            summary.trials,
+            summary.pass,
+            summary.scrap,
+            summary.blow_through,
+            summary.temp_exceeded
         );
         println!(
             "  KPIs      : in_tolerance {:.3} (min {:.3}, max {:.3}), confidence {:.4} (min {:.4}, max {:.4}), mean |error| {:.1} um",
@@ -390,8 +405,11 @@ fn main() {
         for row in &summary.rows {
             println!(
                 "  trial {}   : seed {}, surface_amp {}, secondary_amp {}, detector floor {}",
-                row["trial"], row["seed"], row["surface_amp"],
-                row["secondary_amp"], row["detector_noise_amp"]
+                row["trial"],
+                row["seed"],
+                row["surface_amp"],
+                row["secondary_amp"],
+                row["detector_noise_amp"]
             );
         }
         println!(
@@ -419,7 +437,9 @@ fn main() {
         }
         println!(
             "WeldScope HTTP e2e: seam '{}' on the {} joint, controller {} (a model — not silicon)",
-            scenario.name, joint.name, controller.as_str()
+            scenario.name,
+            joint.name,
+            controller.as_str()
         );
         println!(
             "  HTTP      : {:.0}..{:.0} ms per window, drop {:.2}, noise {:.0} um, command error {:.0} W",
@@ -427,7 +447,11 @@ fn main() {
         );
         println!(
             "  trials    : {} — pass {} / scrap {}, blow-through {}, temp exceeded {}",
-            summary.trials, summary.pass, summary.scrap, summary.blow_through, summary.temp_exceeded
+            summary.trials,
+            summary.pass,
+            summary.scrap,
+            summary.blow_through,
+            summary.temp_exceeded
         );
         println!(
             "  KPIs      : in_tolerance {:.3} (min {:.3}, max {:.3}), mean |error| {:.1} um, mean peak T {:.1} degC, drops {:.3}",
@@ -448,7 +472,9 @@ fn main() {
 
     println!(
         "WeldScope e2e: seam '{}' on the {} joint, controller {} (a model — not silicon)",
-        run.scenario, run.joint, run.controller.as_str()
+        run.scenario,
+        run.joint,
+        run.controller.as_str()
     );
     println!(
         "  seam      : {} A-scans = {} control windows of {} frames, {:.3} us per window",

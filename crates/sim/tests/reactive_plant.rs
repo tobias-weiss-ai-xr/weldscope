@@ -62,8 +62,13 @@ fn a_focal_offset_broadens_the_reflectors_by_bins() {
     assert!((width - 2.5).abs() < 1e-6, "defocus width {width}");
     assert!((m.defocus_width_bins() - 2.5).abs() < 1e-6);
     // Negative/non-finite offsets are refused, not silently clamped.
-    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.set_defocus_um(-1.0))).is_err());
-    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.set_defocus_um(f64::NAN))).is_err());
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.set_defocus_um(-1.0))).is_err()
+    );
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| m.set_defocus_um(f64::NAN)))
+            .is_err()
+    );
 }
 
 #[test]
@@ -72,7 +77,10 @@ fn the_reactive_plant_needs_a_length_scale() {
     let mut cfg = recipe();
     cfg.physics = None;
     let err = std::panic::catch_unwind(|| KeyholeModel::reactive(cfg, sources, 256));
-    assert!(err.is_err(), "a recipe without a physics block has no length scale");
+    assert!(
+        err.is_err(),
+        "a recipe without a physics block has no length scale"
+    );
     // A non-power-of-two spectrum length is refused too.
     let err = std::panic::catch_unwind(|| KeyholeModel::reactive(recipe(), sources, 200));
     assert!(err.is_err());
@@ -114,9 +122,15 @@ fn energy_input_drives_the_depth_up_and_down() {
     let d0 = settled(&mut m, 500.0, 175.0, 2_000);
     let d1 = settled(&mut m, 1_000.0, 175.0, 2_000);
     let d2 = settled(&mut m, 500.0, 175.0, 2_000);
-    assert!(d1 > d0, "a power step up must deepen the keyhole: {d0} -> {d1}");
+    assert!(
+        d1 > d0,
+        "a power step up must deepen the keyhole: {d0} -> {d1}"
+    );
     assert!(d2 < d1, "a power step down must shallow it: {d1} -> {d2}");
-    assert!((d2 - d0).abs() < 1e-6, "the plant must be reversible: {d0} vs {d2}");
+    assert!(
+        (d2 - d0).abs() < 1e-6,
+        "the plant must be reversible: {d0} vs {d2}"
+    );
 }
 
 #[test]
@@ -128,12 +142,24 @@ fn the_plant_answers_a_power_step_with_a_lag() {
     // that lag is the whole reason the closed loop is a control problem.
     let d_one = settled(&mut m, 1_200.0, 175.0, 1);
     let d_settled = settled(&mut m, 1_200.0, 175.0, 2_000);
-    assert!(d_one > d0, "the keyhole must react within one A-scan: {d0} -> {d_one}");
-    assert!(d_one < d_settled, "but not instantly: {d_one} vs {d_settled}");
-    assert!(d_settled - d0 > 50.0, "the step must be visible: {d0} -> {d_settled}");
+    assert!(
+        d_one > d0,
+        "the keyhole must react within one A-scan: {d0} -> {d_one}"
+    );
+    assert!(
+        d_one < d_settled,
+        "but not instantly: {d_one} vs {d_settled}"
+    );
+    assert!(
+        d_settled - d0 > 50.0,
+        "the step must be visible: {d0} -> {d_settled}"
+    );
     // The steady state is the map's own value, so the plant is not drifting.
     let d_ss = m.plant().d_ss_raw_um(1_200.0, 175.0);
-    assert!((d_settled - d_ss).abs() / d_ss < 1e-3, "{d_settled} vs {d_ss}");
+    assert!(
+        (d_settled - d_ss).abs() / d_ss < 1e-3,
+        "{d_settled} vs {d_ss}"
+    );
     // Collapsing is faster than growing: Kroos' capillary time against Semak's
     // growth front.
     let mut up = plant(THICK.0, THICK.1);
@@ -192,7 +218,10 @@ fn the_thermal_state_lags_the_delivered_power() {
     run(&mut m, 1_200.0, 175.0, 500);
     let t2 = m.peak_temp_c();
     assert!(t2 > t1, "and the lag must keep rising: {t1} -> {t2}");
-    assert!(t2 > m.plant().tcrit_c, "no thermal headroom above the anchor: {t2}");
+    assert!(
+        t2 > m.plant().tcrit_c,
+        "no thermal headroom above the anchor: {t2}"
+    );
     // Less power cools it again.
     run(&mut m, 400.0, 175.0, 500);
     assert!(m.peak_temp_c() < t2);
@@ -210,7 +239,10 @@ fn a_beam_offset_kills_the_keyhole_but_not_the_detector_noise() {
     // noise, which the measurement gain deliberately does not scale. What is
     // gone is the keyhole return — and it is gone by two orders of magnitude,
     // not merely "quieter": nothing is left but the detector floor.
-    assert!(peak(&dark) > 0.0, "detector noise must survive a dark A-scan");
+    assert!(
+        peak(&dark) > 0.0,
+        "detector noise must survive a dark A-scan"
+    );
     assert!(
         peak(&dark) < 0.05 * peak(&loud),
         "the keyhole return must be gone, not dimmed: {} vs {}",
@@ -218,7 +250,8 @@ fn a_beam_offset_kills_the_keyhole_but_not_the_detector_noise() {
         peak(&loud)
     );
     // The detector floor is the recipe's own amplitude, not a leftover signal.
-    let rms = |s: &[f32]| (s.iter().map(|v| *v as f64 * *v as f64).sum::<f64>() / s.len() as f64).sqrt();
+    let rms =
+        |s: &[f32]| (s.iter().map(|v| *v as f64 * *v as f64).sum::<f64>() / s.len() as f64).sqrt();
     assert!(
         (rms(&dark) - 2.0).abs() < 0.5,
         "a dark A-scan is the detector noise alone: rms {}",
@@ -228,7 +261,11 @@ fn a_beam_offset_kills_the_keyhole_but_not_the_detector_noise() {
     // where it was, only dimmer.
     m.set_measurement_gain(0.5);
     let dim = m.advance_with_input(650.0, 175.0);
-    assert!(peak(&dim) > 0.0 && peak(&dim) <= peak(&loud), "{}", peak(&dim));
+    assert!(
+        peak(&dim) > 0.0 && peak(&dim) <= peak(&loud),
+        "{}",
+        peak(&dim)
+    );
     assert!(m.true_depth_um() > 0.0);
     assert_eq!(m.measurement_gain(), 0.5);
 }
@@ -238,7 +275,10 @@ fn the_ascan_is_a_zero_mean_wavepacket_at_the_keyhole() {
     let mut m = plant(450.0, 300.0);
     let s = m.advance_with_input(650.0, 175.0);
     let peak = s.iter().fold(0.0f32, |a, v| a.max(v.abs()));
-    assert!(peak > 100.0, "the keyhole return must be visible: peak {peak}");
+    assert!(
+        peak > 100.0,
+        "the keyhole return must be visible: peak {peak}"
+    );
     // No *legacy* DC pedestal (that one belongs to `advance()`): the only DC
     // term here is the surface reflection, because a reflector at depth bin 0
     // *is* a constant. Its amplitude is the recipe's `surface_amp * peak_amp`.
@@ -248,14 +288,20 @@ fn the_ascan_is_a_zero_mean_wavepacket_at_the_keyhole() {
         (mean - surface).abs() < 0.05 * surface,
         "the surface reflection is the A-scan's one DC term: mean {mean} vs {surface}"
     );
-    assert!(surface < 0.05 * peak, "and it must stay small next to the return");
+    assert!(
+        surface < 0.05 * peak,
+        "and it must stay small next to the return"
+    );
     // ... a signed interferogram, and a *compact* wavepacket: a narrow depth
     // reflectivity inverse-transforms into a few cycles straddling sample 0
     // (the transform is circular, so it wraps: sample 255 is its other half),
     // leaving the middle of the A-scan quiet.
     assert!(s.iter().any(|v| *v < 0.0), "an interferogram is signed");
     let at = s.iter().position(|v| v.abs() == peak).expect("a peak");
-    assert!(at < 16 || at > 240, "a point reflector is a compact wavepacket: peak at {at}");
+    assert!(
+        at < 16 || at > 240,
+        "a point reflector is a compact wavepacket: peak at {at}"
+    );
     assert!(
         s[128].abs() < 0.01 * peak,
         "the middle of the A-scan must be quiet: {} vs {peak}",
@@ -263,7 +309,10 @@ fn the_ascan_is_a_zero_mean_wavepacket_at_the_keyhole() {
     );
     // Depth bin 8 um: the keyhole at ~640 um sits near bin 80 of 128.
     let z = m.true_depth_um() / 8.0;
-    assert!((60.0..100.0).contains(&z), "the keyhole must be in range: bin {z}");
+    assert!(
+        (60.0..100.0).contains(&z),
+        "the keyhole must be in range: bin {z}"
+    );
 }
 
 #[test]
@@ -273,11 +322,17 @@ fn a_missing_ledger_key_panics_out_of_new() {
     for key in PlantConstants::REQUIRED {
         let doctored = ledger_without(key);
         let sources = Sources::from_json_str(&doctored);
-        assert!(sources.doi(key).is_none(), "{key}: the doctored ledger still has it");
+        assert!(
+            sources.doi(key).is_none(),
+            "{key}: the doctored ledger still has it"
+        );
         let err = std::panic::catch_unwind(|| KeyholeModel::with_sources(recipe(), &sources));
         let msg = panic_message(err);
         assert!(msg.contains(key), "missing {key}: {msg}");
-        assert!(msg.contains("sources.json"), "the panic must name the ledger: {msg}");
+        assert!(
+            msg.contains("sources.json"),
+            "the panic must name the ledger: {msg}"
+        );
     }
     // The untouched ledger builds, so the test is not vacuous.
     let sources = Sources::from_json_str(EMBEDDED);

@@ -10,7 +10,9 @@ mod tests {
     fn recovers_peak_from_clean_spectrum() {
         let n = SPEC_BINS;
         let spec: Vec<f32> = (0..n)
-            .map(|i| 100.0 + 80.0 * (2.0 * std::f32::consts::PI * 300.0 / n as f32 * i as f32).cos())
+            .map(|i| {
+                100.0 + 80.0 * (2.0 * std::f32::consts::PI * 300.0 / n as f32 * i as f32).cos()
+            })
             .collect();
         let mut oct = oct();
         let mut profile = vec![0.0; oct.depth_bins];
@@ -23,7 +25,9 @@ mod tests {
     fn peak_respects_gate() {
         let n = SPEC_BINS;
         let spec: Vec<f32> = (0..n)
-            .map(|i| 100.0 + 80.0 * (2.0 * std::f32::consts::PI * 800.0 / n as f32 * i as f32).cos())
+            .map(|i| {
+                100.0 + 80.0 * (2.0 * std::f32::consts::PI * 800.0 / n as f32 * i as f32).cos()
+            })
             .collect();
         let mut oct = oct();
         let mut profile = vec![0.0; oct.depth_bins];
@@ -38,7 +42,11 @@ mod tests {
         let mut a = SdOct::with_grid(SPEC_BINS, PAD_LEN, vec![0.0; SPEC_BINS], grid.clone());
         let mut b = SdOct::with_grid(SPEC_BINS, PAD_LEN, vec![0.0; SPEC_BINS], grid);
         let spec: Vec<f32> = (0..SPEC_BINS)
-            .map(|i| 100.0 + 80.0 * (2.0 * std::f32::consts::PI * 300.0 / SPEC_BINS as f32 * i as f32).cos())
+            .map(|i| {
+                100.0
+                    + 80.0
+                        * (2.0 * std::f32::consts::PI * 300.0 / SPEC_BINS as f32 * i as f32).cos()
+            })
             .collect();
         let mut pa = vec![0.0; a.depth_bins];
         let mut pb = vec![0.0; b.depth_bins];
@@ -143,9 +151,14 @@ impl SdOct {
     /// ships no measured grid and makes no calibration claim.
     pub fn with_grid(spec_bins: usize, pad_len: usize, bg: Vec<f32>, grid: Vec<f32>) -> Self {
         assert!(spec_bins > 1, "spec_bins must be > 1");
-        assert_eq!(grid.len(), spec_bins, "grid must have exactly spec_bins entries");
+        assert_eq!(
+            grid.len(),
+            spec_bins,
+            "grid must have exactly spec_bins entries"
+        );
         assert!(
-            grid.iter().all(|g| g.is_finite() && *g >= 0.0 && *g <= spec_bins as f32 - 1.0),
+            grid.iter()
+                .all(|g| g.is_finite() && *g >= 0.0 && *g <= spec_bins as f32 - 1.0),
             "grid entries must lie in [0, spec_bins - 1]"
         );
         let window: Vec<f32> = (0..spec_bins)
@@ -155,7 +168,15 @@ impl SdOct {
         let r2c = p.plan_fft_forward(pad_len);
         let scratch = r2c.make_input_vec();
         let fft_out = r2c.make_output_vec();
-        SdOct { r2c, scratch, fft_out, grid, window, bg, depth_bins: pad_len / 2 }
+        SdOct {
+            r2c,
+            scratch,
+            fft_out,
+            grid,
+            window,
+            bg,
+            depth_bins: pad_len / 2,
+        }
     }
 
     /// Process one spectrum into a log-scaled power depth profile.
@@ -163,7 +184,9 @@ impl SdOct {
         let n = spec.len();
         let mut s: Vec<f32> = spec.to_vec();
         // 1) background subtraction
-        for (s, b) in s.iter_mut().zip(self.bg.iter()) { *s -= *b; }
+        for (s, b) in s.iter_mut().zip(self.bg.iter()) {
+            *s -= *b;
+        }
         // 2) k-resampling (linear grid in v1; calibration curve plugs in here)
         let mut resampled = vec![0.0f32; n];
         for (j, &g) in self.grid.iter().enumerate() {
@@ -171,29 +194,40 @@ impl SdOct {
             resampled[j] = s[b] + (g - b as f32) * (s[b + 1] - s[b]);
         }
         // 3) spectral shaping (precomputed window)
-        for (r, w) in resampled.iter_mut().zip(self.window.iter()) { *r *= *w; }
+        for (r, w) in resampled.iter_mut().zip(self.window.iter()) {
+            *r *= *w;
+        }
         // 4) zero-pad
         self.scratch[..n].copy_from_slice(&resampled);
         self.scratch[n..].fill(0.0);
         // 5) R2C FFT
-        self.r2c.process(&mut self.scratch, &mut self.fft_out).unwrap();
+        self.r2c
+            .process(&mut self.scratch, &mut self.fft_out)
+            .unwrap();
         // 6) magnitude from power with log compression
-        const K: f32 = 10.0 * 0.301_029_995_66; // 10*log10(2)
-        for i in 0..profile.len() {
-            let p = self.fft_out[i].re * self.fft_out[i].re
-                + self.fft_out[i].im * self.fft_out[i].im;
-            profile[i] = K * (p + 1.0).log2();
+        const K: f32 = 10.0 * std::f32::consts::LOG10_2; // 10*log10(2)
+        for (i, slot) in profile.iter_mut().enumerate() {
+            let p =
+                self.fft_out[i].re * self.fft_out[i].re + self.fft_out[i].im * self.fft_out[i].im;
+            *slot = K * (p + 1.0).log2();
         }
     }
 
     /// Keyhole depth: centre-of-mass around the max of profile[gmin..gmax].
     pub fn peak_depth(&self, profile: &[f32], gmin: usize, gmax: usize) -> Option<f32> {
-        if gmax <= gmin + 1 || gmax > profile.len() { return None; }
+        if gmax <= gmin + 1 || gmax > profile.len() {
+            return None;
+        }
         let (mut imax, mut vmax) = (gmin, f32::MIN);
         for (i, &v) in profile[gmin..gmax].iter().enumerate() {
-            if v > vmax { vmax = v; imax = gmin + i; }
+            if v > vmax {
+                vmax = v;
+                imax = gmin + i;
+            }
         }
-        if vmax <= 0.0 { return None; }
+        if vmax <= 0.0 {
+            return None;
+        }
         let lo = imax.saturating_sub(2);
         let hi = (imax + 3).min(profile.len());
         let (mut num, mut den) = (0.0f32, 0.0f32);
@@ -202,6 +236,10 @@ impl SdOct {
             num += w * (lo + i) as f32;
             den += w;
         }
-        if den <= 0.0 { Some(imax as f32) } else { Some(num / den) }
+        if den <= 0.0 {
+            Some(imax as f32)
+        } else {
+            Some(num / den)
+        }
     }
 }

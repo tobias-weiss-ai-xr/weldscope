@@ -3,9 +3,15 @@ use detect::{analyse, DetectConfig};
 struct Noise(u64);
 impl Noise {
     fn next(&mut self, amp: f32) -> f32 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         let a = (self.0 >> 33) as f32 / u32::MAX as f32;
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         let b = (self.0 >> 33) as f32 / u32::MAX as f32;
         (a + b - 1.0) * amp
     }
@@ -96,7 +102,12 @@ fn scratch() {
         ),
         (
             "step 800 + tilt -1.2 + noise, coarse 25 um sampling, reversed order",
-            build(|x| x * (-1.2f32).to_radians().tan() + if x < 900.0 { 800.0 } else { 0.0 }, 25.0, 10.0, true),
+            build(
+                |x| x * (-1.2f32).to_radians().tan() + if x < 900.0 { 800.0 } else { 0.0 },
+                25.0,
+                10.0,
+                true,
+            ),
         ),
         (
             "tilt only, 4 deg",
@@ -137,38 +148,48 @@ fn scratch() {
 fn scratch_edge_cases() {
     let cfg = DetectConfig::default();
     let cases: Vec<(&str, Vec<(f32, f32)>)> = vec![
-        ("4 points, clear step", vec![(0.0, 800.0), (10.0, 795.0), (20.0, 5.0), (30.0, -5.0)]),
-        ("6 points, clear step", vec![(0.0, 800.0), (10.0, 795.0), (20.0, 805.0), (30.0, 5.0), (40.0, -5.0), (50.0, 0.0)]),
-        ("same x everywhere", vec![(5.0, 800.0), (5.0, 0.0), (5.0, 800.0), (5.0, 0.0)]),
         (
-            "irregular sampling + shuffled",
-            {
-                let mut v: Vec<(f32, f32)> = Vec::new();
-                let mut x = 0.0f32;
-                let mut i = 0;
-                while x < 1500.0 {
-                    let z = if x < 700.0 { 800.0 } else { 0.0 };
-                    v.push((x, z));
-                    x += if i % 3 == 0 { 7.0 } else { 13.0 };
-                    i += 1;
-                }
-                v.reverse();
-                v
-            },
+            "4 points, clear step",
+            vec![(0.0, 800.0), (10.0, 795.0), (20.0, 5.0), (30.0, -5.0)],
         ),
         (
-            "one huge spike on the low plateau",
-            {
-                let mut v: Vec<(f32, f32)> = (0..200)
-                    .map(|i| {
-                        let x = i as f32 * 10.0;
-                        (x, if x < 900.0 { 800.0 } else { 0.0 })
-                    })
-                    .collect();
-                v[150].1 = 5000.0;
-                v
-            },
+            "6 points, clear step",
+            vec![
+                (0.0, 800.0),
+                (10.0, 795.0),
+                (20.0, 805.0),
+                (30.0, 5.0),
+                (40.0, -5.0),
+                (50.0, 0.0),
+            ],
         ),
+        (
+            "same x everywhere",
+            vec![(5.0, 800.0), (5.0, 0.0), (5.0, 800.0), (5.0, 0.0)],
+        ),
+        ("irregular sampling + shuffled", {
+            let mut v: Vec<(f32, f32)> = Vec::new();
+            let mut x = 0.0f32;
+            let mut i = 0;
+            while x < 1500.0 {
+                let z = if x < 700.0 { 800.0 } else { 0.0 };
+                v.push((x, z));
+                x += if i % 3 == 0 { 7.0 } else { 13.0 };
+                i += 1;
+            }
+            v.reverse();
+            v
+        }),
+        ("one huge spike on the low plateau", {
+            let mut v: Vec<(f32, f32)> = (0..200)
+                .map(|i| {
+                    let x = i as f32 * 10.0;
+                    (x, if x < 900.0 { 800.0 } else { 0.0 })
+                })
+                .collect();
+            v[150].1 = 5000.0;
+            v
+        }),
         (
             "step at the very edge (3 high points)",
             (0..200)
@@ -178,29 +199,33 @@ fn scratch_edge_cases() {
                 })
                 .collect(),
         ),
-        (
-            "n=5000, 2 um sampling, step+gap+noise",
-            {
-                let mut rng = Noise(7);
-                (0..5000)
-                    .map(|i| {
-                        let x = i as f32 * 2.0;
-                        let z = if (900.0..1200.0).contains(&x) {
-                            x * 0.7f32.to_radians().tan() - 810.0
-                        } else {
-                            x * 0.7f32.to_radians().tan()
-                        };
-                        (x, z + rng.next(10.0))
-                    })
-                    .collect()
-            },
-        ),
+        ("n=5000, 2 um sampling, step+gap+noise", {
+            let mut rng = Noise(7);
+            (0..5000)
+                .map(|i| {
+                    let x = i as f32 * 2.0;
+                    let z = if (900.0..1200.0).contains(&x) {
+                        x * 0.7f32.to_radians().tan() - 810.0
+                    } else {
+                        x * 0.7f32.to_radians().tan()
+                    };
+                    (x, z + rng.next(10.0))
+                })
+                .collect()
+        }),
         (
             "coarse 100 um sampling, gap 300",
             (0..21)
                 .map(|i| {
                     let x = i as f32 * 100.0;
-                    (x, if (1000.0..1300.0).contains(&x) { 0.0 } else { 800.0 })
+                    (
+                        x,
+                        if (1000.0..1300.0).contains(&x) {
+                            0.0
+                        } else {
+                            800.0
+                        },
+                    )
                 })
                 .collect(),
         ),

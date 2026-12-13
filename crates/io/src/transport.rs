@@ -19,7 +19,7 @@
 //! Constants carry their provenance in the doc comments; the corresponding
 //! ledger keys live in `config/sources.json` (`ethercat.*`, `api.*`).
 
-use crate::{Frame, FrameType, HDR_LEN, codec};
+use crate::{codec, Frame, FrameType, HDR_LEN};
 
 /// Name of this transport model, as the docs and the gate refer to it.
 pub const MODEL_NAME: &str = "fibre-ethercat-batched-depth";
@@ -336,7 +336,7 @@ pub fn batch_depth_frames(frames: &[Frame], model: &TransportModel) -> (Vec<Dept
     let mut batches: Vec<DepthBatch> = Vec::new();
     let chunk = model.batch_size().max(1);
     for group in frames.iter().filter(|f| f.ty == FrameType::DepthTrace) {
-        if batches.is_empty() || batches.last().map_or(false, |b| b.len() >= chunk) {
+        if batches.is_empty() || batches.last().is_some_and(|b| b.len() >= chunk) {
             batches.push(DepthBatch {
                 index: batches.len(),
                 cycle_us: model.cycle_us,
@@ -505,10 +505,7 @@ mod tests {
             }
         }
         // no A-scan is dropped by batching
-        assert_eq!(
-            batches.iter().map(|b| b.len()).sum::<usize>(),
-            frames.len()
-        );
+        assert_eq!(batches.iter().map(|b| b.len()).sum::<usize>(), frames.len());
         assert!(DepthBatch::decode_all(&[0x57]).is_none());
     }
 
@@ -523,8 +520,14 @@ mod tests {
         assert!(m.batch_fits_cycle());
         assert_eq!(m.utilisation(), 0.6);
         // raw spectra: 25 * (24 + 2 + 4096) bytes, 8.24 ms of wire
-        assert_eq!(m.raw_spectrum_bytes_per_ascan(), HDR_LEN + 2 + 2 * RAW_BINS_PER_ASCAN);
-        assert_eq!(m.raw_spectrum_batch_wire_bytes(), 25 * (HDR_LEN + 2 + 2 * RAW_BINS_PER_ASCAN));
+        assert_eq!(
+            m.raw_spectrum_bytes_per_ascan(),
+            HDR_LEN + 2 + 2 * RAW_BINS_PER_ASCAN
+        );
+        assert_eq!(
+            m.raw_spectrum_batch_wire_bytes(),
+            25 * (HDR_LEN + 2 + 2 * RAW_BINS_PER_ASCAN)
+        );
         assert!(m.raw_spectrum_serialization_us() > 8_000.0);
         assert!(m.raw_spectrum_serialization_us() > m.cycle_us);
         // a batch that lost one byte on the wire is rejected, not half-decoded
@@ -540,7 +543,12 @@ mod tests {
     fn non_depth_frames_are_not_batched() {
         let m = TransportModel::labelled();
         let mut frames = depth_frames(30, &m);
-        frames.push(Frame::new(FrameType::Verdict, 999, 0, codec::verdict_enc(3, 0.9)));
+        frames.push(Frame::new(
+            FrameType::Verdict,
+            999,
+            0,
+            codec::verdict_enc(3, 0.9),
+        ));
         frames.push(Frame::new(FrameType::Hello, 1000, 0, Vec::new()));
         frames.push(Frame::new(
             FrameType::Spectrum,
@@ -552,10 +560,9 @@ mod tests {
         assert_eq!(skipped, 3);
         assert_eq!(batches.len(), 2);
         assert_eq!(batches.iter().map(|b| b.len()).sum::<usize>(), 30);
-        assert!(batches.iter().all(|b| b
-            .frames
+        assert!(batches
             .iter()
-            .all(|f| f.ty == FrameType::DepthTrace)));
+            .all(|b| b.frames.iter().all(|f| f.ty == FrameType::DepthTrace)));
     }
 
     /// The model is deterministic and dependency-free: two labelled models are

@@ -47,7 +47,8 @@ impl DetectorNoise {
     /// random draws either).
     pub fn new(amp: f32) -> Self {
         Self {
-            dist: Normal::new(0.0, amp.max(1e-6)).expect("a zero-sigma normal is not a distribution"),
+            dist: Normal::new(0.0, amp.max(1e-6))
+                .expect("a zero-sigma normal is not a distribution"),
             amp,
         }
     }
@@ -60,9 +61,9 @@ impl DetectorNoise {
     /// One noise sample, or exactly `0.0` when the source is off — so an "off"
     /// detector consumes no randomness and an A-scan stays reproducible either
     /// way.
-    pub fn sample(&mut self, rng: &mut StdRng) -> f32 {
+    pub fn sample(&self, rng: &mut StdRng) -> f32 {
         if self.amp > 0.0 {
-            rand::distributions::Distribution::sample(&mut self.dist, rng)
+            rand::distributions::Distribution::sample(&self.dist, rng)
         } else {
             0.0
         }
@@ -80,19 +81,26 @@ mod tests {
 
     #[test]
     fn the_default_is_on_and_small() {
-        assert!(DEFAULT_DETECTOR_NOISE_AMP > 0.0, "the detector floor is on by default");
+        assert!(
+            DEFAULT_DETECTOR_NOISE_AMP > 0.0,
+            "the detector floor is on by default"
+        );
         assert_eq!(default_detector_noise_amp(), DEFAULT_DETECTOR_NOISE_AMP);
     }
 
     #[test]
     fn an_off_detector_is_silent_and_draws_nothing() {
-        let mut off = DetectorNoise::new(0.0);
+        let off = DetectorNoise::new(0.0);
         let mut a = StdRng::seed_from_u64(3);
         let mut b = StdRng::seed_from_u64(3);
         for _ in 0..16 {
             assert_eq!(off.sample(&mut a), 0.0, "off means exactly zero");
         }
-        assert_eq!(format!("{:?}", a), format!("{:?}", b), "and it consumes no randomness");
+        assert_eq!(
+            format!("{:?}", a),
+            format!("{:?}", b),
+            "and it consumes no randomness"
+        );
     }
 
     #[test]
@@ -108,7 +116,10 @@ mod tests {
         let mean = sum / n as f32;
         let std = (sum2 / n as f32 - mean * mean).sqrt();
         assert!(mean.abs() < 0.05, "zero mean, got {mean}");
-        assert!((std - 2.0).abs() < 0.05, "the amplitude asked for, got {std}");
+        assert!(
+            (std - 2.0).abs() < 0.05,
+            "the amplitude asked for, got {std}"
+        );
         assert_eq!(on.amp(), 2.0);
         // The same seed replays the same noise: the closed loop stays
         // deterministic, which is what makes its KPIs comparable.

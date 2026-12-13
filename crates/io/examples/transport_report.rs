@@ -10,12 +10,15 @@
 //!
 //! Run: `cargo run -q -p io --example transport_report`
 
-use io::transport::{DepthBatch, MODEL_NAME, TransportModel, batch_depth_frames};
-use io::{Frame, FrameType, codec};
+use io::transport::{batch_depth_frames, DepthBatch, TransportModel, MODEL_NAME};
+use io::{codec, Frame, FrameType};
 
 fn main() {
     let m = TransportModel::labelled();
-    println!("WeldScope depth transport model: {MODEL_NAME} (v{})", m.version());
+    println!(
+        "WeldScope depth transport model: {MODEL_NAME} (v{})",
+        m.version()
+    );
     println!(
         "  local loop: {} A-scans/s = {:.2} us per A-scan (FPGA/SoC-local)",
         thousands(m.ascan_rate_hz),
@@ -53,7 +56,7 @@ fn main() {
         .map(|i| {
             Frame::new(
                 FrameType::DepthTrace,
-                i as u64,
+                i,
                 i * 4000,
                 codec::depth_enc(&[0.001 * i as f32]),
             )

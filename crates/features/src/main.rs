@@ -6,8 +6,18 @@ use std::net::{TcpListener, TcpStream};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let in_port: u16 = args.iter().skip(1).nth(0).and_then(|a| a.parse().ok()).unwrap_or(40102);
-    let out_port: u16 = args.iter().skip(1).nth(1).and_then(|a| a.parse().ok()).unwrap_or(40103);
+    let in_port: u16 = args
+        .iter()
+        .skip(1)
+        .nth(0)
+        .and_then(|a| a.parse().ok())
+        .unwrap_or(40102);
+    let out_port: u16 = args
+        .iter()
+        .skip(1)
+        .nth(1)
+        .and_then(|a| a.parse().ok())
+        .unwrap_or(40103);
     let listener = TcpListener::bind(("0.0.0.0", in_port)).unwrap();
     println!("features: bound {in_port}, waiting for core...");
     let (up, _) = listener.accept().unwrap();

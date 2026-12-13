@@ -6,7 +6,10 @@ use std::net::TcpStream;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn now_ns() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos() as u64
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos() as u64
 }
 
 fn main() {
@@ -17,7 +20,10 @@ fn main() {
         .find_map(|a| a.split('=').nth(1).and_then(|v| v.parse().ok()))
         .unwrap_or(40101);
     let cfg: SimConfig = serde_json::from_str(
-        &std::fs::read_to_string(std::env::var("WELDSCOPE_SIM").unwrap_or_else(|_| "config/sim.json".into())).unwrap(),
+        &std::fs::read_to_string(
+            std::env::var("WELDSCOPE_SIM").unwrap_or_else(|_| "config/sim.json".into()),
+        )
+        .unwrap(),
     )
     .unwrap();
     let mut model = KeyholeModel::new(cfg);
@@ -26,7 +32,6 @@ fn main() {
     let mut stream = TcpStream::connect(&addr).expect("connect to core module");
     stream.set_nodelay(true).unwrap();
     println!("acq: connected to {addr}");
-    let mut seq: u64 = 0;
     // Pace by spin-wait instead of thread::sleep: on Windows a 12us sleep
     // actually costs ~0.5 ms (OS timer granularity), capping the stream at
     // ~1.7 kHz with ms jitter. Spin-wait is us-accurate cross-platform.

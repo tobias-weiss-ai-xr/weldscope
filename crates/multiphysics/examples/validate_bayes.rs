@@ -8,7 +8,7 @@
 //! Run:
 //!   cargo run -p multiphysics --example validate_bayes
 
-use multiphysics::{StationModel2D, Station2DConfig, DISCLAIMER, MODEL_NAME_2D};
+use multiphysics::{Station2DConfig, StationModel2D, DISCLAIMER, MODEL_NAME_2D};
 use sim::Sources;
 
 const ANCHOR_KEY: &str = "joint.alcu.pwc_core_only_mm";
@@ -40,7 +40,8 @@ fn model_depth_mm(sources: &Sources, a: f64, div: f64, inc: f64) -> f64 {
     cfg.beam_divergence_m_per_m = div;
     cfg.beam_incidence_rad = inc;
     let mut station = StationModel2D::new(cfg);
-    let power_w = sources.value("joint.alcu.core_min_w") + sources.value("laser.power_step_limit_w");
+    let power_w =
+        sources.value("joint.alcu.core_min_w") + sources.value("laser.power_step_limit_w");
     let speed_mm_s = sources.value("joint.alcu.speed_mm_s");
     station.advance_for_s(power_w, speed_mm_s, RUN_S);
     keyhole_mm(&station)
@@ -59,7 +60,9 @@ fn narrow_div_prior(div: f64) -> f64 {
 }
 
 fn modality_prior(delta: f64) -> f64 {
-    if delta < DELTA_MIN || delta > DELTA_MAX { return 0.0; }
+    if delta < DELTA_MIN || delta > DELTA_MAX {
+        return 0.0;
+    }
     1.0
 }
 
@@ -88,12 +91,20 @@ fn posterior(
                 let inc = INC_MIN + (INC_MAX - INC_MIN) * (k as f64 / (INC_STEPS - 1) as f64);
                 let d = model_depth_mm(sources, a, div, inc);
                 for l in 0..DELTA_STEPS {
-                    let delta = DELTA_MIN + (DELTA_MAX - DELTA_MIN) * (l as f64 / (DELTA_STEPS - 1) as f64);
+                    let delta =
+                        DELTA_MIN + (DELTA_MAX - DELTA_MIN) * (l as f64 / (DELTA_STEPS - 1) as f64);
                     let pred = d + delta;
                     let lik = (-0.5 * ((pred - anchor_mm) / ANCHOR_SIGMA_MM).powi(2)).exp();
                     let w = lik * prior_a(a) * prior_div(div) * modality_prior(delta);
                     if w > 0.0 {
-                        out.push(Sample { a, div, inc, delta, discrepancy: pred - anchor_mm, w });
+                        out.push(Sample {
+                            a,
+                            div,
+                            inc,
+                            delta,
+                            discrepancy: pred - anchor_mm,
+                            w,
+                        });
                     }
                 }
             }
@@ -108,7 +119,9 @@ fn weighted_quantile(mut values: Vec<(f64, f64)>, q: f64) -> f64 {
     let mut acc = 0.0;
     for (v, w) in &values {
         acc += *w;
-        if acc >= q * total { return *v; }
+        if acc >= q * total {
+            return *v;
+        }
     }
     values.last().map(|(v, _)| *v).unwrap_or(f64::NAN)
 }
@@ -147,7 +160,10 @@ fn main() {
     let anchor_mm = sources.value(ANCHOR_KEY);
     let evidence = sources.note(ANCHOR_KEY).unwrap_or_default();
     assert_eq!(sources.doi(ANCHOR_KEY), Some("10.2351/7.0000336"));
-    assert!(evidence.contains("+- 0.03"), "anchor evidence must state +/- 0.03 mm");
+    assert!(
+        evidence.contains("+- 0.03"),
+        "anchor evidence must state +/- 0.03 mm"
+    );
 
     println!("WeldScope Bayesian uncertainty layer (one anchor, labelled priors)");
     println!("  model   : {MODEL_NAME_2D} (reduced-order axisymmetric 2-D)");
@@ -163,10 +179,16 @@ fn main() {
     report("base priors", &base);
 
     let a_sens = posterior(&sources, anchor_mm, normal_a_prior, |_| 1.0);
-    report("a-prior sensitivity (normal centred at a=1, sd=0.5)", &a_sens);
+    report(
+        "a-prior sensitivity (normal centred at a=1, sd=0.5)",
+        &a_sens,
+    );
 
     let div_sens = posterior(&sources, anchor_mm, log_uniform_prior, narrow_div_prior);
-    report("divergence-prior sensitivity (normal centred at 0.05, sd=0.02)", &div_sens);
+    report(
+        "divergence-prior sensitivity (normal centred at 0.05, sd=0.02)",
+        &div_sens,
+    );
 
     println!();
     println!("  What this does: it reports how one published anchor plus labelled priors");

@@ -144,7 +144,10 @@ impl LinearTempCoeffs {
     /// (`material.al.k_w_mk` -> `material.al.k_temp_coeff`), so a partner added
     /// to the ledger cannot end up with another partner's slope. Panics naming
     /// the first absent key.
-    pub fn for_material(material: &crate::material::Material, sources: &Sources) -> LinearTempCoeffs {
+    pub fn for_material(
+        material: &crate::material::Material,
+        sources: &Sources,
+    ) -> LinearTempCoeffs {
         let k_key = material.sources.k.replace("k_w_mk", "k_temp_coeff");
         let cp_key = material.sources.cp.replace("cp_j_kgk", "cp_temp_coeff");
         LinearTempCoeffs {
@@ -481,13 +484,31 @@ impl Field2D {
     /// centres and clamped to the field's faces: the sampling a report or a
     /// re-gridded joint needs.
     pub fn temperature_at_zr(&self, z_m: f64, r_m: f64) -> f64 {
-        bilinear(&self.t_c, self.nz, self.nr, self.dz_m, self.dr_m, z_m, r_m, self.ambient_c)
+        bilinear(
+            &self.t_c,
+            self.nz,
+            self.nr,
+            self.dz_m,
+            self.dr_m,
+            z_m,
+            r_m,
+            self.ambient_c,
+        )
     }
 
     /// Liquid fraction at `(z_m, r_m)`, bilinear like
     /// [`Field2D::temperature_at_zr`].
     pub fn liquid_fraction_at_zr(&self, z_m: f64, r_m: f64) -> f64 {
-        bilinear(&self.liquid, self.nz, self.nr, self.dz_m, self.dr_m, z_m, r_m, 0.0)
+        bilinear(
+            &self.liquid,
+            self.nz,
+            self.nr,
+            self.dz_m,
+            self.dr_m,
+            z_m,
+            r_m,
+            0.0,
+        )
     }
 
     /// The field sampled at `samples` evenly spaced depths from the surface to
@@ -731,8 +752,8 @@ impl Field2D {
         let mut peak = f64::MIN;
         let mut melted = 0usize;
         for k in 0..cells {
-            let h_cell =
-                self.cp_frozen[k] * (self.t_c[k] - self.ambient_c) + self.latent_j_kg[k] * self.liquid[k];
+            let h_cell = self.cp_frozen[k] * (self.t_c[k] - self.ambient_c)
+                + self.latent_j_kg[k] * self.liquid[k];
             let (t, f) = enthalpy_state(
                 h_cell,
                 self.cp_frozen[k],
@@ -784,10 +805,10 @@ impl Field2D {
             for j in 0..nr {
                 let k = i * nr + j;
                 let t = self.t_c[k];
-                let kf = self.k0[k] * (1.0 + self.k_coeff[k] * (t - COEFFICIENT_REFERENCE_C))
-                    .max(K_FACTOR_FLOOR);
-                let cpf = self.cp0[k] * (1.0 + self.cp_coeff[k] * (t - COEFFICIENT_REFERENCE_C))
-                    .max(CP_FACTOR_FLOOR);
+                let kf = self.k0[k]
+                    * (1.0 + self.k_coeff[k] * (t - COEFFICIENT_REFERENCE_C)).max(K_FACTOR_FLOOR);
+                let cpf = self.cp0[k]
+                    * (1.0 + self.cp_coeff[k] * (t - COEFFICIENT_REFERENCE_C)).max(CP_FACTOR_FLOOR);
                 self.k_frozen[k] = kf;
                 self.cp_frozen[k] = cpf;
                 self.rho_cp[k] = self.rho[k] * cpf;
@@ -948,8 +969,14 @@ fn bilinear(
     }
     let pos_r = (r_m / dr - 0.5).clamp(0.0, (nr - 1) as f64);
     let pos_z = (z_m / dz - 0.5).clamp(0.0, (nz - 1) as f64);
-    let (j0, j1) = (pos_r.floor() as usize, ((pos_r.floor() as usize) + 1).min(nr - 1));
-    let (i0, i1) = (pos_z.floor() as usize, ((pos_z.floor() as usize) + 1).min(nz - 1));
+    let (j0, j1) = (
+        pos_r.floor() as usize,
+        ((pos_r.floor() as usize) + 1).min(nr - 1),
+    );
+    let (i0, i1) = (
+        pos_z.floor() as usize,
+        ((pos_z.floor() as usize) + 1).min(nz - 1),
+    );
     let (fr, fz) = (pos_r - j0 as f64, pos_z - i0 as f64);
     let at = |i: usize, j: usize| values[i * nr + j];
     let row0 = at(i0, j0) * (1.0 - fr) + at(i0, j1) * fr;
@@ -1031,7 +1058,10 @@ pub fn deposition_w_m3_2d(
         *g = (-(i as f64 + 0.5) * dz_m / depth_scale_m).exp();
         sum_z += *g;
     }
-    assert!(sum_z > 0.0, "the depth profile must not vanish over the grid");
+    assert!(
+        sum_z > 0.0,
+        "the depth profile must not vanish over the grid"
+    );
     let mut g_r = vec![0.0f64; cells_r];
     let mut area = vec![0.0f64; cells_r];
     let mut sum_r = 0.0;
@@ -1049,8 +1079,8 @@ pub fn deposition_w_m3_2d(
     for i in 0..cells_z {
         for j in 0..cells_r {
             let k = i * cells_r + j;
-            out[k] = power_w * absorptivity[k] * (g_z[i] / sum_z) * (g_r[j] / sum_r)
-                / (area[j] * dz_m);
+            out[k] =
+                power_w * absorptivity[k] * (g_z[i] / sum_z) * (g_r[j] / sum_r) / (area[j] * dz_m);
         }
     }
     out

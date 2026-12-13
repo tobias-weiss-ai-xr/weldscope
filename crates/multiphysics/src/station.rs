@@ -661,7 +661,10 @@ mod tests {
         let mut m = StationModel::alcu_tab();
         m.advance_for_s(800.0, 175.0, 0.05);
         let before = m.status();
-        assert!(before.melt_pool_depth_um > 0.0, "nothing melted: {before:?}");
+        assert!(
+            before.melt_pool_depth_um > 0.0,
+            "nothing melted: {before:?}"
+        );
         assert!(m.field().is_finite());
         // The step of config/scenarios/thickness-step.json: 450/300 -> 400/225.
         m.set_joint_um(400.0, 225.0);

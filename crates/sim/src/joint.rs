@@ -119,14 +119,19 @@ impl Joint {
     /// mismatch (or an absent key) panics naming both, so a hand-edited joint
     /// file cannot quietly become a second source of constants.
     pub fn verify(&self, sources: &Sources) {
-        assert!(self.top_um.is_finite() && self.top_um > 0.0, "{}: top_um", self.name);
+        assert!(
+            self.top_um.is_finite() && self.top_um > 0.0,
+            "{}: top_um",
+            self.name
+        );
         assert!(
             self.bottom_um.is_finite() && self.bottom_um >= 0.0,
             "{}: bottom_um",
             self.name
         );
         assert!(
-            self.bottom_penetration_pct.is_finite() && (0.0..=100.0).contains(&self.bottom_penetration_pct),
+            self.bottom_penetration_pct.is_finite()
+                && (0.0..=100.0).contains(&self.bottom_penetration_pct),
             "{}: bottom_penetration_pct",
             self.name
         );
@@ -135,7 +140,11 @@ impl Joint {
             "{}: nominal_power_w",
             self.name
         );
-        assert!(self.speed_mm_s.is_finite() && self.speed_mm_s > 0.0, "{}: speed_mm_s", self.name);
+        assert!(
+            self.speed_mm_s.is_finite() && self.speed_mm_s > 0.0,
+            "{}: speed_mm_s",
+            self.name
+        );
         for (field, key) in &self.ledger_keys {
             let mine = match field.as_str() {
                 "top_um" => self.top_um,
@@ -211,7 +220,11 @@ mod tests {
         let j = Joint::load("busbar-21700", root());
         assert_eq!((j.top_um, j.bottom_um), (900.0, 300.0));
         assert_eq!(j.bottom_penetration_pct, 63.0);
-        assert!((j.target_depth_um() - 1_089.0).abs() < 1e-9, "{}", j.target_depth_um());
+        assert!(
+            (j.target_depth_um() - 1_089.0).abs() < 1e-9,
+            "{}",
+            j.target_depth_um()
+        );
         assert_eq!(j.dois(), vec!["10.1016/j.jmrt.2024.10.012".to_string()]);
     }
 
@@ -222,14 +235,18 @@ mod tests {
         j.top_um = 455.0;
         let err = std::panic::catch_unwind(|| j.verify(&sources));
         let msg = panic_message(err);
-        assert!(msg.contains("top_um") && msg.contains("joint.alcu.top_um"), "{msg}");
+        assert!(
+            msg.contains("top_um") && msg.contains("joint.alcu.top_um"),
+            "{msg}"
+        );
         // A non-finite thickness never gets as far as the ledger comparison.
         let mut k = Joint::load("alcu-foil", root());
         k.bottom_um = f64::NAN;
         assert!(std::panic::catch_unwind(|| k.verify(&sources)).is_err());
         // An unknown mapping is refused too, rather than ignored.
         let mut m = Joint::load("alcu-foil", root());
-        m.ledger_keys.insert("nope".to_string(), "joint.alcu.top_um".to_string());
+        m.ledger_keys
+            .insert("nope".to_string(), "joint.alcu.top_um".to_string());
         assert!(std::panic::catch_unwind(|| m.verify(&sources)).is_err());
     }
 

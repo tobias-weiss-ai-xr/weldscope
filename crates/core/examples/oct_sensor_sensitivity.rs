@@ -270,8 +270,7 @@ fn synthetic_ascan(bench: &Bench, s: &Sensor, depth_um: f64, seed: u64) -> (Vec<
         let src_reference = src * (1.0 + s.source_noise_rel * rng.gauss());
         let phase = 2.0 * s.n_true * depth_um * bench.k_per_um[i];
         let clean = src_sample * (1.0 + REFLECTIVITY * phase.cos());
-        let sigma_sample =
-            (s.read_noise_rel.powi(2) + s.shot_noise_rel * clean.max(0.0)).sqrt();
+        let sigma_sample = (s.read_noise_rel.powi(2) + s.shot_noise_rel * clean.max(0.0)).sqrt();
         let sigma_ref =
             (s.read_noise_rel.powi(2) + s.shot_noise_rel * src_reference.max(0.0)).sqrt();
         sample.push((clean + sigma_sample * rng.gauss()) as f32);
@@ -284,7 +283,9 @@ fn synthetic_ascan(bench: &Bench, s: &Sensor, depth_um: f64, seed: u64) -> (Vec<
 /// depth scale the sensor *believes*.
 fn gate(depth_bin_um: f64, depth_um: f64, depth_bins: usize) -> (usize, usize) {
     let expected = depth_um / depth_bin_um;
-    let gmin = (expected as usize).saturating_sub(GATE_HALF_WIDTH).max(DC_GUARD);
+    let gmin = (expected as usize)
+        .saturating_sub(GATE_HALF_WIDTH)
+        .max(DC_GUARD);
     let gmax = ((expected as usize) + GATE_HALF_WIDTH).min(depth_bins);
     (gmin, gmax)
 }
@@ -316,7 +317,10 @@ fn measure(bench: &Bench, s: &Sensor, depth_um: f64, seed: u64) -> (f64, f64) {
     let bin = oct
         .peak_depth(&profile, gmin, gmax)
         .unwrap_or_else(|| panic!("no peak in [{gmin}, {gmax}) for {depth_um} um"));
-    (s.depth_of_bin(bin as f64), prominence_db(&profile, gmin, gmax))
+    (
+        s.depth_of_bin(bin as f64),
+        prominence_db(&profile, gmin, gmax),
+    )
 }
 
 /// Mean recovered depth over `NOISE_SEEDS` realisations, its scatter and the
@@ -353,47 +357,71 @@ fn sweep() -> Vec<Sensor> {
     //    while the interferogram keeps being written on the true pixel grid.
     for pct in [-2.0, -1.0, 1.0, 2.0] {
         let f = 1.0 + pct / 100.0;
-        v.push(Sensor::variant(AXIS_KGRID, format!("believed span {pct:+.0}%"), |s| {
-            s.grid_lambda_max_nm = LAMBDA0_NM + (LAMBDA_MAX_NM - LAMBDA0_NM) * f;
-            s.grid_lambda_min_nm = LAMBDA0_NM - (LAMBDA0_NM - LAMBDA_MIN_NM) * f;
-        }));
+        v.push(Sensor::variant(
+            AXIS_KGRID,
+            format!("believed span {pct:+.0}%"),
+            |s| {
+                s.grid_lambda_max_nm = LAMBDA0_NM + (LAMBDA_MAX_NM - LAMBDA0_NM) * f;
+                s.grid_lambda_min_nm = LAMBDA0_NM - (LAMBDA0_NM - LAMBDA_MIN_NM) * f;
+            },
+        ));
     }
 
     // 2. detector noise: read and shot noise scaled together.
     for scale in [0.2, 3.0, 5.0] {
-        v.push(Sensor::variant(AXIS_DETECTOR, format!("read+shot x{scale:.1}"), |s| {
-            s.read_noise_rel = READ_NOISE_REL * scale;
-            s.shot_noise_rel = SHOT_NOISE_REL * scale;
-        }));
+        v.push(Sensor::variant(
+            AXIS_DETECTOR,
+            format!("read+shot x{scale:.1}"),
+            |s| {
+                s.read_noise_rel = READ_NOISE_REL * scale;
+                s.shot_noise_rel = SHOT_NOISE_REL * scale;
+            },
+        ));
     }
 
     // 3. source noise: multiplicative per-pixel source fluctuation.
     for rel in [0.0, 0.002, 0.01, 0.03] {
-        v.push(Sensor::variant(AXIS_SOURCE, format!("{:.1}% of the source level", 100.0 * rel), |s| {
-            s.source_noise_rel = rel;
-        }));
+        v.push(Sensor::variant(
+            AXIS_SOURCE,
+            format!("{:.1}% of the source level", 100.0 * rel),
+            |s| {
+                s.source_noise_rel = rel;
+            },
+        ));
     }
 
     // 4. sample-arm refractive index: the written phase moves, the depth scale
     //    keeps assuming 1.5, so the label no longer cancels.
     for n in [1.44, 1.47, 1.53, 1.56] {
-        v.push(Sensor::variant(AXIS_INDEX, format!("n = {n:.2} written, 1.50 assumed"), |s| {
-            s.n_true = n;
-            s.n_assumed = GROUP_INDEX;
-        }));
+        v.push(Sensor::variant(
+            AXIS_INDEX,
+            format!("n = {n:.2} written, 1.50 assumed"),
+            |s| {
+                s.n_true = n;
+                s.n_assumed = GROUP_INDEX;
+            },
+        ));
     }
 
     // 5. calibration bias: the depth-scale factor and the zero offset a biased
     //    depth calibration would apply to every reported depth.
     for scale in [0.99, 1.01] {
-        v.push(Sensor::variant(AXIS_CALIBRATION, format!("scale x{scale:.2}"), |s| {
-            s.scale_bias = scale;
-        }));
+        v.push(Sensor::variant(
+            AXIS_CALIBRATION,
+            format!("scale x{scale:.2}"),
+            |s| {
+                s.scale_bias = scale;
+            },
+        ));
     }
     for off in [-20.0, 20.0] {
-        v.push(Sensor::variant(AXIS_CALIBRATION, format!("offset {off:+.0} um"), |s| {
-            s.offset_bias_um = off;
-        }));
+        v.push(Sensor::variant(
+            AXIS_CALIBRATION,
+            format!("offset {off:+.0} um"),
+            |s| {
+                s.offset_bias_um = off;
+            },
+        ));
     }
 
     v
@@ -425,7 +453,13 @@ impl Variant {
             scatter_um.push(sc);
             prominence_db.push(p);
         }
-        Variant { sensor, depths_um, shifts_um, scatter_um, prominence_db }
+        Variant {
+            sensor,
+            depths_um,
+            shifts_um,
+            scatter_um,
+            prominence_db,
+        }
     }
 
     fn min_shift(&self) -> f64 {
@@ -433,7 +467,10 @@ impl Variant {
     }
 
     fn max_shift(&self) -> f64 {
-        self.shifts_um.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        self.shifts_um
+            .iter()
+            .copied()
+            .fold(f64::NEG_INFINITY, f64::max)
     }
 
     fn worst_abs_shift(&self) -> f64 {
@@ -446,7 +483,10 @@ impl Variant {
 
     /// Weakest peak prominence over the targets, in dB.
     fn worst_prominence_db(&self) -> f64 {
-        self.prominence_db.iter().copied().fold(f64::INFINITY, f64::min)
+        self.prominence_db
+            .iter()
+            .copied()
+            .fold(f64::INFINITY, f64::min)
     }
 }
 
@@ -455,23 +495,32 @@ fn main() {
     let nominal = Sensor::nominal();
     let depth_bin_um = nominal.depth_bin_um();
     let half_bin_um = 0.5 * depth_bin_um;
-    let variants: Vec<Variant> =
-        sweep().into_iter().map(|s| Variant::run(&bench, s, &TARGETS_UM, NOISE_SEEDS)).collect();
+    let variants: Vec<Variant> = sweep()
+        .into_iter()
+        .map(|s| Variant::run(&bench, s, &TARGETS_UM, NOISE_SEEDS))
+        .collect();
 
     println!("WeldScope OCT sensor sensitivity sweep (software only, synthetic targets)");
     println!("  question    : how far does the recovered depth move when a labelled sensor");
     println!("                assumption is wrong by a stated amount?");
     println!("  chain       : core::SdOct::with_grid -> process -> peak_depth ({N} pixels, {PAD_LEN} zero-pad)");
-    println!("  targets     : same {} synthetic depths for every variant", TARGETS_UM.len());
+    println!(
+        "  targets     : same {} synthetic depths for every variant",
+        TARGETS_UM.len()
+    );
     println!("  realisations: {NOISE_SEEDS} independent noise seeds per target and variant");
-    println!("  depth bin   : {depth_bin_um:.4} um at the nominal labels (derived, pi / (n * dk * N))");
+    println!(
+        "  depth bin   : {depth_bin_um:.4} um at the nominal labels (derived, pi / (n * dk * N))"
+    );
     println!("  nominal     : n = {GROUP_INDEX}, read noise {:.2}%, shot noise {:.2}%, source noise {:.2}%,",
         100.0 * READ_NOISE_REL, 100.0 * SHOT_NOISE_REL, 100.0 * SOURCE_NOISE_REL);
     println!("                believed pixel->wavelength span {LAMBDA_MAX_NM}-{LAMBDA_MIN_NM} nm, unbiased depth scale");
     println!();
 
     // ---- the sweep table ---------------------------------------------------
-    println!("SENSITIVITY SWEEP: one labelled axis moved at a time (depth shift = recovered - known)");
+    println!(
+        "SENSITIVITY SWEEP: one labelled axis moved at a time (depth shift = recovered - known)"
+    );
     println!(
         "  {:<30} {:<28} {:>11} {:>11} {:>13} {:>9} {:>9}",
         "axis", "label", "shift min", "shift max", "worst |shift|", "scatter", "promin."
@@ -498,10 +547,20 @@ fn main() {
 
     // ---- the band, per target ---------------------------------------------
     let band_min: Vec<f64> = (0..TARGETS_UM.len())
-        .map(|i| variants.iter().map(|v| v.shifts_um[i]).fold(f64::INFINITY, f64::min))
+        .map(|i| {
+            variants
+                .iter()
+                .map(|v| v.shifts_um[i])
+                .fold(f64::INFINITY, f64::min)
+        })
         .collect();
     let band_max: Vec<f64> = (0..TARGETS_UM.len())
-        .map(|i| variants.iter().map(|v| v.shifts_um[i]).fold(f64::NEG_INFINITY, f64::max))
+        .map(|i| {
+            variants
+                .iter()
+                .map(|v| v.shifts_um[i])
+                .fold(f64::NEG_INFINITY, f64::max)
+        })
         .collect();
     let nominal_depths = &variants[0].depths_um;
 
@@ -528,7 +587,13 @@ fn main() {
     println!();
 
     // ---- which axis dominates --------------------------------------------
-    let axes = [AXIS_KGRID, AXIS_DETECTOR, AXIS_SOURCE, AXIS_INDEX, AXIS_CALIBRATION];
+    let axes = [
+        AXIS_KGRID,
+        AXIS_DETECTOR,
+        AXIS_SOURCE,
+        AXIS_INDEX,
+        AXIS_CALIBRATION,
+    ];
     let mut axis_worst: Vec<(&str, f64)> = axes
         .iter()
         .map(|&a| {
@@ -544,7 +609,12 @@ fn main() {
 
     println!("BAND BY AXIS (worst |depth shift| over the six targets, um)");
     for (a, w) in &axis_worst {
-        println!("  {:<30} {:>9.2}  = {:>6.2} depth bins", a, w, w / depth_bin_um);
+        println!(
+            "  {:<30} {:>9.2}  = {:>6.2} depth bins",
+            a,
+            w,
+            w / depth_bin_um
+        );
     }
     let (top_axis, top_shift) = axis_worst[0];
     let noise_worst = axis_worst
@@ -618,7 +688,9 @@ fn main() {
     println!();
     println!("SELF-CHECK PASS: nominal labels recover every target, the noise axes stay sub-bin,");
     println!("and the swept labels move the depth outside the processing-chain band.");
-    println!("Synthetic / not calibrated / not measurement uncertainty / no predicted weld penetration.");
+    println!(
+        "Synthetic / not calibrated / not measurement uncertainty / no predicted weld penetration."
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -700,7 +772,10 @@ mod tests {
                 0.02 * z
             );
             assert!(narrow.shifts_um[i] > 0.0 && wide.shifts_um[i] < 0.0);
-            assert!(narrow.shifts_um[i] > prev, "the scale error must grow with depth");
+            assert!(
+                narrow.shifts_um[i] > prev,
+                "the scale error must grow with depth"
+            );
             prev = narrow.shifts_um[i];
         }
         // The misalignment is a scale error, not an offset: the deepest target
@@ -751,13 +826,20 @@ mod tests {
         }
         // ... but the noise does cost scatter, and more noise costs more.
         assert!(loud.worst_scatter() > 2.0 * quiet.worst_scatter());
-        assert!(loud.worst_prominence_db() > 6.0, "the peak must stay findable");
+        assert!(
+            loud.worst_prominence_db() > 6.0,
+            "the peak must stay findable"
+        );
     }
 
     #[test]
     fn the_sweep_is_deterministic() {
-        let a = run(Sensor::variant(AXIS_INDEX, "n = 1.56".to_string(), |s| s.n_true = 1.56));
-        let b = run(Sensor::variant(AXIS_INDEX, "n = 1.56".to_string(), |s| s.n_true = 1.56));
+        let a = run(Sensor::variant(AXIS_INDEX, "n = 1.56".to_string(), |s| {
+            s.n_true = 1.56
+        }));
+        let b = run(Sensor::variant(AXIS_INDEX, "n = 1.56".to_string(), |s| {
+            s.n_true = 1.56
+        }));
         assert_eq!(a.shifts_um, b.shifts_um, "the sweep must reproduce itself");
         assert_eq!(a.scatter_um, b.scatter_um);
     }

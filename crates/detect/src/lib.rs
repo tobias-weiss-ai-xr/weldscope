@@ -181,7 +181,10 @@ pub fn analyse(points: &[(f32, f32)], cfg: &DetectConfig) -> DetectResult {
         }
     };
     let step = hi - lo;
-    let low: Vec<bool> = rs.iter().map(|v| (v - lo).abs() <= (v - hi).abs()).collect();
+    let low: Vec<bool> = rs
+        .iter()
+        .map(|v| (v - lo).abs() <= (v - hi).abs())
+        .collect();
 
     // 3. gap: widest low run bounded by the upper level on both sides, or a
     // narrow depression inside the low level.
@@ -464,7 +467,12 @@ mod tests {
         }
     }
 
-    fn profile(step_x: Option<f32>, gap: Option<(f32, f32)>, tilt_deg: f32, noise: f32) -> Vec<(f32, f32)> {
+    fn profile(
+        step_x: Option<f32>,
+        gap: Option<(f32, f32)>,
+        tilt_deg: f32,
+        noise: f32,
+    ) -> Vec<(f32, f32)> {
         let mut rng = Noise(0x2545_F491_4F6C_DD1D);
         let tan = tilt_deg.to_radians().tan();
         let mut pts = Vec::new();
@@ -489,7 +497,10 @@ mod tests {
 
     #[test]
     fn step_is_recovered_on_a_two_level_profile() {
-        let res = analyse(&profile(Some(1000.0), None, 0.0, 0.0), &DetectConfig::default());
+        let res = analyse(
+            &profile(Some(1000.0), None, 0.0, 0.0),
+            &DetectConfig::default(),
+        );
         assert!((res.step_um.unwrap() - 800.0).abs() < 10.0, "{res:?}");
         assert_eq!(res.gap_um, None, "{res:?}");
         assert!(res.tilt_deg.abs() < 0.2, "{res:?}");
@@ -499,7 +510,10 @@ mod tests {
     #[test]
     fn gap_is_recovered_between_two_levels() {
         // upper level on both sides, 300 um of lower level in the middle
-        let res = analyse(&profile(None, Some((1000.0, 1300.0)), 0.0, 0.0), &DetectConfig::default());
+        let res = analyse(
+            &profile(None, Some((1000.0, 1300.0)), 0.0, 0.0),
+            &DetectConfig::default(),
+        );
         assert!((res.step_um.unwrap() - 800.0).abs() < 10.0, "{res:?}");
         let gap = res.gap_um.expect("a bounded low region is a gap");
         assert!((gap - 300.0).abs() < 30.0, "{res:?}");
@@ -523,7 +537,10 @@ mod tests {
 
     #[test]
     fn tilt_alone_is_reported_honestly() {
-        let res = analyse(&profile(None, None, 1.5, NOISE_UM), &DetectConfig::default());
+        let res = analyse(
+            &profile(None, None, 1.5, NOISE_UM),
+            &DetectConfig::default(),
+        );
         assert_eq!(res.step_um, None, "{res:?}");
         assert_eq!(res.gap_um, None, "{res:?}");
         assert!((res.tilt_deg - 1.5).abs() < 0.3, "{res:?}");
@@ -542,7 +559,11 @@ mod tests {
 
     #[test]
     fn few_points_do_not_panic() {
-        for pts in [vec![], vec![(0.0, 5.0)], vec![(f32::NAN, 1.0), (1.0, f32::NAN)]] {
+        for pts in [
+            vec![],
+            vec![(0.0, 5.0)],
+            vec![(f32::NAN, 1.0), (1.0, f32::NAN)],
+        ] {
             let res = analyse(&pts, &DetectConfig::default());
             assert_eq!(res.verdict, Verdict::Nok);
             assert_eq!(res.step_um, None);
@@ -584,7 +605,10 @@ mod tests {
 
     #[test]
     fn json_uses_upper_case_verdicts() {
-        let ok = analyse(&profile(Some(1000.0), None, 0.0, 0.0), &DetectConfig::default());
+        let ok = analyse(
+            &profile(Some(1000.0), None, 0.0, 0.0),
+            &DetectConfig::default(),
+        );
         let json = serde_json::to_string(&ok).unwrap();
         assert!(json.contains("\"verdict\":\"OK\""), "{json}");
         for (v, word) in [
@@ -595,7 +619,10 @@ mod tests {
             assert_eq!(serde_json::to_string(&v).unwrap(), format!("\"{word}\""));
         }
         let nok = serde_json::to_string(&DetectResult::missing()).unwrap();
-        assert!(nok.contains("\"step_um\":null") && nok.contains("\"gap_um\":null"), "{nok}");
+        assert!(
+            nok.contains("\"step_um\":null") && nok.contains("\"gap_um\":null"),
+            "{nok}"
+        );
         assert!(nok.contains("\"verdict\":\"NOK\""), "{nok}");
     }
 
@@ -605,7 +632,10 @@ mod tests {
             serde_json::from_str(r#"{"nominal_step_um":500,"gap_tol_um":20}"#).unwrap();
         assert_eq!(cfg.nominal_step_um, 500.0);
         assert_eq!(cfg.gap_tol_um, 20.0);
-        assert_eq!(cfg.nominal_gap_um, 300.0, "missing fields keep the defaults");
+        assert_eq!(
+            cfg.nominal_gap_um, 300.0,
+            "missing fields keep the defaults"
+        );
         assert_eq!(DetectConfig::default().tilt_max_deg, 2.0);
         assert_eq!(DetectConfig::default().adjust_limit_um, 500.0);
     }

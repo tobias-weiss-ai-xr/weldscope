@@ -351,7 +351,10 @@ impl SimConfig {
             return Err(format!("n must be at least 4, got {}", self.n));
         }
         if !self.n.is_power_of_two() {
-            return Err(format!("n = {} is not a power of two (radix-2 DIT)", self.n));
+            return Err(format!(
+                "n = {} is not a power of two (radix-2 DIT)",
+                self.n
+            ));
         }
         if self.tiles == 0 {
             return Err("tiles must be at least 1".to_string());
@@ -364,7 +367,10 @@ impl SimConfig {
             ));
         }
         if !(self.clock_hz.is_finite() && self.clock_hz > 0.0) {
-            return Err(format!("clock_hz must be positive and finite, got {}", self.clock_hz));
+            return Err(format!(
+                "clock_hz must be positive and finite, got {}",
+                self.clock_hz
+            ));
         }
         if self.dsp_per_tile == 0 {
             return Err("dsp_per_tile must be at least 1".to_string());
@@ -724,9 +730,7 @@ pub fn twiddle_tables(geom: &Geometry) -> Vec<Vec<Complex64>> {
         .map(|stage| {
             let m = 1usize << stage;
             (0..m)
-                .map(|j| {
-                    Complex64::from_polar(1.0, -std::f64::consts::PI * j as f64 / m as f64)
-                })
+                .map(|j| Complex64::from_polar(1.0, -std::f64::consts::PI * j as f64 / m as f64))
                 .collect()
         })
         .collect()
@@ -936,7 +940,9 @@ impl RunStats {
         }
         for ((tile, clock), count) in per_tick {
             if count > 1 {
-                return Err(format!("tile {tile} retired {count} tasks in clock {clock}"));
+                return Err(format!(
+                    "tile {tile} retired {count} tasks in clock {clock}"
+                ));
             }
         }
         Ok(())
@@ -992,8 +998,16 @@ impl TileMesh {
             for b in &template {
                 let id = tasks.len() as u32;
                 let deps = [
-                    if b.deps[0] == NONE { NONE } else { b.deps[0] + base as u32 },
-                    if b.deps[1] == NONE { NONE } else { b.deps[1] + base as u32 },
+                    if b.deps[0] == NONE {
+                        NONE
+                    } else {
+                        b.deps[0] + base as u32
+                    },
+                    if b.deps[1] == NONE {
+                        NONE
+                    } else {
+                        b.deps[1] + base as u32
+                    },
                 ];
                 for d in deps {
                     if d != NONE {
@@ -1019,8 +1033,7 @@ impl TileMesh {
                 });
             }
             // Local memory, loaded bit-reversed so that stage 0 reads samples.
-            let mut tile_mem =
-                vec![vec![Complex64::new(0.0, 0.0); geom.tile_mem]; geom.tiles];
+            let mut tile_mem = vec![vec![Complex64::new(0.0, 0.0); geom.tile_mem]; geom.tiles];
             for e in 0..geom.n {
                 let v = samples[bit_reverse(e, geom.log2_n)];
                 tile_mem[geom.tile_of(e)][geom.slot_of(e)] = Complex64::new(v, 0.0);
@@ -1070,7 +1083,9 @@ impl TileMesh {
             mem,
             twiddles: twiddle_tables(&geom),
             tile_order: tile_order(&geom, variant),
-            nbr_order: (0..geom.tiles).map(|t| steal_order(&geom, t, variant)).collect(),
+            nbr_order: (0..geom.tiles)
+                .map(|t| steal_order(&geom, t, variant))
+                .collect(),
             start: vec![0; ntasks],
             finish: vec![0; ntasks],
             exec_tile: vec![usize::MAX; ntasks],
@@ -1225,7 +1240,9 @@ pub fn sample_spectrum_for(n: usize, seed: u64) -> Vec<f64> {
     assert!(n >= 8, "the stimulus needs at least 8 samples, got {n}");
     let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;
     let mut lcg = move || {
-        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((state >> 11) as f64 / (1u64 << 53) as f64) * 2.0 - 1.0
     };
     let two_pi = std::f64::consts::TAU;
@@ -1259,7 +1276,10 @@ pub fn sample_spectrum(seed: u64) -> Vec<f64> {
 /// (`n/2` complex bins plus the real Nyquist bin).
 pub fn golden_r2c(samples: &[f64]) -> Vec<Complex64> {
     let n = samples.len();
-    assert!(n >= 2 && n.is_power_of_two(), "golden needs a power-of-two input, got {n}");
+    assert!(
+        n >= 2 && n.is_power_of_two(),
+        "golden needs a power-of-two input, got {n}"
+    );
     let mut planner = RealFftPlanner::<f64>::new();
     let plan: std::sync::Arc<dyn RealToComplex<f64>> = planner.plan_fft_forward(n);
     let mut input = samples.to_vec();
@@ -1286,9 +1306,9 @@ pub fn max_abs_error(a: &[Complex64], b: &[Complex64]) -> f64 {
 /// Bit-for-bit equality of two complex spectra (the confluence check).
 pub fn bit_identical(a: &[Complex64], b: &[Complex64]) -> bool {
     a.len() == b.len()
-        && a.iter().zip(b.iter()).all(|(x, y)| {
-            x.re.to_bits() == y.re.to_bits() && x.im.to_bits() == y.im.to_bits()
-        })
+        && a.iter()
+            .zip(b.iter())
+            .all(|(x, y)| x.re.to_bits() == y.re.to_bits() && x.im.to_bits() == y.im.to_bits())
 }
 
 // ---------------------------------------------------------------------------
@@ -1423,7 +1443,9 @@ pub fn simulate_spectrum(config: &SimConfig, samples: &[f64]) -> Vec<Complex64> 
         samples.len()
     );
     let frames: Vec<Vec<f64>> = vec![samples.to_vec()];
-    run_mesh(config, &frames, BASELINE_VARIANT).spectrum(0).to_vec()
+    run_mesh(config, &frames, BASELINE_VARIANT)
+        .spectrum(0)
+        .to_vec()
 }
 
 /// Run the whole contract on the default mesh and return the report as a JSON
@@ -1478,36 +1500,76 @@ mod tests {
     #[test]
     fn invalid_configs_are_rejected() {
         assert!(SimConfig::default().validate().is_ok());
-        assert!(SimConfig { n: 2047, ..Default::default() }
-            .validate()
-            .is_err());
-        assert!(SimConfig { n: 2, ..Default::default() }.validate().is_err());
-        assert!(SimConfig { tiles: 0, ..Default::default() }
-            .validate()
-            .is_err());
+        assert!(SimConfig {
+            n: 2047,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            n: 2,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            tiles: 0,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
         // 2048 / 12 is not an integer: no equal slice of local memory.
-        assert!(SimConfig { tiles: 12, ..Default::default() }
-            .validate()
-            .is_err());
-        assert!(SimConfig { clock_hz: 0.0, ..Default::default() }
-            .validate()
-            .is_err());
-        assert!(SimConfig { clock_hz: f64::NAN, ..Default::default() }
-            .validate()
-            .is_err());
-        assert!(SimConfig { dsp_per_tile: 0, ..Default::default() }
-            .validate()
-            .is_err());
-        assert!(SimConfig { schedule_variants: 0, ..Default::default() }
-            .validate()
-            .is_err());
-        assert!(SimConfig { rates_hz: vec![-1.0], ..Default::default() }
-            .validate()
-            .is_err());
+        assert!(SimConfig {
+            tiles: 12,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            clock_hz: 0.0,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            clock_hz: f64::NAN,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            dsp_per_tile: 0,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            schedule_variants: 0,
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
+        assert!(SimConfig {
+            rates_hz: vec![-1.0],
+            ..Default::default()
+        }
+        .validate()
+        .is_err());
         // Every legal power-of-two / divisor pair is accepted.
-        for (n, tiles) in [(2048usize, 16usize), (1024, 8), (4096, 32), (512, 4), (256, 1)] {
-            let c = SimConfig { n, tiles, ..Default::default() };
-            c.validate().unwrap_or_else(|e| panic!("{n}/{tiles} rejected: {e}"));
+        for (n, tiles) in [
+            (2048usize, 16usize),
+            (1024, 8),
+            (4096, 32),
+            (512, 4),
+            (256, 1),
+        ] {
+            let c = SimConfig {
+                n,
+                tiles,
+                ..Default::default()
+            };
+            c.validate()
+                .unwrap_or_else(|e| panic!("{n}/{tiles} rejected: {e}"));
             let geom = c.geometry();
             assert_eq!(geom.n, n);
             assert_eq!(geom.tiles, tiles);
@@ -1577,9 +1639,17 @@ mod tests {
         assert_eq!(r.latency_clocks, 715);
         assert_eq!(r.schedule_variants, 4);
         assert!(r.deterministic, "schedule variants disagree");
-        assert!(r.max_abs_error <= MAX_ABS_ERROR, "max_abs_error {}", r.max_abs_error);
+        assert!(
+            r.max_abs_error <= MAX_ABS_ERROR,
+            "max_abs_error {}",
+            r.max_abs_error
+        );
         assert!(r.stolen > 0, "no work stealing in the baseline schedule");
-        assert!(r.utilisation > 0.9 && r.utilisation <= 1.0, "utilisation {}", r.utilisation);
+        assert!(
+            r.utilisation > 0.9 && r.utilisation <= 1.0,
+            "utilisation {}",
+            r.utilisation
+        );
         assert_eq!(r.clock_hz, CLOCK_HZ);
         let rates: Vec<f64> = r.rates.iter().map(|row| row.rate_hz).collect();
         assert_eq!(rates, vec![250_000.0, 312_000.0]);
@@ -1596,9 +1666,23 @@ mod tests {
         let a = report();
         let b = report();
         assert_eq!(a, b, "report is not reproducible");
-        for key in ["butterflies", "tiles", "clocks", "latency_clocks", "dsp",
-                    "deterministic", "max_abs_error", "schedule_variants", "rates",
-                    "stolen", "utilisation", "n", "clock_hz", "network", "power"] {
+        for key in [
+            "butterflies",
+            "tiles",
+            "clocks",
+            "latency_clocks",
+            "dsp",
+            "deterministic",
+            "max_abs_error",
+            "schedule_variants",
+            "rates",
+            "stolen",
+            "utilisation",
+            "n",
+            "clock_hz",
+            "network",
+            "power",
+        ] {
             assert!(a.get(key).is_some(), "report missing {key}");
         }
         assert_eq!(a["butterflies"], BUTTERFLIES);
@@ -1611,7 +1695,10 @@ mod tests {
         assert_eq!(a["schedule_variants"].as_u64().unwrap(), 4);
         let rates = a["rates"].as_array().unwrap();
         assert_eq!(rates.len(), 2);
-        let mut anchors: Vec<f64> = rates.iter().map(|r| r["rate_hz"].as_f64().unwrap()).collect();
+        let mut anchors: Vec<f64> = rates
+            .iter()
+            .map(|r| r["rate_hz"].as_f64().unwrap())
+            .collect();
         anchors.sort_by(|x, y| x.partial_cmp(y).unwrap());
         assert_eq!(anchors, vec![250_000.0, 312_000.0]);
         for row in rates {
@@ -1631,17 +1718,32 @@ mod tests {
     /// and the schedule is still irrelevant.
     #[test]
     fn non_default_n_and_tiles_run_the_same_contract() {
-        let config = SimConfig { n: 1024, tiles: 8, ..Default::default() };
+        let config = SimConfig {
+            n: 1024,
+            tiles: 8,
+            ..Default::default()
+        };
         let r = simulate(&config);
         assert_eq!(r.n, 1024);
         assert_eq!(r.butterflies, 10 * 512);
         assert_eq!(r.tiles, 8);
         assert_eq!(r.dsp, 4 * 8);
         assert!(r.deterministic, "1024/8 schedule variants disagree");
-        assert!(r.max_abs_error <= MAX_ABS_ERROR, "max_abs_error {}", r.max_abs_error);
+        assert!(
+            r.max_abs_error <= MAX_ABS_ERROR,
+            "max_abs_error {}",
+            r.max_abs_error
+        );
         // Resource floor: 5120 butterflies / 8 tiles = 640 clocks.
-        assert!(r.clocks >= 640, "clocks {} below the resource floor", r.clocks);
-        assert!(r.latency_clocks >= r.clocks, "a lone A-scan cannot beat the steady state");
+        assert!(
+            r.clocks >= 640,
+            "clocks {} below the resource floor",
+            r.clocks
+        );
+        assert!(
+            r.latency_clocks >= r.clocks,
+            "a lone A-scan cannot beat the steady state"
+        );
         assert!(r.utilisation > 0.0 && r.utilisation <= 1.0);
         assert_eq!(r.rates.len(), 2);
         // Fewer butterflies on fewer tiles than the default, so it is cheaper.
@@ -1655,8 +1757,14 @@ mod tests {
     #[test]
     fn tile_count_changes_timing_not_the_answer() {
         let base = SimConfig::default();
-        let wide = SimConfig { tiles: 32, ..Default::default() };
-        let narrow = SimConfig { tiles: 4, ..Default::default() };
+        let wide = SimConfig {
+            tiles: 32,
+            ..Default::default()
+        };
+        let narrow = SimConfig {
+            tiles: 4,
+            ..Default::default()
+        };
         let (rb, rw, rn) = (simulate(&base), simulate(&wide), simulate(&narrow));
         assert_eq!(rb.butterflies, rw.butterflies);
         assert_eq!(rb.butterflies, rn.butterflies);
@@ -1673,7 +1781,10 @@ mod tests {
         let s = base.samples();
         let spectra = [rb, rw, rn].map(|r| {
             // Same answer through the public API, whatever the tile count.
-            let cfg = SimConfig { tiles: r.tiles, ..Default::default() };
+            let cfg = SimConfig {
+                tiles: r.tiles,
+                ..Default::default()
+            };
             simulate_spectrum(&cfg, &s)
         });
         assert!(bit_identical(&spectra[0], &spectra[1]));
@@ -1712,12 +1823,28 @@ mod tests {
         let json = r.to_json();
         let net = &json["network"];
         let pwr = &json["power"];
-        for key in ["hops", "conflicts", "max_hops", "network_clocks", "link_load", "links"] {
+        for key in [
+            "hops",
+            "conflicts",
+            "max_hops",
+            "network_clocks",
+            "link_load",
+            "links",
+        ] {
             assert!(net.get(key).is_some(), "network view missing {key}");
         }
-        for key in ["dsp_multiplies", "bram_reads", "bram_writes", "network_hops",
-                    "idle_tile_clocks", "dynamic_units", "static_units", "total_units",
-                    "weights", "units"] {
+        for key in [
+            "dsp_multiplies",
+            "bram_reads",
+            "bram_writes",
+            "network_hops",
+            "idle_tile_clocks",
+            "dynamic_units",
+            "static_units",
+            "total_units",
+            "weights",
+            "units",
+        ] {
             assert!(pwr.get(key).is_some(), "power view missing {key}");
         }
         // Hops are counted on the 4x4 mesh, and the longest route is inside
@@ -1727,10 +1854,16 @@ mod tests {
         assert_eq!(net["links"].as_u64().unwrap(), 48);
         assert_eq!(net["link_load"].as_array().unwrap().len(), 48);
         // Power counts are the task counts of one A-scan.
-        assert_eq!(pwr["dsp_multiplies"].as_u64().unwrap(), 4 * BUTTERFLIES as u64);
+        assert_eq!(
+            pwr["dsp_multiplies"].as_u64().unwrap(),
+            4 * BUTTERFLIES as u64
+        );
         assert_eq!(pwr["bram_reads"].as_u64().unwrap(), 2 * BUTTERFLIES as u64);
         assert_eq!(pwr["bram_writes"].as_u64().unwrap(), 2 * BUTTERFLIES as u64);
-        assert_eq!(pwr["network_hops"].as_u64().unwrap(), net["hops"].as_u64().unwrap());
+        assert_eq!(
+            pwr["network_hops"].as_u64().unwrap(),
+            net["hops"].as_u64().unwrap()
+        );
         assert!(pwr["total_units"].as_f64().unwrap() > 0.0);
         // ... and both views say what they are.
         assert!(net["units"].as_str().unwrap().contains("not silicon"));
@@ -1753,12 +1886,19 @@ mod tests {
         assert_eq!(pwr.idle_tile_clocks, run.idle);
         assert_eq!(pwr.dsp_multiplies, 4 * run.executed as u64);
         // A non-default mesh goes through the same wrappers unchanged.
-        let small = SimConfig { n: 1024, tiles: 8, ..Default::default() };
+        let small = SimConfig {
+            n: 1024,
+            tiles: 8,
+            ..Default::default()
+        };
         let s2 = small.samples();
         let run2 = run_mesh(&small, std::slice::from_ref(&s2), BASELINE_VARIANT);
         assert_eq!(network_stats(&run2), network::analyze(&run2.geom, &run2));
         assert!(network_stats(&run2).hops > 0);
-        assert_eq!(power_estimate(&run2).dsp_multiplies, 4 * run2.executed as u64);
+        assert_eq!(
+            power_estimate(&run2).dsp_multiplies,
+            4 * run2.executed as u64
+        );
     }
 
     /// Adding the two views changed no number that was already published: the
@@ -1790,7 +1930,10 @@ mod tests {
             assert!(net.max_hops <= network::MAX_HOPS_4X4, "variant {v}");
             assert!(net.hops >= run.remote_reads, "variant {v}");
             assert!(power_estimate(&run).total_units > 0.0);
-            assert!(bit_identical(&run.bins[0], &run_mesh(&config, std::slice::from_ref(&s), 0).bins[0]));
+            assert!(bit_identical(
+                &run.bins[0],
+                &run_mesh(&config, std::slice::from_ref(&s), 0).bins[0]
+            ));
         }
     }
 
@@ -1845,7 +1988,10 @@ mod tests {
             // Dependencies point backwards into the graph (or at a raw sample).
             for (id, b) in g.iter().enumerate() {
                 for d in b.deps {
-                    assert!(d == NONE || (d as usize) < id, "n = {n}: forward edge {d} -> {id}");
+                    assert!(
+                        d == NONE || (d as usize) < id,
+                        "n = {n}: forward edge {d} -> {id}"
+                    );
                 }
             }
         }
@@ -1873,12 +2019,19 @@ mod tests {
     #[test]
     fn agrees_with_realfft_golden() {
         let s = samples();
-        let mesh = run_mesh(&SimConfig::default(), std::slice::from_ref(&s), BASELINE_VARIANT);
+        let mesh = run_mesh(
+            &SimConfig::default(),
+            std::slice::from_ref(&s),
+            BASELINE_VARIANT,
+        );
         let golden = golden_r2c(&s);
         assert_eq!(mesh.bins[0].len(), BINS + 1);
         assert_eq!(golden.len(), BINS + 1);
         let err = max_abs_error(&mesh.bins[0], &golden);
-        assert!(err <= MAX_ABS_ERROR, "max abs error {err:e} > {MAX_ABS_ERROR}");
+        assert!(
+            err <= MAX_ABS_ERROR,
+            "max abs error {err:e} > {MAX_ABS_ERROR}"
+        );
         // Sanity: the synthetic keyhole peak lands in bin 300.
         let peak = mesh.bins[0]
             .iter()
@@ -1908,7 +2061,11 @@ mod tests {
             .unwrap();
         assert!((peak.0 as i32 - 300).abs() <= 1, "peak at bin {}", peak.0);
         // Any other length works the same way.
-        let small = SimConfig { n: 1024, tiles: 8, ..Default::default() };
+        let small = SimConfig {
+            n: 1024,
+            tiles: 8,
+            ..Default::default()
+        };
         let s2 = small.samples();
         let bins2 = simulate_spectrum(&small, &s2);
         assert_eq!(bins2.len(), 512);
@@ -1920,7 +2077,13 @@ mod tests {
     #[should_panic(expected = "simulate_spectrum needs exactly")]
     fn simulate_spectrum_rejects_a_wrong_length() {
         let s = samples();
-        let _ = simulate_spectrum(&SimConfig { n: 1024, ..Default::default() }, &s);
+        let _ = simulate_spectrum(
+            &SimConfig {
+                n: 1024,
+                ..Default::default()
+            },
+            &s,
+        );
     }
 
     /// Confluence: different tile assignments and steal orders must give
@@ -1952,10 +2115,16 @@ mod tests {
     #[test]
     fn respects_dependencies() {
         let s = samples();
-        let run = run_mesh(&SimConfig::default(), std::slice::from_ref(&s), BASELINE_VARIANT);
+        let run = run_mesh(
+            &SimConfig::default(),
+            std::slice::from_ref(&s),
+            BASELINE_VARIANT,
+        );
         run.check_dependencies().expect("dependency violation");
-        run.check_tile_serialisation().expect("tile retired two tasks in one clock");
-        run.check_steal_locality().expect("a steal left the neighbourhood");
+        run.check_tile_serialisation()
+            .expect("tile retired two tasks in one clock");
+        run.check_steal_locality()
+            .expect("a steal left the neighbourhood");
         assert_eq!(run.executed, BUTTERFLIES);
         // Stage s cannot start before stage s-1 produced something.
         let mut first_start = vec![u64::MAX; STAGES];
@@ -1971,20 +2140,29 @@ mod tests {
     /// Dependency ordering holds on a non-default mesh too.
     #[test]
     fn respects_dependencies_on_a_small_mesh() {
-        let config = SimConfig { n: 1024, tiles: 8, ..Default::default() };
+        let config = SimConfig {
+            n: 1024,
+            tiles: 8,
+            ..Default::default()
+        };
         let s = config.samples();
         for v in 0..config.schedule_variants {
             let run = run_mesh(&config, std::slice::from_ref(&s), v);
             run.check_dependencies().expect("dependency violation");
-            run.check_tile_serialisation().expect("tile retired two tasks in one clock");
-            run.check_steal_locality().expect("a steal left the neighbourhood");
+            run.check_tile_serialisation()
+                .expect("tile retired two tasks in one clock");
+            run.check_steal_locality()
+                .expect("a steal left the neighbourhood");
             assert_eq!(run.executed, config.geometry().butterflies);
             assert_eq!(run.per_stage.len(), config.geometry().stages);
             let mut first_start = vec![u64::MAX; config.geometry().stages];
             for (id, t) in run.tasks.iter().enumerate() {
                 first_start[t.stage] = first_start[t.stage].min(run.start[id]);
             }
-            assert!(first_start.iter().all(|&c| c != u64::MAX), "a stage never ran");
+            assert!(
+                first_start.iter().all(|&c| c != u64::MAX),
+                "a stage never ran"
+            );
             for s in 1..config.geometry().stages {
                 assert!(first_start[s] >= 1, "stage {s} started at clock 0");
             }
@@ -1996,7 +2174,11 @@ mod tests {
     #[test]
     fn spatially_pipelined() {
         let s = samples();
-        let run = run_mesh(&SimConfig::default(), std::slice::from_ref(&s), BASELINE_VARIANT);
+        let run = run_mesh(
+            &SimConfig::default(),
+            std::slice::from_ref(&s),
+            BASELINE_VARIANT,
+        );
         assert!(
             run.max_stage_spread >= 3,
             "only {} stages overlapped",
@@ -2019,7 +2201,10 @@ mod tests {
         let latency_clocks = single.clocks;
 
         assert_eq!(config.dsp_total(), 64);
-        assert!(config.dsp_total() <= 900, "DSP48 estimate above the 900 budget");
+        assert!(
+            config.dsp_total() <= 900,
+            "DSP48 estimate above the 900 budget"
+        );
         for rate in &config.rates_hz {
             let frame_us = 1.0e6 / rate;
             let throughput = config.clock_hz / clocks as f64;
@@ -2046,7 +2231,10 @@ mod tests {
     #[test]
     fn impulse_transforms_to_flat_spectrum() {
         for n in [16usize, 1024, 2048] {
-            let config = SimConfig { n, ..Default::default() };
+            let config = SimConfig {
+                n,
+                ..Default::default()
+            };
             let mut s = vec![0.0; n];
             s[0] = 1.0;
             let bins = simulate_spectrum(&config, &s);
@@ -2103,12 +2291,18 @@ mod tests {
         let a = sample_spectrum(7);
         let b = sample_spectrum(7);
         assert_eq!(a.len(), N);
-        assert!(a.iter().zip(b.iter()).all(|(x, y)| x.to_bits() == y.to_bits()));
+        assert!(a
+            .iter()
+            .zip(b.iter())
+            .all(|(x, y)| x.to_bits() == y.to_bits()));
         assert!(!(a == sample_spectrum(8)), "different seeds must differ");
         let peak = a.iter().fold(0.0f64, |m, v| m.max(v.abs()));
         assert!((peak - 1.0).abs() < 1e-12, "peak {peak}");
         // The 2048-point stimulus is byte-identical through both entry points.
-        assert!(a.iter().zip(sample_spectrum_for(N, 7)).all(|(x, y)| x.to_bits() == y.to_bits()));
+        assert!(a
+            .iter()
+            .zip(sample_spectrum_for(N, 7))
+            .all(|(x, y)| x.to_bits() == y.to_bits()));
         // ... and a shorter transform gets its own normalised stimulus.
         let s = sample_spectrum_for(1024, 7);
         assert_eq!(s.len(), 1024);

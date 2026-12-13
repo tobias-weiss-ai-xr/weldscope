@@ -40,7 +40,10 @@ pub fn spot_overlap(offset_um: f64, spot_um: f64) -> f32 {
         spot_um.is_finite() && spot_um > 0.0,
         "the OCT spot must be a finite, positive diameter in um: {spot_um}"
     );
-    assert!(offset_um.is_finite(), "the beam offset must be finite: {offset_um}");
+    assert!(
+        offset_um.is_finite(),
+        "the beam offset must be finite: {offset_um}"
+    );
     let r = offset_um.abs() / spot_um;
     (1.0 - r * r).max(0.0) as f32
 }
@@ -56,10 +59,24 @@ mod tests {
     #[test]
     fn one_spot_diameter_is_exactly_dark() {
         let spot = 34.0;
-        assert!((f64::from(spot_overlap(0.0, spot)) - 1.0).abs() < 1e-6, "on the keyhole");
-        assert_eq!(f64::from(spot_overlap(spot, spot)), 0.0, "one spot diameter");
-        assert_eq!(f64::from(spot_overlap(2.0 * spot, spot)), 0.0, "past it: still dark");
-        assert!((f64::from(spot_overlap(spot / 2.0, spot)) - 0.75).abs() < 1e-6, "half a spot");
+        assert!(
+            (f64::from(spot_overlap(0.0, spot)) - 1.0).abs() < 1e-6,
+            "on the keyhole"
+        );
+        assert_eq!(
+            f64::from(spot_overlap(spot, spot)),
+            0.0,
+            "one spot diameter"
+        );
+        assert_eq!(
+            f64::from(spot_overlap(2.0 * spot, spot)),
+            0.0,
+            "past it: still dark"
+        );
+        assert!(
+            (f64::from(spot_overlap(spot / 2.0, spot)) - 0.75).abs() < 1e-6,
+            "half a spot"
+        );
     }
 
     #[test]
@@ -68,7 +85,10 @@ mod tests {
         let mut last = f64::MAX;
         for k in 0..=8 {
             let g = f64::from(spot_overlap(spot * k as f64 / 8.0, spot));
-            assert!(g <= last, "the return must fall with the offset: {g} after {last}");
+            assert!(
+                g <= last,
+                "the return must fall with the offset: {g} after {last}"
+            );
             last = g;
         }
         assert_eq!(spot_overlap(-17.0, spot), spot_overlap(17.0, spot));
@@ -88,7 +108,10 @@ mod tests {
     #[test]
     fn an_unusable_spot_is_refused() {
         for bad in [0.0, -1.0, f64::NAN] {
-            assert!(std::panic::catch_unwind(|| spot_overlap(1.0, bad)).is_err(), "{bad}");
+            assert!(
+                std::panic::catch_unwind(|| spot_overlap(1.0, bad)).is_err(),
+                "{bad}"
+            );
         }
         assert!(std::panic::catch_unwind(|| spot_overlap(f64::NAN, 34.0)).is_err());
     }

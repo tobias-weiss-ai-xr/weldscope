@@ -124,8 +124,16 @@ pub fn link_count(geom: &Geometry) -> usize {
 /// or the column by one), and on a full grid — every mesh this repo runs — a
 /// route of exactly that length exists, so [`route`] returns it.
 pub fn manhattan(geom: &Geometry, from: usize, to: usize) -> usize {
-    assert!(from < geom.tiles, "tile {from} is outside the {}-tile mesh", geom.tiles);
-    assert!(to < geom.tiles, "tile {to} is outside the {}-tile mesh", geom.tiles);
+    assert!(
+        from < geom.tiles,
+        "tile {from} is outside the {}-tile mesh",
+        geom.tiles
+    );
+    assert!(
+        to < geom.tiles,
+        "tile {to} is outside the {}-tile mesh",
+        geom.tiles
+    );
     let g = geom.tile_grid;
     let (r0, c0) = (from / g, from % g);
     let (r1, c1) = (to / g, to % g);
@@ -152,8 +160,16 @@ pub fn manhattan(geom: &Geometry, from: usize, to: usize) -> usize {
 ///
 /// Panics if either tile is outside the mesh.
 pub fn route(geom: &Geometry, from: usize, to: usize) -> Vec<usize> {
-    assert!(from < geom.tiles, "tile {from} is outside the {}-tile mesh", geom.tiles);
-    assert!(to < geom.tiles, "tile {to} is outside the {}-tile mesh", geom.tiles);
+    assert!(
+        from < geom.tiles,
+        "tile {from} is outside the {}-tile mesh",
+        geom.tiles
+    );
+    assert!(
+        to < geom.tiles,
+        "tile {to} is outside the {}-tile mesh",
+        geom.tiles
+    );
     match dimension_order(geom, from, to) {
         Some(path) => path,
         None => bfs_route(geom, from, to),
@@ -409,7 +425,11 @@ mod tests {
     /// Manhattan-long; only a mesh with missing cells may need a detour.
     #[test]
     fn routes_are_manhattan_shortest_paths() {
-        for geom in [Geometry::default_mesh(), Geometry::new(1024, 8), Geometry::new(512, 4)] {
+        for geom in [
+            Geometry::default_mesh(),
+            Geometry::new(1024, 8),
+            Geometry::new(512, 4),
+        ] {
             let pairs = links(&geom);
             let full = geom.tile_grid * geom.tile_grid == geom.tiles;
             for a in 0..geom.tiles {
@@ -467,7 +487,10 @@ mod tests {
         let geom = Geometry::default_mesh();
         let run = default_run(BASELINE_VARIANT);
         let stats = analyze(&geom, &run);
-        assert!(run.remote_reads > 0, "the baseline schedule has no remote reads");
+        assert!(
+            run.remote_reads > 0,
+            "the baseline schedule has no remote reads"
+        );
         assert!(stats.hops > 0, "no hops counted");
         assert!(stats.hops >= run.remote_reads);
         // ... and no more than max_hops per read, so the two counts bound
@@ -506,7 +529,11 @@ mod tests {
             assert!(stats.max_hops >= 1, "variant {variant}: no remote read");
             // ... and a smaller mesh has a proportionally smaller diameter.
             let small = Geometry::new(512, 4);
-            let cfg = SimConfig { n: 512, tiles: 4, ..Default::default() };
+            let cfg = SimConfig {
+                n: 512,
+                tiles: 4,
+                ..Default::default()
+            };
             let s = cfg.samples();
             let r = run_mesh(&cfg, std::slice::from_ref(&s), variant);
             let st = analyze(&small, &r);
@@ -526,10 +553,18 @@ mod tests {
         let scattered = analyze(&geom, &default_run(3));
         // The baseline already collides: two words do want one link in one
         // clock, which is exactly what a one-word-per-link mesh must resolve.
-        assert!(blocked.conflicts > 0, "no conflict in the baseline schedule");
+        assert!(
+            blocked.conflicts > 0,
+            "no conflict in the baseline schedule"
+        );
         assert!(scattered.conflicts > blocked.conflicts);
         // ... and scattered traffic is dominated by hops: 7x the baseline.
-        assert!(scattered.hops > 3 * blocked.hops, "scattered {} vs {}", scattered.hops, blocked.hops);
+        assert!(
+            scattered.hops > 3 * blocked.hops,
+            "scattered {} vs {}",
+            scattered.hops,
+            blocked.hops
+        );
         assert!(
             local.hops < blocked.hops,
             "data-local must be the cheapest: {} vs {}",
@@ -559,7 +594,10 @@ mod tests {
             .iter()
             .map(|&load| load.saturating_sub(WORDS_PER_LINK_CLOCK))
             .sum();
-        assert!(all_at_once > stats.conflicts, "clock attribution is ignored");
+        assert!(
+            all_at_once > stats.conflicts,
+            "clock attribution is ignored"
+        );
         assert!(stats.conflicts <= stats.hops, "more conflicts than hops");
         assert!(
             stats.conflicts < all_at_once,
@@ -576,7 +614,11 @@ mod tests {
     #[test]
     fn no_remote_reads_means_no_traffic() {
         let geom = Geometry::new(64, 1);
-        let cfg = SimConfig { n: 64, tiles: 1, ..Default::default() };
+        let cfg = SimConfig {
+            n: 64,
+            tiles: 1,
+            ..Default::default()
+        };
         let s = cfg.samples();
         let run = run_mesh(&cfg, std::slice::from_ref(&s), BASELINE_VARIANT);
         assert_eq!(run.remote_reads, 0);
@@ -596,7 +638,15 @@ mod tests {
         let geom = Geometry::default_mesh();
         let stats = analyze(&geom, &default_run(BASELINE_VARIANT));
         let json = stats.to_json();
-        for key in ["hops", "conflicts", "max_hops", "network_clocks", "links", "link_load", "units"] {
+        for key in [
+            "hops",
+            "conflicts",
+            "max_hops",
+            "network_clocks",
+            "links",
+            "link_load",
+            "units",
+        ] {
             assert!(json.get(key).is_some(), "network json missing {key}");
         }
         assert_eq!(json["hops"], stats.hops as u64);
@@ -604,4 +654,3 @@ mod tests {
         assert!(json["units"].as_str().unwrap().contains("not silicon"));
     }
 }
-

@@ -1,4 +1,4 @@
-pub const MAGIC: [u8; 2] = [b'W', b'S'];
+pub const MAGIC: [u8; 2] = *b"WS";
 pub const VERSION: u8 = 1;
 pub const HDR_LEN: usize = 24;
 
@@ -26,7 +26,12 @@ pub struct Frame {
 
 impl Frame {
     pub fn new(ty: FrameType, seq: u64, ts_ns: u64, payload: Vec<u8>) -> Self {
-        Frame { ty, seq, ts_ns, payload }
+        Frame {
+            ty,
+            seq,
+            ts_ns,
+            payload,
+        }
     }
     pub fn encode(&self) -> Vec<u8> {
         let mut b = Vec::with_capacity(HDR_LEN + self.payload.len());
@@ -149,9 +154,7 @@ pub mod codec {
     pub fn depth_dec(b: &[u8]) -> Vec<f32> {
         let n = u16::from_le_bytes([b[0], b[1]]) as usize;
         (0..n)
-            .map(|i| {
-                f32::from_le_bytes([b[2 + i * 4], b[3 + i * 4], b[4 + i * 4], b[5 + i * 4]])
-            })
+            .map(|i| f32::from_le_bytes([b[2 + i * 4], b[3 + i * 4], b[4 + i * 4], b[5 + i * 4]]))
             .collect()
     }
     pub fn features_enc(f: &[f32; 8]) -> Vec<u8> {
@@ -273,10 +276,8 @@ mod tests {
                 }
             }
             if let Some(g) = Frame::decode(&cor) {
-                let same = g.ty == f.ty
-                    && g.seq == f.seq
-                    && g.ts_ns == f.ts_ns
-                    && g.payload == f.payload;
+                let same =
+                    g.ty == f.ty && g.seq == f.seq && g.ts_ns == f.ts_ns && g.payload == f.payload;
                 assert!(!same, "4-byte corruption decoded to an identical packet");
             }
         }
@@ -295,7 +296,9 @@ mod tests {
             assert_eq!(codec::spectrum_dec(&b), spec);
             assert_eq!(codec::spectrum_enc(&codec::spectrum_dec(&b)), b);
 
-            let d: Vec<f32> = (0..16).map(|_| f32::from_bits((l.next() >> 32) as u32)).collect();
+            let d: Vec<f32> = (0..16)
+                .map(|_| f32::from_bits((l.next() >> 32) as u32))
+                .collect();
             let db = codec::depth_enc(&d);
             assert_eq!(codec::depth_enc(&codec::depth_dec(&db)), db);
 

@@ -115,7 +115,8 @@ pub const IMAGED_FRACTION: f32 = 0.45;
 /// between controllers — and adds the one the physical model owes: it is
 /// reduced-order, it is anchored on no measured cross-section, and it predicts
 /// no penetration.
-pub const PHYSICAL_DISCLAIMER: &str = "Model-level only, and a REDUCED-ORDER physical model: a 1-D \
+pub const PHYSICAL_DISCLAIMER: &str =
+    "Model-level only, and a REDUCED-ORDER physical model: a 1-D \
                              thermal field with a melt front and an optical keyhole, not a \
                              validated CFD/FEA simulation, not a weld recipe, not silicon, not \
                              real sensor data, and NO PREDICTED WELD PENETRATION. The modelled \
@@ -418,27 +419,16 @@ impl Plant {
     ) -> Plant {
         match config.plant {
             PlantKind::Map => {
-                let mut map = sim::KeyholeModel::reactive(
-                    config.recipe.clone(),
-                    sources,
-                    config.mesh.n,
-                );
+                let mut map =
+                    sim::KeyholeModel::reactive(config.recipe.clone(), sources, config.mesh.n);
                 map.set_joint(joint_um.0, joint_um.1);
                 Plant::Map(map)
             }
             PlantKind::Physical => Plant::Physical(Box::new(PhysicalPlant::new(
-                config,
-                joint_um,
-                preheat_w,
-                speed_mm_s,
-                sources,
+                config, joint_um, preheat_w, speed_mm_s, sources,
             ))),
             PlantKind::Physical2D => Plant::Physical2D(Box::new(PhysicalPlant::new(
-                config,
-                joint_um,
-                preheat_w,
-                speed_mm_s,
-                sources,
+                config, joint_um, preheat_w, speed_mm_s, sources,
             ))),
         }
     }
@@ -823,9 +813,11 @@ impl<S: ReducedOrderStation> PhysicalPlant<S> {
     fn emit(&mut self, depth_um: f64) -> Vec<f32> {
         let n = self.bins;
         let half = n / 2;
-        let z = (depth_um / self.depth_bin_um).clamp(1.0, n as f64 * f64::from(IMAGED_FRACTION)) as f32;
+        let z =
+            (depth_um / self.depth_bin_um).clamp(1.0, n as f64 * f64::from(IMAGED_FRACTION)) as f32;
         let width = self.recipe.peak_width_bins + self.defocus_width_bins;
-        let reflectors = sim::Reflectors::new(z, self.recipe.surface_amp, self.recipe.secondary_amp);
+        let reflectors =
+            sim::Reflectors::new(z, self.recipe.surface_amp, self.recipe.secondary_amp);
         for (b, slot) in self.reflectivity.iter_mut().enumerate() {
             *slot = self.recipe.peak_amp * reflectors.at(b, n, width);
         }
@@ -886,8 +878,7 @@ const STREAM_JITTER: u64 = 3;
 /// physical mode's noise needs no random-number dependency and a run repeats
 /// exactly. The same construction `multiphysics::keyhole` uses for its detector.
 fn uniform01(a: u64, b: u64, stream: u64) -> f64 {
-    let mut z = a
-        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+    let mut z = a.wrapping_mul(0x9E37_79B9_7F4A_7C15)
         ^ b.wrapping_mul(0xBF58_476D_1CE4_E5B9)
         ^ stream.wrapping_mul(0x94D0_49BB_1331_11EB)
         ^ 0x1656_6726_2D79_FFA3;
@@ -924,7 +915,9 @@ fn cosine_table(bins: usize) -> Vec<f32> {
     let mut table = Vec::with_capacity(rows * bins);
     for b in 1..=rows {
         for m in 0..bins {
-            table.push((2.0 * std::f64::consts::PI * b as f64 * m as f64 / bins as f64).cos() as f32);
+            table.push(
+                (2.0 * std::f64::consts::PI * b as f64 * m as f64 / bins as f64).cos() as f32,
+            );
         }
     }
     table
@@ -957,7 +950,13 @@ mod tests {
 
     /// A physical plant at the anchor's operating point, with the seam's speed.
     fn physical(power_w: f64) -> PhysicalPlant<StationModel> {
-        PhysicalPlant::new(&config(PlantKind::Physical), joint_um(), power_w, 175.0, sim::Sources::load())
+        PhysicalPlant::new(
+            &config(PlantKind::Physical),
+            joint_um(),
+            power_w,
+            175.0,
+            sim::Sources::load(),
+        )
     }
 
     /// A 2-D physical plant at the same operating point, with the seam's speed.
@@ -977,15 +976,29 @@ mod tests {
     fn the_physical2d_plant_is_identifiable_and_never_the_default() {
         // Opt-in: nothing that does not ask for the 2-D model gets it, and the
         // map is still the default.
-        assert_eq!(LoopConfig::new(crate::reference_recipe()).plant, PlantKind::Map);
-        assert_eq!(PlantKind::Physical2D.model_name(), multiphysics::MODEL_NAME_2D);
+        assert_eq!(
+            LoopConfig::new(crate::reference_recipe()).plant,
+            PlantKind::Map
+        );
+        assert_eq!(
+            PlantKind::Physical2D.model_name(),
+            multiphysics::MODEL_NAME_2D
+        );
         assert_eq!(PlantKind::Physical2D.as_str(), multiphysics::MODEL_NAME_2D);
-        assert_ne!(PlantKind::Physical2D.model_name(), PlantKind::Physical.model_name());
-        assert_ne!(PlantKind::Physical2D.model_name(), crate::closed_loop::LOOP_MODEL);
+        assert_ne!(
+            PlantKind::Physical2D.model_name(),
+            PlantKind::Physical.model_name()
+        );
+        assert_ne!(
+            PlantKind::Physical2D.model_name(),
+            crate::closed_loop::LOOP_MODEL
+        );
         // It is a physical model, so the report flags it as one and it owes the
         // physical disclaimers — and it owes the 2-D ones on top.
         assert!(PlantKind::Physical2D.is_physical());
-        assert!(PlantKind::Physical2D.temp_criterion().contains("NOT evaluated"));
+        assert!(PlantKind::Physical2D
+            .temp_criterion()
+            .contains("NOT evaluated"));
         for owed in [
             "not a weld recipe",
             "RELATIVE",
@@ -997,10 +1010,15 @@ mod tests {
                 "the 2-D disclaimer must carry '{owed}'"
             );
         }
-        assert!(PlantKind::Physical2D.disclaimer().contains("mesh is not converged"));
+        assert!(PlantKind::Physical2D
+            .disclaimer()
+            .contains("mesh is not converged"));
         // The two physical disclaimers are not each other's: a 2-D report can
         // never be read as a 1-D one.
-        assert_ne!(PlantKind::Physical2D.disclaimer(), PlantKind::Physical.disclaimer());
+        assert_ne!(
+            PlantKind::Physical2D.disclaimer(),
+            PlantKind::Physical.disclaimer()
+        );
     }
 
     /// The chain measures the depth the 2-D model produced, and the 2-D plant
@@ -1057,7 +1075,10 @@ mod tests {
         // Its DOIs are the ledger's own, so the report's sources stay checkable.
         let sources = sim::Sources::load();
         let dois = plant.dois(&sources);
-        assert!(!dois.is_empty(), "the 2-D model must cite its ledger entries");
+        assert!(
+            !dois.is_empty(),
+            "the 2-D model must cite its ledger entries"
+        );
         for doi in &dois {
             assert!(
                 sources.keys().any(|k| sources.doi(k) == Some(doi.as_str())),
@@ -1092,7 +1113,10 @@ mod tests {
                 status.melt_pool_width_um
             );
             assert!(plant.peak_temp_c().is_finite());
-            assert!(!plant.blow_through(), "the anchor joint has headroom at {power} W");
+            assert!(
+                !plant.blow_through(),
+                "the anchor joint has headroom at {power} W"
+            );
             last_depth = status.keyhole_depth_um;
             last_width = status.melt_pool_width_um;
         }
@@ -1102,15 +1126,22 @@ mod tests {
     fn the_map_is_the_default_plant() {
         // The invariant the whole task hangs on: nothing that does not ask for
         // the physical model gets it.
-        assert_eq!(LoopConfig::new(crate::reference_recipe()).plant, PlantKind::Map);
+        assert_eq!(
+            LoopConfig::new(crate::reference_recipe()).plant,
+            PlantKind::Map
+        );
         assert_eq!(PlantKind::Map.model_name(), crate::closed_loop::LOOP_MODEL);
         assert!(!PlantKind::Map.is_physical());
         assert_eq!(PlantKind::Physical.model_name(), multiphysics::MODEL_NAME);
         assert!(PlantKind::Physical.is_physical());
         // And the physical report is identifiable as one, by name and by flag.
-        assert!(PlantKind::Physical.disclaimer().contains("not a weld recipe"));
+        assert!(PlantKind::Physical
+            .disclaimer()
+            .contains("not a weld recipe"));
         assert!(PlantKind::Physical.disclaimer().contains("RELATIVE"));
-        assert!(PlantKind::Physical.disclaimer().contains("NO PREDICTED WELD PENETRATION"));
+        assert!(PlantKind::Physical
+            .disclaimer()
+            .contains("NO PREDICTED WELD PENETRATION"));
         assert!(PlantKind::Physical
             .temp_criterion()
             .contains("NOT evaluated"));
@@ -1173,9 +1204,15 @@ mod tests {
             }
             let depth = plant.true_depth_um();
             assert!(depth.is_finite() && depth >= 0.0);
-            assert!(depth > last, "{power} W: {depth} um did not deepen past {last} um");
+            assert!(
+                depth > last,
+                "{power} W: {depth} um did not deepen past {last} um"
+            );
             assert!(plant.peak_temp_c().is_finite());
-            assert!(!plant.blow_through(), "the anchor joint has headroom at {power} W");
+            assert!(
+                !plant.blow_through(),
+                "the anchor joint has headroom at {power} W"
+            );
             let status = plant.status();
             assert_eq!(status.model, multiphysics::MODEL_NAME);
             assert!(status.melt_pool_depth_um >= status.keyhole_depth_um);
@@ -1238,7 +1275,10 @@ mod tests {
         let plant = physical(620.0);
         let sources = sim::Sources::load();
         let dois = plant.dois(sources);
-        assert!(!dois.is_empty(), "the physical model must cite its ledger entries");
+        assert!(
+            !dois.is_empty(),
+            "the physical model must cite its ledger entries"
+        );
         // Every DOI is the ledger's own: the e2e gate checks a report's sources
         // against config/sources.json, so an invented citation would fail it.
         for doi in &dois {
@@ -1279,9 +1319,7 @@ mod tests {
         let mut plant = physical(620.0);
         plant.advance_with_input(620.0, 175.0);
         let scan = plant.advance_with_input(620.0, 175.0);
-        let spectrum = fpgasim::golden_r2c(
-            &scan.iter().map(|v| f64::from(*v)).collect::<Vec<_>>(),
-        );
+        let spectrum = fpgasim::golden_r2c(&scan.iter().map(|v| f64::from(*v)).collect::<Vec<_>>());
         let depth_bin = (plant.true_depth_um() / config.depth_bin_um()).round() as usize;
         let peak = spectrum
             .iter()
@@ -1341,11 +1379,17 @@ mod tests {
         // The criterion the physical model cannot evaluate is not evaluated, and
         // the report says which.
         assert!(!r.temp_exceeded);
-        assert!(json["temp_criterion"].as_str().unwrap().contains("NOT evaluated"));
+        assert!(json["temp_criterion"]
+            .as_str()
+            .unwrap()
+            .contains("NOT evaluated"));
         // Every DOI it cites is in the ledger.
         let sources = sim::Sources::load();
         for doi in &r.sources {
-            assert!(sources.keys().any(|k| sources.doi(k) == Some(doi.as_str())), "{doi}");
+            assert!(
+                sources.keys().any(|k| sources.doi(k) == Some(doi.as_str())),
+                "{doi}"
+            );
         }
     }
 }

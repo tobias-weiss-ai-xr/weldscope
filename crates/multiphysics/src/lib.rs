@@ -114,9 +114,7 @@ pub use field2d::{
 pub use keyhole::{is_valid_scan, peak_bin, KeyholeOptics};
 pub use material::{ConstantLabel, Material, MUSHY_HALF_WIDTH_C};
 pub use station::{StationConfig, StationModel, StationStatus, MODEL_NAME};
-pub use station2d::{
-    Station2DConfig, StationModel2D, StationStatus2D, MODEL_NAME_2D,
-};
+pub use station2d::{Station2DConfig, StationModel2D, StationStatus2D, MODEL_NAME_2D};
 pub use thermal::{
     deposition_w_m3, liquid_fraction, solve_tridiagonal, Layer, StepDiagnostics, ThermalField,
 };

@@ -230,7 +230,10 @@ fn preset_config_sim_json_stays_legacy_without_physics() {
 #[test]
 fn preset_defect_windows_fit_the_demo_span_and_cover_all_four_kinds() {
     use sim::Defect;
-    for (label, cfg) in [("coaxial-oct-250khz", coaxial()), ("literature-generic", generic())] {
+    for (label, cfg) in [
+        ("coaxial-oct-250khz", coaxial()),
+        ("literature-generic", generic()),
+    ] {
         let rate = f64::from(cfg.physics.as_ref().unwrap().ascan_rate_hz);
         let span = DEMO_ASCANS as f64 / rate;
         let mut kinds = Vec::new();

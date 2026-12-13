@@ -32,8 +32,7 @@ use sim::{Joint, SimConfig};
 /// preset, compiled in (the native `pipeline::reference_recipe()` reads the
 /// same file from disk). **Not a weld recipe** — it supplies the sensor's time
 /// base and amplitudes.
-const REFERENCE_RECIPE: &str =
-    include_str!("../../../config/presets/coaxial-oct-250khz.json");
+const REFERENCE_RECIPE: &str = include_str!("../../../config/presets/coaxial-oct-250khz.json");
 
 /// The joints of `config/joints/`, compiled in as `(file stem, file text)`.
 const JOINTS: &[(&str, &str)] = &[
@@ -58,10 +57,7 @@ const SCENARIOS: &[(&str, &str)] = &[
         "cu-to-al",
         include_str!("../../../config/scenarios/cu-to-al.json"),
     ),
-    (
-        "gap",
-        include_str!("../../../config/scenarios/gap.json"),
-    ),
+    ("gap", include_str!("../../../config/scenarios/gap.json")),
     (
         "open-warmup",
         include_str!("../../../config/scenarios/open-warmup.json"),
@@ -97,7 +93,11 @@ pub fn joint(name: &str) -> Joint {
             panic!(
                 "config/joints/{name}.json is not compiled into the WASM core; \
                  known joints: {}",
-                JOINTS.iter().map(|(s, _)| *s).collect::<Vec<_>>().join(", ")
+                JOINTS
+                    .iter()
+                    .map(|(s, _)| *s)
+                    .collect::<Vec<_>>()
+                    .join(", ")
             )
         });
     serde_json::from_str(text)
@@ -124,9 +124,8 @@ pub fn scenarios_json() -> serde_json::Value {
 pub fn parse(scenario_json: &str, controller: &str) -> (Scenario, Controller) {
     let scenario: Scenario = serde_json::from_str(scenario_json)
         .unwrap_or_else(|e| panic!("run_e2e: the scenario JSON does not parse: {e}"));
-    let controller = Controller::parse(controller).unwrap_or_else(|| {
-        panic!("run_e2e: controller must be open, p or pi, got '{controller}'")
-    });
+    let controller = Controller::parse(controller)
+        .unwrap_or_else(|| panic!("run_e2e: controller must be open, p or pi, got '{controller}'"));
     (scenario, controller)
 }
 
@@ -153,12 +152,21 @@ mod tests {
         assert_eq!(doc["controller"], "p");
         assert_eq!(doc["joint"], "alcu-foil");
         assert!(
-            doc["disclaimer"].as_str().unwrap().to_lowercase().contains("not a weld recipe"),
+            doc["disclaimer"]
+                .as_str()
+                .unwrap()
+                .to_lowercase()
+                .contains("not a weld recipe"),
             "the browser's report carries the same disclaimer as the binary's"
         );
         // the KPIs are the ones the E2E gate asserts for this seam
         let kpis = doc["kpis"].as_object().expect("kpis");
-        for key in ["samples", "in_tolerance_frac", "mean_abs_error_um", "verdict"] {
+        for key in [
+            "samples",
+            "in_tolerance_frac",
+            "mean_abs_error_um",
+            "verdict",
+        ] {
             assert!(kpis.contains_key(key), "kpis.{key} missing");
         }
         // one trace point per control window, each with both depths
@@ -235,6 +243,9 @@ mod tests {
         }
         // the recipe the loop runs on carries the physics block it needs
         let recipe = reference_recipe();
-        assert!(recipe.physics.is_some(), "the reference recipe needs a physics block");
+        assert!(
+            recipe.physics.is_some(),
+            "the reference recipe needs a physics block"
+        );
     }
 }

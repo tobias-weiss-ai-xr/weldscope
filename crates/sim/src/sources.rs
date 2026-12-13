@@ -96,9 +96,8 @@ impl Sources {
     /// has no `entries` object, or when an entry's `value` is not a number.
     /// Nothing is defaulted: an entry without a numeric `value` is refused.
     pub fn from_json_str(text: &str) -> Sources {
-        let json: serde_json::Value = serde_json::from_str(text).unwrap_or_else(|e| {
-            panic!("{LEDGER_PATH} is not valid JSON: {e}")
-        });
+        let json: serde_json::Value = serde_json::from_str(text)
+            .unwrap_or_else(|e| panic!("{LEDGER_PATH} is not valid JSON: {e}"));
         let entries = json
             .get("entries")
             .and_then(|v| v.as_object())
@@ -108,9 +107,7 @@ impl Sources {
             let value = raw
                 .get("value")
                 .and_then(|v| v.as_f64())
-                .unwrap_or_else(|| {
-                    panic!("{LEDGER_PATH}: entry '{key}' has no numeric 'value'")
-                });
+                .unwrap_or_else(|| panic!("{LEDGER_PATH}: entry '{key}' has no numeric 'value'"));
             map.insert(
                 key.clone(),
                 LedgerEntry {
@@ -202,7 +199,11 @@ mod tests {
         assert!(!s.is_empty());
         assert_eq!(s.len(), Sources::from_json_str(EMBEDDED).len());
         // Three kinds of entry, each with its provenance text in place.
-        for key in ["keyhole.collapse_time_s", "laser.power_offset_w", "cell.tcrit_c"] {
+        for key in [
+            "keyhole.collapse_time_s",
+            "laser.power_offset_w",
+            "cell.tcrit_c",
+        ] {
             let e = &s.entries[&key.to_string()];
             assert!(!e.unit.is_empty(), "{key}: no unit");
             assert!(
@@ -210,7 +211,10 @@ mod tests {
                 "{key}: kind {}",
                 e.kind
             );
-            assert!(!e.note.is_empty(), "{key}: no evidence/derivation/assumption");
+            assert!(
+                !e.note.is_empty(),
+                "{key}: no evidence/derivation/assumption"
+            );
         }
         // A sourced entry cites a DOI; a pure model choice does not.
         assert_eq!(s.doi("joint.alcu.top_um"), Some("10.2351/7.0000336"));
@@ -224,7 +228,10 @@ mod tests {
             let err = std::panic::catch_unwind(|| s.value(key));
             let msg = panic_message(err);
             assert!(msg.contains(key), "panic must name {key}: {msg}");
-            assert!(msg.contains("sources.json"), "panic must name the ledger: {msg}");
+            assert!(
+                msg.contains("sources.json"),
+                "panic must name the ledger: {msg}"
+            );
         }
         assert_eq!(s.value("a.b"), 1.0);
     }
@@ -246,7 +253,10 @@ mod tests {
         for (text, name) in [
             ("{}", "no entries object"),
             (r#"{"entries": {"a": {"unit": "um"}}}"#, "no value"),
-            (r#"{"entries": {"a": {"value": "450 um"}}}"#, "non-numeric value"),
+            (
+                r#"{"entries": {"a": {"value": "450 um"}}}"#,
+                "non-numeric value",
+            ),
             ("not json", "invalid JSON"),
         ] {
             let err = std::panic::catch_unwind(|| Sources::from_json_str(text));

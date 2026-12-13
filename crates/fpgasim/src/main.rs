@@ -81,14 +81,15 @@ fn main() {
 
     let geom = config.geometry();
     let samples = config.samples();
-    let single = fpgasim::run_mesh(&config, std::slice::from_ref(&samples), fpgasim::BASELINE_VARIANT);
+    let single = fpgasim::run_mesh(
+        &config,
+        std::slice::from_ref(&samples),
+        fpgasim::BASELINE_VARIANT,
+    );
 
     println!(
         "WeldScope {}-pt R2C FFT on a {}x{} tile mesh ({} tiles, model — not silicon)",
-        geom.n,
-        geom.tile_grid,
-        geom.tile_grid,
-        geom.tiles
+        geom.n, geom.tile_grid, geom.tile_grid, geom.tiles
     );
     println!(
         "  butterflies: {} ({} stages x {})",

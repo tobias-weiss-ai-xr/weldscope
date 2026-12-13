@@ -231,7 +231,7 @@ impl FeatureExtractor {
         if self.buf.len() < self.window {
             return None;
         }
-        let win = self.buf.drain(..).collect::<Vec<_>>();
+        let win = std::mem::take(&mut self.buf);
         Some(compute(&win, self.thresh, self.spike_delta, &self.est))
     }
 }

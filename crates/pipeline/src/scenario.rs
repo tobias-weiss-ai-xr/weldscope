@@ -80,7 +80,10 @@ impl Scenario {
                 rd.filter_map(|e| e.ok())
                     .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
                     .filter_map(|e| {
-                        e.path().file_stem().and_then(|s| s.to_str()).map(str::to_string)
+                        e.path()
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .map(str::to_string)
                     })
                     .collect()
             })
@@ -111,10 +114,26 @@ impl Scenario {
 
     /// Refuse a scenario the model cannot run.
     pub fn validate(&self) {
-        assert!(self.speed_mm_s.is_finite() && self.speed_mm_s > 0.0, "{}: speed_mm_s", self.name);
-        assert!(self.duration_s.is_finite() && self.duration_s > 0.0, "{}: duration_s", self.name);
-        assert!(self.seam_mm.is_finite() && self.seam_mm > 0.0, "{}: seam_mm", self.name);
-        assert!(self.tcrit_c.is_finite() && self.tcrit_c > 0.0, "{}: tcrit_c", self.name);
+        assert!(
+            self.speed_mm_s.is_finite() && self.speed_mm_s > 0.0,
+            "{}: speed_mm_s",
+            self.name
+        );
+        assert!(
+            self.duration_s.is_finite() && self.duration_s > 0.0,
+            "{}: duration_s",
+            self.name
+        );
+        assert!(
+            self.seam_mm.is_finite() && self.seam_mm > 0.0,
+            "{}: seam_mm",
+            self.name
+        );
+        assert!(
+            self.tcrit_c.is_finite() && self.tcrit_c > 0.0,
+            "{}: tcrit_c",
+            self.name
+        );
         assert!(
             self.open_loop_warmup_s.is_finite() && self.open_loop_warmup_s >= 0.0,
             "{}: open_loop_warmup_s",
@@ -135,7 +154,11 @@ impl Scenario {
                 self.name,
                 d.at_s
             );
-            assert!(!d.kind.is_empty(), "{}: a disturbance needs a kind", self.name);
+            assert!(
+                !d.kind.is_empty(),
+                "{}: a disturbance needs a kind",
+                self.name
+            );
         }
     }
 
@@ -154,7 +177,10 @@ impl Scenario {
                 Some(v) => v,
                 None => panic!("{}: the amount needs a numeric '{field}'", d.kind),
             },
-            other => panic!("{}: the amount must be a number or an object, got {other}", d.kind),
+            other => panic!(
+                "{}: the amount must be a number or an object, got {other}",
+                d.kind
+            ),
         }
     }
 
@@ -214,8 +240,14 @@ mod tests {
         assert!((d.at_s - 0.008).abs() < 1e-12, "at ~8 ms: {}", d.at_s);
         let amp = Scenario::amount_f64(d, "amp_um");
         let freq = Scenario::amount_f64(d, "freq_hz");
-        assert!(amp > 0.0 && amp < 100.0, "the amplitude must be a labelled model choice: {amp}");
-        assert!(freq > 0.0, "the frequency must be a labelled model choice: {freq}");
+        assert!(
+            amp > 0.0 && amp < 100.0,
+            "the amplitude must be a labelled model choice: {amp}"
+        );
+        assert!(
+            freq > 0.0,
+            "the frequency must be a labelled model choice: {freq}"
+        );
         // A short seam on the battery tab: 175 mm/s x 24 ms = 4.2 mm.
         assert!((s.seam_mm - 4.2).abs() < 1e-9, "{}", s.seam_mm);
         assert!((s.duration_s - 0.024).abs() < 1e-12, "{}", s.duration_s);
@@ -224,11 +256,25 @@ mod tests {
         let ledger = sim::Sources::load();
         assert_eq!(ledger.value("spatter.excursion_amp_um"), amp);
         assert_eq!(ledger.value("spatter.osc_freq_hz"), freq);
-        assert_eq!(ledger.doi("spatter.excursion_amp_um"), Some("10.3390/mi13111937"));
+        assert_eq!(
+            ledger.doi("spatter.excursion_amp_um"),
+            Some("10.3390/mi13111937")
+        );
         // ... and the scenario cites that paper and the joint's.
-        assert!(s.dois().iter().any(|d| d == "10.3390/mi13111937"), "{:?}", s.dois());
-        assert!(s.dois().iter().any(|d| d == "10.2351/7.0000336"), "{:?}", s.dois());
-        assert!(s.notes.to_lowercase().contains("model choice"), "the notes must say it");
+        assert!(
+            s.dois().iter().any(|d| d == "10.3390/mi13111937"),
+            "{:?}",
+            s.dois()
+        );
+        assert!(
+            s.dois().iter().any(|d| d == "10.2351/7.0000336"),
+            "{:?}",
+            s.dois()
+        );
+        assert!(
+            s.notes.to_lowercase().contains("model choice"),
+            "the notes must say it"
+        );
     }
 
     #[test]
@@ -242,7 +288,10 @@ mod tests {
             "open-warmup",
             "beam-offset",
         ] {
-            assert!(names.iter().any(|n| n == wanted), "{wanted} missing: {names:?}");
+            assert!(
+                names.iter().any(|n| n == wanted),
+                "{wanted} missing: {names:?}"
+            );
         }
     }
 
@@ -269,7 +318,10 @@ mod tests {
         assert_eq!(d.kind, "beam_offset");
         assert_eq!(Scenario::amount_f64(d, "offset_um"), 34.0);
         let drift = Scenario::load("power-drift", root());
-        assert_eq!(Scenario::amount_f64(&drift.disturbances[0], "offset_w"), -30.0);
+        assert_eq!(
+            Scenario::amount_f64(&drift.disturbances[0], "offset_w"),
+            -30.0
+        );
         // A missing field is refused rather than defaulted.
         let bad = Disturbance {
             at_s: 0.0,

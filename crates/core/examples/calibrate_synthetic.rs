@@ -105,7 +105,9 @@ fn main() {
     println!("  residual           : {residual_um:+.2} um (predicted - known)");
     println!("  uncertainty (synthetic self-check): +/- {uncertainty_um:.2} um");
     println!();
-    println!("  SELF-CHECK: residual {residual_um:+.2} um, uncertainty +/- {uncertainty_um:.2} um.");
+    println!(
+        "  SELF-CHECK: residual {residual_um:+.2} um, uncertainty +/- {uncertainty_um:.2} um."
+    );
     println!("  This is a synthetic self-check of the processing chain, NOT hardware");
     println!("  calibration. No measured grid, target trace or cross-section was used,");
     println!("  and no number above is a predicted weld penetration.");

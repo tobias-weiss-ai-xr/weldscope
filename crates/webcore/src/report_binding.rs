@@ -53,8 +53,8 @@ fn seam_report(sim_json: &str, profiles: &[f32]) -> Result<String, String> {
     // SimConfig may not know about) and once as the recipe itself.
     let raw: serde_json::Value =
         serde_json::from_str(sim_json).map_err(|e| format!("invalid recipe json: {e}"))?;
-    let cfg: SimConfig =
-        serde_json::from_value(raw.clone()).map_err(|e| format!("recipe is not a SimConfig: {e}"))?;
+    let cfg: SimConfig = serde_json::from_value(raw.clone())
+        .map_err(|e| format!("recipe is not a SimConfig: {e}"))?;
     let physics = raw.get("physics").filter(|p| p.is_object());
     let number = |key: &str| physics.and_then(|p| p.get(key)).and_then(|v| v.as_f64());
     let depth_bin_um = number("depth_bin_um").unwrap_or(f64::from(LEGACY_DEPTH_BIN_UM)) as f32;

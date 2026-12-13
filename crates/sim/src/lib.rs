@@ -4,17 +4,28 @@ mod tests {
 
     fn cfg(seed: u64) -> SimConfig {
         SimConfig {
-            seed, noise_amp: 0.0, dc_level: 0.0, peak_amp: 100.0,
-            peak_width_bins: 4.0, depth0_bins: 300.0, osc_amp_bins: 10.0,
-            osc_hz: 100.0, defects: vec![], physics: None,
-            surface_amp: 0.0, secondary_amp: 0.0, detector_noise_amp: 0.0,
+            seed,
+            noise_amp: 0.0,
+            dc_level: 0.0,
+            peak_amp: 100.0,
+            peak_width_bins: 4.0,
+            depth0_bins: 300.0,
+            osc_amp_bins: 10.0,
+            osc_hz: 100.0,
+            defects: vec![],
+            physics: None,
+            surface_amp: 0.0,
+            secondary_amp: 0.0,
+            detector_noise_amp: 0.0,
         }
     }
 
     #[test]
     fn depth_stays_in_bounds() {
         let mut m = KeyholeModel::new(cfg(7));
-        for _ in 0..1000 { m.advance(); }
+        for _ in 0..1000 {
+            m.advance();
+        }
         let d = m.depth();
         assert!(d > 1.0 && d < 2048.0 * 0.45, "depth {d}");
     }
@@ -27,14 +38,23 @@ mod tests {
         let mut m = KeyholeModel::new(c);
         m.advance();
         let mut lo = m.depth();
-        for _ in 0..5000 { lo = lo.min(m.depth()); m.advance(); }
+        for _ in 0..5000 {
+            lo = lo.min(m.depth());
+            m.advance();
+        }
         assert!(lo < 200.0, "incomplete should drop depth, min={lo}");
     }
 
     #[test]
     fn spectrum_is_deterministic_for_seed() {
-        let a = { let mut m = KeyholeModel::new(cfg(7)); m.advance() };
-        let b = { let mut m = KeyholeModel::new(cfg(7)); m.advance() };
+        let a = {
+            let mut m = KeyholeModel::new(cfg(7));
+            m.advance()
+        };
+        let b = {
+            let mut m = KeyholeModel::new(cfg(7));
+            m.advance()
+        };
         assert_eq!(a, b);
         assert!(a.iter().any(|&v| v != 0.0));
     }
@@ -155,9 +175,7 @@ pub use machine::{fresnel_absorbance, MachineError, MachineSample, WeldingMachin
 pub use measurement_gain::spot_overlap;
 pub use plant::{PlantConstants, AMBIENT_C};
 pub use sources::{LedgerEntry, Sources, EMBEDDED, LEDGER_PATH};
-pub use surface_secondary::{
-    Reflectors, DEFAULT_SECONDARY_AMP, DEFAULT_SURFACE_AMP,
-};
+pub use surface_secondary::{Reflectors, DEFAULT_SECONDARY_AMP, DEFAULT_SURFACE_AMP};
 
 pub const SPEC_BINS: usize = 2048;
 
@@ -222,13 +240,13 @@ pub enum Defect {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SimConfig {
     pub seed: u64,
-    pub noise_amp: f32,        // additive gaussian noise on the spectrum
-    pub dc_level: f32,         // DC pedestal
-    pub peak_amp: f32,         // keyhole reflection amplitude
-    pub peak_width_bins: f32,  // keyhole peak width in depth bins
-    pub depth0_bins: f32,      // nominal keyhole depth (bins)
-    pub osc_amp_bins: f32,     // keyhole oscillation amplitude
-    pub osc_hz: f64,           // keyhole oscillation frequency
+    pub noise_amp: f32,       // additive gaussian noise on the spectrum
+    pub dc_level: f32,        // DC pedestal
+    pub peak_amp: f32,        // keyhole reflection amplitude
+    pub peak_width_bins: f32, // keyhole peak width in depth bins
+    pub depth0_bins: f32,     // nominal keyhole depth (bins)
+    pub osc_amp_bins: f32,    // keyhole oscillation amplitude
+    pub osc_hz: f64,          // keyhole oscillation frequency
     pub defects: Vec<(f64, f64, Defect)>, // (start_s, end_s, kind)
     /// Physical units of the sensor; `None` = legacy behaviour (bins, 80 kHz).
     #[serde(default)]
@@ -279,8 +297,8 @@ fn ascan_rate_hz_of(cfg: &SimConfig) -> f64 {
 
 pub struct KeyholeModel {
     cfg: SimConfig,
-    t: f64,       // simulated time (s)
-    dt: f64,      // seconds per A-scan: 1/ascan_rate_hz, else 1/80_000
+    t: f64,  // simulated time (s)
+    dt: f64, // seconds per A-scan: 1/ascan_rate_hz, else 1/80_000
     rng: StdRng,
     c2c: std::sync::Arc<dyn rustfft::Fft<f32>>,
     tmp: Vec<Complex32>,
@@ -426,8 +444,14 @@ impl KeyholeModel {
     /// Weld a different joint: the steady-state depth map is clamped to
     /// `top_um + bottom_um` from the next A-scan on.
     pub fn set_joint(&mut self, top_um: f64, bottom_um: f64) {
-        assert!(top_um.is_finite() && top_um > 0.0, "top_um must be positive: {top_um}");
-        assert!(bottom_um.is_finite() && bottom_um >= 0.0, "bottom_um must be >= 0: {bottom_um}");
+        assert!(
+            top_um.is_finite() && top_um > 0.0,
+            "top_um must be positive: {top_um}"
+        );
+        assert!(
+            bottom_um.is_finite() && bottom_um >= 0.0,
+            "bottom_um must be >= 0: {bottom_um}"
+        );
         self.joint = (top_um, bottom_um);
     }
 
@@ -439,7 +463,10 @@ impl KeyholeModel {
 
     /// Scale the returning keyhole light by `gain` (a beam offset scenario).
     pub fn set_measurement_gain(&mut self, gain: f32) {
-        assert!(gain.is_finite() && (0.0..=1.0).contains(&gain), "gain must be in 0..=1: {gain}");
+        assert!(
+            gain.is_finite() && (0.0..=1.0).contains(&gain),
+            "gain must be in 0..=1: {gain}"
+        );
         self.measurement_gain = gain;
     }
 
@@ -600,12 +627,13 @@ impl KeyholeModel {
                 "this recipe"
             )
         });
-        assert!(self.joint.0 > 0.0, "call KeyholeModel::set_joint before advance_with_input");
+        assert!(
+            self.joint.0 > 0.0,
+            "call KeyholeModel::set_joint before advance_with_input"
+        );
 
         let (top_um, bottom_um) = self.joint;
-        let (d_ss, blow_through) =
-            self.plant
-                .d_ss_um(power_w, speed_mm_s, top_um, bottom_um);
+        let (d_ss, blow_through) = self.plant.d_ss_um(power_w, speed_mm_s, top_um, bottom_um);
         // The depth starts at the steady state of the first input, and the
         // thermal state at that power's steady temperature: the model begins
         // mid-seam, not with a cold keyhole.
@@ -630,8 +658,7 @@ impl KeyholeModel {
         let frame = self.frame();
         let shown = self.depth_um + self.disturbance_um(self.t, frame);
         self.depth_now_um = shown;
-        let z = ((shown / bin_um) as f32)
-            .clamp(1.0, self.spectrum_bins as f32 * 0.45);
+        let z = ((shown / bin_um) as f32).clamp(1.0, self.spectrum_bins as f32 * 0.45);
         self.t += self.dt;
         self.emit_reactive(z)
     }
@@ -708,7 +735,6 @@ impl KeyholeModel {
         }
         spec
     }
-
 
     fn frame(&self) -> u64 {
         (self.t / self.dt) as u64
@@ -800,7 +826,11 @@ impl KeyholeModel {
         let mut spec = vec![0.0f32; n];
         for (i, c) in self.tmp.iter().enumerate() {
             let v = c.re + cfg.dc_level;
-            let n: f32 = if cfg.noise_amp > 0.0 { self.noise.sample(&mut self.rng) } else { 0.0 };
+            let n: f32 = if cfg.noise_amp > 0.0 {
+                self.noise.sample(&mut self.rng)
+            } else {
+                0.0
+            };
             spec[i] = (v + n).max(0.0);
         }
         self.t += self.dt;
@@ -917,11 +947,19 @@ mod realism {
             (surface_ratio - 0.25).abs() < 0.05,
             "surface/khole amplitude must be surface_amp = 0.25, got {surface_ratio}"
         );
-        assert!(p[0] > 5.0 * p[20], "the surface peak must stand out: {} vs {}", p[0], p[20]);
+        assert!(
+            p[0] > 5.0 * p[20],
+            "the surface peak must stand out: {} vs {}",
+            p[0],
+            p[20]
+        );
 
         // The secondary reflection at exactly twice the keyhole depth.
         let secondary = (2.0 * z).round() as usize;
-        assert!(secondary < p.len(), "2z must be inside this profile: {secondary}");
+        assert!(
+            secondary < p.len(),
+            "2z must be inside this profile: {secondary}"
+        );
         assert!(
             p[secondary] > p[secondary - 1] && p[secondary] > p[secondary + 1],
             "2z must be a local maximum: {} vs {} and {}",
@@ -953,11 +991,18 @@ mod realism {
         let scan = m.advance_with_input(650.0, 175.0);
         let p = depth_domain(&scan);
         let z = m.true_depth_um() / 8.0;
-        assert!(2.0 * z > p.len() as f64, "2z must be out of range for this test");
+        assert!(
+            2.0 * z > p.len() as f64,
+            "2z must be out of range for this test"
+        );
         // Nothing past the keyhole's own width (5 x peak_width_bins) stands
         // above a 20th of it: no aliased secondary, no ghost.
         let from = z as usize + (5.0 * 5.333) as usize;
-        assert!(from < p.len(), "the tail window must exist: {from} of {}", p.len());
+        assert!(
+            from < p.len(),
+            "the tail window must exist: {from} of {}",
+            p.len()
+        );
         let tail_max = p[from..].iter().cloned().fold(0.0, f64::max);
         let keyhole = p.iter().cloned().fold(0.0, f64::max);
         assert!(
@@ -968,14 +1013,21 @@ mod realism {
 
     #[test]
     fn a_dark_ascan_keeps_the_detector_noise_and_loses_the_keyhole() {
-        let mut m = plant(recipe(DEFAULT_SURFACE_AMP, DEFAULT_SECONDARY_AMP, DEFAULT_DETECTOR_NOISE_AMP));
+        let mut m = plant(recipe(
+            DEFAULT_SURFACE_AMP,
+            DEFAULT_SECONDARY_AMP,
+            DEFAULT_DETECTOR_NOISE_AMP,
+        ));
         let loud = m.advance_with_input(650.0, 175.0);
         let z = (m.true_depth_um() / 8.0) as usize;
         m.set_measurement_gain(0.0);
         let dark = m.advance_with_input(650.0, 175.0);
 
         // Not silent — the detector floor is what a dark A-scan is made of.
-        assert!(dark.iter().any(|v| *v != 0.0), "detector noise must survive");
+        assert!(
+            dark.iter().any(|v| *v != 0.0),
+            "detector noise must survive"
+        );
         assert!(
             (rms(&dark) - f64::from(DEFAULT_DETECTOR_NOISE_AMP)).abs() < 0.4,
             "a dark A-scan is the detector noise alone: rms {}",
@@ -1000,9 +1052,20 @@ mod realism {
     #[test]
     fn the_overlap_law_is_dark_at_one_spot_diameter() {
         let spot = 34.0;
-        assert!((f64::from(spot_overlap(0.0, spot)) - 1.0).abs() < 1e-6, "on the keyhole: full return");
-        assert_eq!(f64::from(spot_overlap(spot, spot)), 0.0, "one spot diameter: dark");
-        assert_eq!(f64::from(spot_overlap(2.0 * spot, spot)), 0.0, "past it: still dark");
+        assert!(
+            (f64::from(spot_overlap(0.0, spot)) - 1.0).abs() < 1e-6,
+            "on the keyhole: full return"
+        );
+        assert_eq!(
+            f64::from(spot_overlap(spot, spot)),
+            0.0,
+            "one spot diameter: dark"
+        );
+        assert_eq!(
+            f64::from(spot_overlap(2.0 * spot, spot)),
+            0.0,
+            "past it: still dark"
+        );
         assert!(
             (f64::from(spot_overlap(spot / 2.0, spot)) - 0.75).abs() < 1e-6,
             "half a spot keeps 75 % (the parabola, not the old line's 50 %)"
@@ -1011,7 +1074,10 @@ mod realism {
         let mut last = f64::MAX;
         for k in 0..=8 {
             let g = f64::from(spot_overlap(spot * k as f64 / 8.0, spot));
-            assert!(g <= last, "the return must fall with the offset: {g} after {last}");
+            assert!(
+                g <= last,
+                "the return must fall with the offset: {g} after {last}"
+            );
             last = g;
         }
         assert_eq!(spot_overlap(-17.0, spot), spot_overlap(17.0, spot));
@@ -1025,7 +1091,10 @@ mod realism {
     fn the_plant_sets_its_gain_from_the_overlap_law() {
         let mut m = plant(recipe(0.0, 0.0, 0.0));
         let spot = m.plant().oct_spot_um;
-        assert!((f64::from(m.set_beam_offset_um(spot)) ).abs() < 1e-6, "one spot: dark");
+        assert!(
+            (f64::from(m.set_beam_offset_um(spot))).abs() < 1e-6,
+            "one spot: dark"
+        );
         assert_eq!(m.measurement_gain(), 0.0);
         assert!((f64::from(m.set_beam_offset_um(0.0)) - 1.0).abs() < 1e-6);
         assert_eq!(m.measurement_gain(), 1.0, "back on the keyhole");
@@ -1041,37 +1110,45 @@ mod realism {
         let mut twin = plant(cfg);
         m.set_spatter(40.0, 1_200.0);
         twin.set_spatter(40.0, 1_200.0);
-        assert_eq!(m.disturbance(), Some(DepthDisturbance { amp_um: 40.0, freq_hz: 1_200.0 }));
+        assert_eq!(
+            m.disturbance(),
+            Some(DepthDisturbance {
+                amp_um: 40.0,
+                freq_hz: 1_200.0
+            })
+        );
         let mut moved = 0usize;
         for _ in 0..200 {
             let a = m.advance_with_input(650.0, 175.0);
             let b = twin.advance_with_input(650.0, 175.0);
             assert_eq!(a, b, "the excursion must be deterministic");
             let d = m.true_depth_um();
-            assert!((d - m.map_depth_um()).abs() <= 40.0 + 1e-9, "the excursion is bounded by amp_um: {d}");
+            assert!(
+                (d - m.map_depth_um()).abs() <= 40.0 + 1e-9,
+                "the excursion is bounded by amp_um: {d}"
+            );
             if (d - m.map_depth_um()).abs() > 1.0 {
                 moved += 1;
             }
         }
-        assert!(moved > 20, "the spatter must actually move the depth: {moved}/200 A-scans");
+        assert!(
+            moved > 20,
+            "the spatter must actually move the depth: {moved}/200 A-scans"
+        );
         // It is the *depth* that moves, not the plant's map state: clear it and
         // the excursion is gone.
         m.set_spatter(0.0, 1_200.0);
         assert_eq!(m.disturbance(), None);
         assert_eq!(m.disturbance_um(1.0e-3, 250), 0.0);
         // Refused, not clamped: a NaN amplitude or a non-positive frequency.
-        assert!(
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                m.set_spatter(-1.0, 100.0)
-            }))
-            .is_err()
-        );
-        assert!(
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                m.set_spatter(1.0, 0.0)
-            }))
-            .is_err()
-        );
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            m.set_spatter(-1.0, 100.0)
+        }))
+        .is_err());
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            m.set_spatter(1.0, 0.0)
+        }))
+        .is_err());
     }
 
     #[test]
@@ -1090,7 +1167,11 @@ mod realism {
         let mut a = KeyholeModel::new(flat);
         let mut b = KeyholeModel::new(loud);
         for _ in 0..64 {
-            assert_eq!(a.advance(), b.advance(), "advance() must not read the new fields");
+            assert_eq!(
+                a.advance(),
+                b.advance(),
+                "advance() must not read the new fields"
+            );
         }
         // The legacy shape itself is unchanged — clipped at zero, and with no
         // detector floor of its own: with no pedestal and no sample noise
@@ -1103,22 +1184,24 @@ mod realism {
         quiet.detector_noise_amp = 1_000.0;
         let scan = KeyholeModel::new(quiet).advance();
         assert_eq!(scan.len(), SPEC_BINS);
-        assert!(scan.iter().all(|v| *v >= 0.0), "the legacy recipe is clipped at zero");
+        assert!(
+            scan.iter().all(|v| *v >= 0.0),
+            "the legacy recipe is clipped at zero"
+        );
         let zeros = scan.iter().filter(|v| **v == 0.0).count();
         assert!(
             zeros > SPEC_BINS / 4,
             "the legacy path clips and reads no detector noise: {zeros} zeros"
         );
         // And a *reactive* model built from the same recipe does read them.
-        let mut reactive = KeyholeModel::reactive(
-            recipe(0.25, 0.15, 2.0),
-            Sources::load(),
-            256,
-        );
+        let mut reactive = KeyholeModel::reactive(recipe(0.25, 0.15, 2.0), Sources::load(), 256);
         reactive.set_joint(450.0, 300.0);
         let scan = reactive.advance_with_input(650.0, 175.0);
-        let mean = scan.iter().map::<f32, _>(|v| *v).sum::<f32>() / scan.len() as f32;
-        assert!((mean - 0.25 * 120.0).abs() < 5.0, "the reactive path reads surface_amp: {mean}");
+        let mean = scan.iter().copied().sum::<f32>() / scan.len() as f32;
+        assert!(
+            (mean - 0.25 * 120.0).abs() < 5.0,
+            "the reactive path reads surface_amp: {mean}"
+        );
     }
 
     #[test]
@@ -1135,7 +1218,10 @@ mod realism {
         assert_eq!(cfg.surface_amp, DEFAULT_SURFACE_AMP);
         assert_eq!(cfg.secondary_amp, DEFAULT_SECONDARY_AMP);
         assert_eq!(cfg.detector_noise_amp, DEFAULT_DETECTOR_NOISE_AMP);
-        assert!(cfg.detector_noise_amp > 0.0, "the detector floor is on by default");
+        assert!(
+            cfg.detector_noise_amp > 0.0,
+            "the detector floor is on by default"
+        );
         // ... and it survives a round trip through JSON with the same values.
         let back: SimConfig = serde_json::from_str(&serde_json::to_string(&cfg).unwrap()).unwrap();
         assert_eq!(back.surface_amp, cfg.surface_amp);

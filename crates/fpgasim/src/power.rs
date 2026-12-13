@@ -242,7 +242,10 @@ mod tests {
         assert_eq!(p.dsp_multiplies, 4 * run.executed as u64);
         assert_eq!(p.bram_reads, 2 * run.executed as u64);
         assert_eq!(p.bram_writes, 2 * run.executed as u64);
-        assert_eq!(p.bram_writes, p.bram_reads, "the butterfly is read/write symmetric");
+        assert_eq!(
+            p.bram_writes, p.bram_reads,
+            "the butterfly is read/write symmetric"
+        );
         assert_eq!(p.network_hops, network::analyze(&geom, &run).hops);
         assert_eq!(p.idle_tile_clocks, run.idle);
         assert_eq!(DSP_MULTS_PER_BUTTERFLY, crate::DSP_PER_TILE as u64);
@@ -266,12 +269,15 @@ mod tests {
         assert_eq!(WEIGHT_IDLE_TILE_CLOCK, 0.1);
         assert!(
             (p.static_units - geom.tiles as f64 * run.clocks as f64 * WEIGHT_STATIC_TILE_CLOCK)
-                .abs() < 1e-9
+                .abs()
+                < 1e-9
         );
         assert!((p.total_units - (p.dynamic_units + p.static_units)).abs() < 1e-9);
         assert!(p.dynamic_units > 0.0 && p.static_units > 0.0 && p.total_units > 0.0);
         // Every figure is finite: no NaN can leak into the report.
-        assert!(p.dynamic_units.is_finite() && p.static_units.is_finite() && p.total_units.is_finite());
+        assert!(
+            p.dynamic_units.is_finite() && p.static_units.is_finite() && p.total_units.is_finite()
+        );
     }
 
     /// The weights order the activities the way a real design would: a
@@ -283,7 +289,9 @@ mod tests {
         assert!(WEIGHT_BRAM > WEIGHT_NETWORK_HOP);
         assert!(WEIGHT_NETWORK_HOP > WEIGHT_IDLE_TILE_CLOCK);
         assert!(WEIGHT_IDLE_TILE_CLOCK > 0.0);
-        assert!(WEIGHT_STATIC_TILE_CLOCK > 0.0 && WEIGHT_STATIC_TILE_CLOCK < WEIGHT_IDLE_TILE_CLOCK);
+        assert!(
+            WEIGHT_STATIC_TILE_CLOCK > 0.0 && WEIGHT_STATIC_TILE_CLOCK < WEIGHT_IDLE_TILE_CLOCK
+        );
         assert!(UNITS_LABEL.contains("not watts"));
     }
 
@@ -292,9 +300,16 @@ mod tests {
     #[test]
     fn a_shorter_transform_on_a_narrower_mesh_costs_less() {
         let big = estimate(&Geometry::default_mesh(), &default_run(BASELINE_VARIANT));
-        let cfg = SimConfig { n: 1024, tiles: 8, ..Default::default() };
+        let cfg = SimConfig {
+            n: 1024,
+            tiles: 8,
+            ..Default::default()
+        };
         let s = cfg.samples();
-        let small = estimate(&cfg.geometry(), &run_mesh(&cfg, std::slice::from_ref(&s), BASELINE_VARIANT));
+        let small = estimate(
+            &cfg.geometry(),
+            &run_mesh(&cfg, std::slice::from_ref(&s), BASELINE_VARIANT),
+        );
         assert!(small.dsp_multiplies < big.dsp_multiplies);
         assert!(small.bram_reads < big.bram_reads);
         assert!(small.bram_writes < big.bram_writes);
@@ -315,7 +330,11 @@ mod tests {
     /// estimate degenerates to the datapath activity plus static units.
     #[test]
     fn a_single_tile_mesh_has_no_network_activity() {
-        let cfg = SimConfig { n: 64, tiles: 1, ..Default::default() };
+        let cfg = SimConfig {
+            n: 64,
+            tiles: 1,
+            ..Default::default()
+        };
         let s = cfg.samples();
         let run = run_mesh(&cfg, std::slice::from_ref(&s), BASELINE_VARIANT);
         let p = estimate(&cfg.geometry(), &run);
@@ -324,10 +343,13 @@ mod tests {
         assert_eq!(p.dsp_multiplies, 4 * cfg.geometry().butterflies as u64);
         // With no hops and no idle clocks, the dynamic part is the datapath
         // activity alone.
-        assert!((p.dynamic_units
-            - (p.dsp_multiplies as f64 * WEIGHT_DSP
-                + (p.bram_reads + p.bram_writes) as f64 * WEIGHT_BRAM))
-            .abs() < 1e-9);
+        assert!(
+            (p.dynamic_units
+                - (p.dsp_multiplies as f64 * WEIGHT_DSP
+                    + (p.bram_reads + p.bram_writes) as f64 * WEIGHT_BRAM))
+                .abs()
+                < 1e-9
+        );
     }
 
     /// The JSON view carries the counts, the figures, the weights and the
@@ -337,19 +359,33 @@ mod tests {
         let geom = Geometry::default_mesh();
         let p = estimate(&geom, &default_run(BASELINE_VARIANT));
         let json = p.to_json();
-        for key in ["dsp_multiplies", "bram_reads", "bram_writes", "network_hops",
-                    "idle_tile_clocks", "dynamic_units", "static_units", "total_units",
-                    "weights", "units"] {
+        for key in [
+            "dsp_multiplies",
+            "bram_reads",
+            "bram_writes",
+            "network_hops",
+            "idle_tile_clocks",
+            "dynamic_units",
+            "static_units",
+            "total_units",
+            "weights",
+            "units",
+        ] {
             assert!(json.get(key).is_some(), "power json missing {key}");
         }
         assert_eq!(json["total_units"].as_f64().unwrap(), p.total_units);
         assert_eq!(json["weights"]["dsp"].as_f64().unwrap(), WEIGHT_DSP);
         assert_eq!(json["weights"]["bram"].as_f64().unwrap(), WEIGHT_BRAM);
-        assert_eq!(json["weights"]["network_hop"].as_f64().unwrap(), WEIGHT_NETWORK_HOP);
-        assert_eq!(json["weights"]["idle_tile_clock"].as_f64().unwrap(), WEIGHT_IDLE_TILE_CLOCK);
+        assert_eq!(
+            json["weights"]["network_hop"].as_f64().unwrap(),
+            WEIGHT_NETWORK_HOP
+        );
+        assert_eq!(
+            json["weights"]["idle_tile_clock"].as_f64().unwrap(),
+            WEIGHT_IDLE_TILE_CLOCK
+        );
         assert!(json["units"].as_str().unwrap().contains("not watts"));
         // The weights are part of the contract: 1.0 / 0.5 / 0.2 / 0.1.
         assert_eq!(WEIGHT_DSP, 1.0);
     }
 }
-

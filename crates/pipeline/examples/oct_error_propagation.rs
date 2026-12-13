@@ -101,7 +101,7 @@
 use std::path::Path;
 use std::time::Instant;
 
-use chain::{CLASSES, WINDOW, WARMUP};
+use chain::{CLASSES, WARMUP, WINDOW};
 use fpgasim::control::{self, ControlAction, GAIN_PER_BIN, MAX_ADJUST};
 use fpgasim::DepthProfile;
 use pipeline::{
@@ -224,35 +224,55 @@ impl Sensor {
 
     /// This sensor with a different depth bin, everything else held.
     fn with_depth_bin_um(self, um: f64) -> Self {
-        Self { depth_bin_um: um, ..self }
+        Self {
+            depth_bin_um: um,
+            ..self
+        }
     }
 
     /// This sensor with a k-step scale error, everything else held.
     fn with_dk_scale_frac(self, eps: f64) -> Self {
-        Self { dk_scale_frac: eps, ..self }
+        Self {
+            dk_scale_frac: eps,
+            ..self
+        }
     }
 
     /// This sensor with a k-grid nonlinearity, everything else held.
     fn with_k_skew_frac(self, nu: f64) -> Self {
-        Self { k_skew_frac: nu, ..self }
+        Self {
+            k_skew_frac: nu,
+            ..self
+        }
     }
 
     /// This sensor with a different sample-noise level, everything else held.
     fn with_noise_rel(self, noise: f64) -> Self {
-        Self { noise_rel: noise, ..self }
+        Self {
+            noise_rel: noise,
+            ..self
+        }
     }
 
     /// This sensor with a calibration bias on the reported depth, everything
     /// else held.
     fn with_calibration_bias_um(self, um: f64) -> Self {
-        Self { calibration_bias_um: um, ..self }
+        Self {
+            calibration_bias_um: um,
+            ..self
+        }
     }
 
     /// The same bench with the k-grid aligned and the noise off: the A-scan the
     /// dark rule's full return is measured on, so the rule's scale is the
     /// **bench's** and not the error's.
     fn aligned_and_noise_free(self) -> Self {
-        Self { dk_scale_frac: 0.0, k_skew_frac: 0.0, noise_rel: 0.0, ..self }
+        Self {
+            dk_scale_frac: 0.0,
+            k_skew_frac: 0.0,
+            noise_rel: 0.0,
+            ..self
+        }
     }
 
     /// Whether every knob is finite and physically usable: a non-positive depth
@@ -269,7 +289,10 @@ impl Sensor {
             ("noise_rel", self.noise_rel),
             ("calibration_bias_um", self.calibration_bias_um),
         ] {
-            assert!(value.is_finite(), "the sensor's {name} must be finite, got {value}");
+            assert!(
+                value.is_finite(),
+                "the sensor's {name} must be finite, got {value}"
+            );
         }
         assert!(
             self.noise_rel >= 0.0,
@@ -296,7 +319,10 @@ impl Sensor {
         let dk_per_m = self.dk_per_um(n) * 1.0e6;
         let span_m = dk_per_m * n as f64 * lam_m * lam_m / TAU;
         let half_nm = span_m * 1.0e9 / 2.0;
-        (CENTRE_WAVELENGTH_NM - half_nm, CENTRE_WAVELENGTH_NM + half_nm)
+        (
+            CENTRE_WAVELENGTH_NM - half_nm,
+            CENTRE_WAVELENGTH_NM + half_nm,
+        )
     }
 
     /// Bins the profile can image: a real-valued A-scan carries `n/2`
@@ -325,7 +351,9 @@ struct Lcg {
 
 impl Lcg {
     fn new(seed: u64) -> Self {
-        Self { state: seed ^ 0x9E37_79B9_7F4A_7C15 }
+        Self {
+            state: seed ^ 0x9E37_79B9_7F4A_7C15,
+        }
     }
 
     /// Uniform deviate in `[0, 1)`.
@@ -393,7 +421,12 @@ impl VirtualOct {
                     / nf
             })
             .collect();
-        VirtualOct { n, sensor, cycles, noise: Lcg::new(seed) }
+        VirtualOct {
+            n,
+            sensor,
+            cycles,
+            noise: Lcg::new(seed),
+        }
     }
 
     /// Write one A-scan: the spectral interferogram of a keyhole bottom at
@@ -607,7 +640,10 @@ struct Run {
 impl Run {
     /// A-scans the station found no usable depth on.
     fn dark(&self) -> usize {
-        self.scans.iter().filter(|s| s.reported_um.is_none()).count()
+        self.scans
+            .iter()
+            .filter(|s| s.reported_um.is_none())
+            .count()
     }
 
     /// Fraction of the A-scans the station found no usable depth on.
@@ -667,7 +703,10 @@ impl Run {
 
     /// Worst `|reported − shown|` over the seam, in µm.
     fn worst_um(&self) -> f64 {
-        self.errors().into_iter().map(f64::abs).fold(0.0_f64, f64::max)
+        self.errors()
+            .into_iter()
+            .map(f64::abs)
+            .fold(0.0_f64, f64::max)
     }
 
     /// Mean reported depth over the A-scans that measured, in µm.
@@ -695,7 +734,10 @@ impl Run {
         let inside = self
             .scans
             .iter()
-            .filter(|s| s.reported_um.is_some_and(|r| (r - setpoint_um).abs() <= tolerance_um))
+            .filter(|s| {
+                s.reported_um
+                    .is_some_and(|r| (r - setpoint_um).abs() <= tolerance_um)
+            })
             .count();
         inside as f64 / self.scans.len() as f64
     }
@@ -749,7 +791,12 @@ impl Run {
     fn class_counts(&self) -> Vec<(String, usize)> {
         let mut out: Vec<(String, usize)> = CLASSES
             .iter()
-            .map(|c| (c.to_string(), self.windows.iter().filter(|w| w.class == *c).count()))
+            .map(|c| {
+                (
+                    c.to_string(),
+                    self.windows.iter().filter(|w| w.class == *c).count(),
+                )
+            })
             .collect();
         let warmup = self.windows.iter().filter(|w| w.class == WARMUP).count();
         if warmup > 0 {
@@ -808,7 +855,12 @@ impl Plan {
         let config = LoopConfig::new(reference_recipe());
         let seam = Seam::load(&config, &sources);
         let band = Actuator::new(seam.base_power_w, &sources).band_w();
-        Self { config, seam, sources, band }
+        Self {
+            config,
+            seam,
+            sources,
+            band,
+        }
     }
 
     /// The in-tolerance KPI of a run, against this seam's band and setpoint.
@@ -839,15 +891,17 @@ fn run_seam(label: &'static str, sensor: Sensor, plan: &Plan) -> Run {
     let n = mesh.n;
     let dz = sensor.depth_bin_um;
     let window_frames = config.window_frames();
-    assert_eq!(window_frames, WINDOW, "the loop's window is the chain's feature window");
+    assert_eq!(
+        window_frames, WINDOW,
+        "the loop's window is the chain's feature window"
+    );
     let dt = config.dt_s();
     let window_s = config.window_s();
 
     // The setpoint in the run's own bins, and the dark rule's scale: this
     // bench's own full return at the setpoint, with the k-grid aligned and the
     // noise off, so the rule measures the bench and not the error.
-    let target_bin =
-        ((seam.setpoint_um / dz).round() as usize).min(sensor.range_bins(n) as usize);
+    let target_bin = ((seam.setpoint_um / dz).round() as usize).min(sensor.range_bins(n) as usize);
     let mut probe = VirtualOct::new(n, sensor.aligned_and_noise_free(), NOISE_SEED);
     // A bin too fine to image the setpoint clamps this probe too (the 4 um row
     // of the printout): the full return is the bench's *amplitude* scale, which
@@ -856,7 +910,10 @@ fn run_seam(label: &'static str, sensor: Sensor, plan: &Plan) -> Run {
     let (ideal, _) = probe.ascan(seam.setpoint_um);
     let full_return =
         run_pipeline(mesh, &[ideal], target_bin, config.rate_hz(), 0.0, 1).steps[0].peak_amp;
-    assert!(full_return > 0.0, "the bench must return a peak at the setpoint");
+    assert!(
+        full_return > 0.0,
+        "the bench must return a peak at the setpoint"
+    );
     let dark_floor = MIN_MEASURABLE_FRACTION * full_return;
 
     // The station: the plant at the nominal operating point, the laser holding
@@ -935,11 +992,17 @@ fn run_seam(label: &'static str, sensor: Sensor, plan: &Plan) -> Run {
         //    point instead of correcting towards noise.
         let last = report.steps.last().expect("a window has A-scans");
         let freshest = &scans[base + window_frames - 1];
-        let reported_bin = freshest.reported_um.map_or(0, |r| (r / dz).round() as usize);
+        let reported_bin = freshest
+            .reported_um
+            .map_or(0, |r| (r / dz).round() as usize);
         let profile = DepthProfile {
             bins: Vec::new(),
             peak_bin: reported_bin,
-            peak_amp: if last.peak_amp >= dark_floor { last.peak_amp } else { 0.0 },
+            peak_amp: if last.peak_amp >= dark_floor {
+                last.peak_amp
+            } else {
+                0.0
+            },
         };
         let action = control::step(&profile, target_bin, actuator.command_w(), seam.speed_mm_s);
         // 5. The action reaches the laser before the next window's first
@@ -1030,11 +1093,26 @@ impl Axis {
                 what: "the spectrometer's dk against the dk the processing assumes: a depth \
                        scale error, so the shift grows with the depth",
                 levels: vec![
-                    Level { label: "  -2.0 %", sensor: k(-0.02) },
-                    Level { label: "  -1.0 %", sensor: k(-0.01) },
-                    Level { label: "   0.0 % (nominal)", sensor: k(0.0) },
-                    Level { label: "  +1.0 %", sensor: k(0.01) },
-                    Level { label: "  +2.0 %", sensor: k(0.02) },
+                    Level {
+                        label: "  -2.0 %",
+                        sensor: k(-0.02),
+                    },
+                    Level {
+                        label: "  -1.0 %",
+                        sensor: k(-0.01),
+                    },
+                    Level {
+                        label: "   0.0 % (nominal)",
+                        sensor: k(0.0),
+                    },
+                    Level {
+                        label: "  +1.0 %",
+                        sensor: k(0.01),
+                    },
+                    Level {
+                        label: "  +2.0 %",
+                        sensor: k(0.02),
+                    },
                 ],
             },
             Axis {
@@ -1042,11 +1120,26 @@ impl Axis {
                 what: "the chirp a k-linearisation leaves behind: it spends the keyhole's \
                        peak over +-nu*z bins and moves the depth hardly at all",
                 levels: vec![
-                    Level { label: "   0 % (nominal)", sensor: skew(0.0) },
-                    Level { label: "   1 %", sensor: skew(0.01) },
-                    Level { label: "   2 %", sensor: skew(0.02) },
-                    Level { label: "   5 %", sensor: skew(0.05) },
-                    Level { label: "  10 %", sensor: skew(0.10) },
+                    Level {
+                        label: "   0 % (nominal)",
+                        sensor: skew(0.0),
+                    },
+                    Level {
+                        label: "   1 %",
+                        sensor: skew(0.01),
+                    },
+                    Level {
+                        label: "   2 %",
+                        sensor: skew(0.02),
+                    },
+                    Level {
+                        label: "   5 %",
+                        sensor: skew(0.05),
+                    },
+                    Level {
+                        label: "  10 %",
+                        sensor: skew(0.10),
+                    },
                 ],
             },
             Axis {
@@ -1055,11 +1148,26 @@ impl Axis {
                        keyhole's amplitude: a precision term at the low levels, a false depth \
                        at the high ones",
                 levels: vec![
-                    Level { label: "  0.1 %", sensor: noise(0.001) },
-                    Level { label: "  1 % (nominal)", sensor: noise(0.01) },
-                    Level { label: " 10 %", sensor: noise(0.10) },
-                    Level { label: " 50 %", sensor: noise(0.50) },
-                    Level { label: "200 %", sensor: noise(2.00) },
+                    Level {
+                        label: "  0.1 %",
+                        sensor: noise(0.001),
+                    },
+                    Level {
+                        label: "  1 % (nominal)",
+                        sensor: noise(0.01),
+                    },
+                    Level {
+                        label: " 10 %",
+                        sensor: noise(0.10),
+                    },
+                    Level {
+                        label: " 50 %",
+                        sensor: noise(0.50),
+                    },
+                    Level {
+                        label: "200 %",
+                        sensor: noise(2.00),
+                    },
                 ],
             },
             Axis {
@@ -1068,13 +1176,34 @@ impl Axis {
                        (sim::MachineError's definition); the law acts on the report, so the \
                        loop answers a bias it cannot see",
                 levels: vec![
-                    Level { label: "-320 um", sensor: bias(-320.0) },
-                    Level { label: "-160 um", sensor: bias(-160.0) },
-                    Level { label: " -80 um", sensor: bias(-80.0) },
-                    Level { label: "   0 um (nominal)", sensor: bias(0.0) },
-                    Level { label: " +80 um", sensor: bias(80.0) },
-                    Level { label: "+160 um", sensor: bias(160.0) },
-                    Level { label: "+320 um", sensor: bias(320.0) },
+                    Level {
+                        label: "-320 um",
+                        sensor: bias(-320.0),
+                    },
+                    Level {
+                        label: "-160 um",
+                        sensor: bias(-160.0),
+                    },
+                    Level {
+                        label: " -80 um",
+                        sensor: bias(-80.0),
+                    },
+                    Level {
+                        label: "   0 um (nominal)",
+                        sensor: bias(0.0),
+                    },
+                    Level {
+                        label: " +80 um",
+                        sensor: bias(80.0),
+                    },
+                    Level {
+                        label: "+160 um",
+                        sensor: bias(160.0),
+                    },
+                    Level {
+                        label: "+320 um",
+                        sensor: bias(320.0),
+                    },
                 ],
             },
             Axis {
@@ -1082,10 +1211,22 @@ impl Axis {
                 what: "the sensor's own resolution, not an error: the k-grid is derived from \
                        it, so a finer bin is a narrower imaged range",
                 levels: vec![
-                    Level { label: "  4 um", sensor: bin(4.0) },
-                    Level { label: "  8 um (nominal)", sensor: bin(8.0) },
-                    Level { label: " 16 um", sensor: bin(16.0) },
-                    Level { label: " 32 um", sensor: bin(32.0) },
+                    Level {
+                        label: "  4 um",
+                        sensor: bin(4.0),
+                    },
+                    Level {
+                        label: "  8 um (nominal)",
+                        sensor: bin(8.0),
+                    },
+                    Level {
+                        label: " 16 um",
+                        sensor: bin(16.0),
+                    },
+                    Level {
+                        label: " 32 um",
+                        sensor: bin(32.0),
+                    },
                 ],
             },
             Axis {
@@ -1168,32 +1309,66 @@ fn print_header(plan: &Plan, nominal: &Run) {
     let n = plan.config.mesh.n;
     let band = sensor.band_nm(n);
     let laser = Actuator::new(seam.base_power_w, &plan.sources);
-    println!("WeldScope virtual OCT error propagation — four sensor errors through the station loop");
+    println!(
+        "WeldScope virtual OCT error propagation — four sensor errors through the station loop"
+    );
     println!("{DISCLAIMER}");
     println!();
-    println!("  the seam      {SCENARIO}: {} um stack, {} mm/s, {} W nominal",
-        seam.joint_um.0 + seam.joint_um.1, seam.speed_mm_s, seam.base_power_w);
-    println!("  the setpoint  {:.1} um = the depth the nominal operating point produces \
-        ({:.0} W delivered), i.e. bin {} of the nominal axis", seam.setpoint_um,
-        laser.delivered_w(), nominal.target_bin);
-    println!("  the stimulus  spatter {:.0} um at {:.0} Hz — the scenario's own, and the only \
-        disturbance kept", seam.spatter_amp_um, seam.spatter_freq_hz);
-    println!("  the loop      {WINDOWS} control windows x {WINDOW} A-scans = {} A-scans = \
-        {:.2} ms of seam at {} kHz", WINDOWS * WINDOW,
-        WINDOWS as f64 * plan.config.window_s() * 1.0e3, plan.config.rate_hz() / 1.0e3);
-    println!("  the law       fpgasim::control's P law: {GAIN_PER_BIN:.3} per bin, clamped to \
+    println!(
+        "  the seam      {SCENARIO}: {} um stack, {} mm/s, {} W nominal",
+        seam.joint_um.0 + seam.joint_um.1,
+        seam.speed_mm_s,
+        seam.base_power_w
+    );
+    println!(
+        "  the setpoint  {:.1} um = the depth the nominal operating point produces \
+        ({:.0} W delivered), i.e. bin {} of the nominal axis",
+        seam.setpoint_um,
+        laser.delivered_w(),
+        nominal.target_bin
+    );
+    println!(
+        "  the stimulus  spatter {:.0} um at {:.0} Hz — the scenario's own, and the only \
+        disturbance kept",
+        seam.spatter_amp_um, seam.spatter_freq_hz
+    );
+    println!(
+        "  the loop      {WINDOWS} control windows x {WINDOW} A-scans = {} A-scans = \
+        {:.2} ms of seam at {} kHz",
+        WINDOWS * WINDOW,
+        WINDOWS as f64 * plan.config.window_s() * 1.0e3,
+        plan.config.rate_hz() / 1.0e3
+    );
+    println!(
+        "  the law       fpgasim::control's P law: {GAIN_PER_BIN:.3} per bin, clamped to \
         {MAX_ADJUST:.2}; the laser: {:.0} ms lag, {}-{:.0} W band, {:.0} W step",
-        laser.tau_s() * 1.0e3, plan.band.0, plan.band.1, laser.step_limit_w());
-    println!("  the sensor    n = {LOOP_MESH_N} k-samples, dz = {:.0} um -> dk = {:.4} rad/um, \
+        laser.tau_s() * 1.0e3,
+        plan.band.0,
+        plan.band.1,
+        laser.step_limit_w()
+    );
+    println!(
+        "  the sensor    n = {LOOP_MESH_N} k-samples, dz = {:.0} um -> dk = {:.4} rad/um, \
         band {:.0}-{:.0} nm at {CENTRE_WAVELENGTH_NM:.0} nm, imaged range {:.0} um, \
-        group index {GROUP_INDEX:.1}", sensor.depth_bin_um, sensor.dk_per_um(n), band.0, band.1,
-        sensor.range_um(n));
-    println!("  the dark rule a peak below {:.3} = {:.0} % of this bench's full return ({:.2} at \
-        the setpoint) is no depth", nominal.dark_floor, MIN_MEASURABLE_FRACTION * 100.0,
-        nominal.full_return);
-    println!("  the wrong rule a reported depth further than {WRONG_BINS:.1} bins = {:.0} um from \
+        group index {GROUP_INDEX:.1}",
+        sensor.depth_bin_um,
+        sensor.dk_per_um(n),
+        band.0,
+        band.1,
+        sensor.range_um(n)
+    );
+    println!(
+        "  the dark rule a peak below {:.3} = {:.0} % of this bench's full return ({:.2} at \
+        the setpoint) is no depth",
+        nominal.dark_floor,
+        MIN_MEASURABLE_FRACTION * 100.0,
+        nominal.full_return
+    );
+    println!(
+        "  the wrong rule a reported depth further than {WRONG_BINS:.1} bins = {:.0} um from \
         the depth the A-scan was written at is a wrong depth",
-        WRONG_BINS * sensor.depth_bin_um);
+        WRONG_BINS * sensor.depth_bin_um
+    );
     println!();
 }
 
@@ -1215,24 +1390,47 @@ fn print_axes(axes: &[Axis]) {
 fn print_trace(nominal: &Run) {
     println!("1b. The nominal seam, window by window (every {TRACE_STRIDE}th of the {WINDOWS})");
     println!();
-    println!("     {:>5} {:>6} {:>9} {:>9} {:>9} {:>9} {:>11} {:>5} {:>8} {:>9}", "win",
-        "frame", "t us", "true um", "shown um", "report um", "class", "conf", "deliv. W",
-        "cmd W");
+    println!(
+        "     {:>5} {:>6} {:>9} {:>9} {:>9} {:>9} {:>11} {:>5} {:>8} {:>9}",
+        "win",
+        "frame",
+        "t us",
+        "true um",
+        "shown um",
+        "report um",
+        "class",
+        "conf",
+        "deliv. W",
+        "cmd W"
+    );
     for w in (0..nominal.windows.len()).step_by(TRACE_STRIDE) {
         let window = &nominal.windows[w];
         let scan = &nominal.scans[(w + 1) * WINDOW - 1];
-        println!("     {:>5} {:>6} {:>9.1} {:>9.1} {:>9.1} {:>9.1} {:>11} {:>5.2} {:>8.1} \
-            {:>9.1}", window.index, scan.frame, scan.t_s * 1.0e6, scan.true_um, scan.shown_um,
-            scan.reported_um.unwrap_or(0.0), window.class, f64::from(window.confidence),
-            scan.delivered_w, window.command_w);
+        println!(
+            "     {:>5} {:>6} {:>9.1} {:>9.1} {:>9.1} {:>9.1} {:>11} {:>5.2} {:>8.1} \
+            {:>9.1}",
+            window.index,
+            scan.frame,
+            scan.t_s * 1.0e6,
+            scan.true_um,
+            scan.shown_um,
+            scan.reported_um.unwrap_or(0.0),
+            window.class,
+            f64::from(window.confidence),
+            scan.delivered_w,
+            window.command_w
+        );
     }
     println!();
-    println!("     the class column is pinned at `incomplete` on this seam, and that is a \
+    println!(
+        "     the class column is pinned at `incomplete` on this seam, and that is a \
         property of the chain rather than of the sensor: `chain::PENE_THRESH` is 250 bins of the \
         legacy 5 um scale (1.25 mm) while this keyhole sits at bin {} of the loop's 8 um axis, \
         so the window's penetration ratio is 0 on every row and the verdict rests on the mean \
         and the scatter alone. A scale mismatch between the chain's bin-domain thresholds and \
-        the loop's depth axis, printed rather than tuned away.", nominal.target_bin);
+        the loop's depth axis, printed rather than tuned away.",
+        nominal.target_bin
+    );
     println!();
 }
 
@@ -1241,25 +1439,61 @@ fn print_trace(nominal: &Run) {
 fn print_axis(number: usize, axis: &Axis, levels: &[Run], nominal: &Run, plan: &Plan) {
     println!("2.{number}  {} — {}", axis.name, axis.what);
     println!();
-    println!("     {:<20} {:>9} {:>9} {:>9} {:>7} {:>7} {:>7} {:>7} {:>7} {:>7} {:>5} {:>7}",
-        "level", "shift um", "scatter", "wrong", "class", "action", "clip", "band", "dark",
-        "clamp", "conf", "in-tol");
-    println!("     {:<20} {:>9} {:>9} {:>9} {:>7} {:>7} {:>7} {:>7} {:>7} {:>7} {:>5} {:>7}",
-        "", "", "um", "frac", "chg", "chg", "frac", "frac", "frac", "frac", "", "frac");
+    println!(
+        "     {:<20} {:>9} {:>9} {:>9} {:>7} {:>7} {:>7} {:>7} {:>7} {:>7} {:>5} {:>7}",
+        "level",
+        "shift um",
+        "scatter",
+        "wrong",
+        "class",
+        "action",
+        "clip",
+        "band",
+        "dark",
+        "clamp",
+        "conf",
+        "in-tol"
+    );
+    println!(
+        "     {:<20} {:>9} {:>9} {:>9} {:>7} {:>7} {:>7} {:>7} {:>7} {:>7} {:>5} {:>7}",
+        "", "", "um", "frac", "chg", "chg", "frac", "frac", "frac", "frac", "", "frac"
+    );
     for run in levels {
         let (class, action) = changes(run, nominal);
-        println!("     {:<20} {:>9.1} {:>9.1} {:>9.3} {:>7} {:>7} {:>7.3} {:>7.3} {:>7.3} \
+        println!(
+            "     {:<20} {:>9.1} {:>9.1} {:>9.3} {:>7} {:>7} {:>7.3} {:>7.3} {:>7.3} \
             {:>7.3} {:>5.2} {:>7.3}",
-            run.label.trim(), run.shift_um(), run.scatter_um(), run.wrong_frac(), class, action,
-            run.clipped_frac(), run.band_edge_frac(plan.band), run.dark_frac(),
-            run.clamped_frac(), run.mean_confidence(), plan.in_tolerance(run));
+            run.label.trim(),
+            run.shift_um(),
+            run.scatter_um(),
+            run.wrong_frac(),
+            class,
+            action,
+            run.clipped_frac(),
+            run.band_edge_frac(plan.band),
+            run.dark_frac(),
+            run.clamped_frac(),
+            run.mean_confidence(),
+            plan.in_tolerance(run)
+        );
     }
     println!();
-    println!("     {:<20} {:>9} {:>9} {:>9} {:>9} {:>13} {:>6} {:>8} {:<26}", "level", "true end",
-        "reported", "stn err", "mean|err|", "command span", "peak", "deliv. W",
-        "classes of the windows");
-    println!("     {:<20} {:>9} {:>9} {:>9} {:>9} {:>13} {:>6} {:>8} {:<26}", "", "um",
-        "mean um", "um", "um", "W", "frac", "end", "");
+    println!(
+        "     {:<20} {:>9} {:>9} {:>9} {:>9} {:>13} {:>6} {:>8} {:<26}",
+        "level",
+        "true end",
+        "reported",
+        "stn err",
+        "mean|err|",
+        "command span",
+        "peak",
+        "deliv. W",
+        "classes of the windows"
+    );
+    println!(
+        "     {:<20} {:>9} {:>9} {:>9} {:>9} {:>13} {:>6} {:>8} {:<26}",
+        "", "um", "mean um", "um", "um", "W", "frac", "end", ""
+    );
     for run in levels {
         let classes: Vec<String> = run
             .class_counts()
@@ -1267,12 +1501,22 @@ fn print_axis(number: usize, axis: &Axis, levels: &[Run], nominal: &Run, plan: &
             .filter(|(_, count)| *count > 0)
             .map(|(class, count)| format!("{class}:{count}"))
             .collect();
-        println!("     {:<20} {:>9.1} {:>9.1} {:>9.1} {:>9.1} {:>13} {:>6.2} {:>8.1} {:<26}",
-            run.label.trim(), run.end_true_um, run.mean_reported_um(),
+        println!(
+            "     {:<20} {:>9.1} {:>9.1} {:>9.1} {:>9.1} {:>13} {:>6.2} {:>8.1} {:<26}",
+            run.label.trim(),
+            run.end_true_um,
+            run.mean_reported_um(),
             run.mean_reported_um() - mean(run.scans.iter().map(|s| s.true_um)),
             run.mean_abs_err_um(),
-            format!("{:.1}-{:.1}", run.command_span_w().0, run.command_span_w().1),
-            run.mean_peak_frac(), run.end_delivered_w, classes.join(" "));
+            format!(
+                "{:.1}-{:.1}",
+                run.command_span_w().0,
+                run.command_span_w().1
+            ),
+            run.mean_peak_frac(),
+            run.end_delivered_w,
+            classes.join(" ")
+        );
     }
     println!();
     println!("     reading: {}", reading(axis, levels, nominal, plan));
@@ -1297,18 +1541,25 @@ fn reading(axis: &Axis, levels: &[Run], nominal: &Run, plan: &Plan) -> String {
         "k-grid misalignment" => {
             let lo = level(levels, "-2.0 %");
             let hi = level(levels, "+2.0 %");
-            format!("a -2 % k-step error is {:.1} um ({:.1} bins) and a +2 % one {:+.1} um \
+            format!(
+                "a -2 % k-step error is {:.1} um ({:.1} bins) and a +2 % one {:+.1} um \
                 ({:.1} bins) at this depth — the shift is the depth times the error, so it grows \
                 with the keyhole — and the loop answers it in {} of {WINDOWS} windows, \
                 which moves the true depth by {:+.1} and {:+.1} um",
-                lo.shift_um(), lo.shift_um() / dz, hi.shift_um(), hi.shift_um() / dz,
-                actions(hi), lo.end_true_um - nominal.end_true_um,
-                hi.end_true_um - nominal.end_true_um)
+                lo.shift_um(),
+                lo.shift_um() / dz,
+                hi.shift_um(),
+                hi.shift_um() / dz,
+                actions(hi),
+                lo.end_true_um - nominal.end_true_um,
+                hi.end_true_um - nominal.end_true_um
+            )
         }
         "k-grid nonlinearity" => {
             let mid = level(levels, "5 %");
             let top = level(levels, "10 %");
-            format!("up to 5 % nothing but the return moves: the depth stays at {:+.1} um, no \
+            format!(
+                "up to 5 % nothing but the return moves: the depth stays at {:+.1} um, no \
                 class and no action changes, and the peak falls from {:.2} to {:.2} of the full \
                 return — the peak fraction is the one KPI that sees this error at all; at 10 % the \
                 surface return at bin 0 — which a zero-depth reflector keeps, having no frequency \
@@ -1316,35 +1567,50 @@ fn reading(axis: &Axis, levels: &[Run], nominal: &Run, plan: &Plan) -> String {
                 {:.0} % of the A-scans report a wrong depth, {:.0} % of the windows clip the \
                 law's request and {:.0} % sit at the band's edge, and nothing goes dark: \
                 {:.0} % dark, {:.2} mean confidence",
-                mid.shift_um(), nominal.mean_peak_frac(), mid.mean_peak_frac(),
-                100.0 * top.wrong_frac(), 100.0 * top.clipped_frac(),
-                100.0 * top.band_edge_frac(band), 100.0 * top.dark_frac(),
-                top.mean_confidence())
+                mid.shift_um(),
+                nominal.mean_peak_frac(),
+                mid.mean_peak_frac(),
+                100.0 * top.wrong_frac(),
+                100.0 * top.clipped_frac(),
+                100.0 * top.band_edge_frac(band),
+                100.0 * top.dark_frac(),
+                top.mean_confidence()
+            )
         }
         "noise" => {
             let mid = level(levels, "50 %");
             let top = level(levels, "200 %");
-            format!("up to 50 % noise nothing moves: the depth stays at {:+.1} um and the scatter \
+            format!(
+                "up to 50 % noise nothing moves: the depth stays at {:+.1} um and the scatter \
                 at {:.1} um against the nominal {:.1} um, because a depth is a whole bin and a \
                 perturbation smaller than the gap between two bins cannot move it — noise is \
                 invisible to this station until it competes with the peak; at 200 % — the noise is \
                 twice the keyhole's amplitude — one A-scan in {:.0} reports a wrong depth, the \
                 class changes on {} of {WINDOWS} windows and {:.0} % of the windows clip",
-                mid.shift_um(), mid.scatter_um(), nominal.scatter_um(),
-                1.0 / top.wrong_frac().max(1e-9), changes(top, nominal).0,
-                100.0 * top.clipped_frac())
+                mid.shift_um(),
+                mid.scatter_um(),
+                nominal.scatter_um(),
+                1.0 / top.wrong_frac().max(1e-9),
+                changes(top, nominal).0,
+                100.0 * top.clipped_frac()
+            )
         }
         "calibration bias" => {
             let lo = level(levels, "-320 um");
             let hi = level(levels, "+320 um");
-            format!("the report moves by exactly the bias ({:+.1} and {:+.1} um) while the \
+            format!(
+                "the report moves by exactly the bias ({:+.1} and {:+.1} um) while the \
                 chain's own measurement does not move at all, and because the law acts on the \
                 report the loop drives the true depth {:+.1} and {:+.1} um away from where it was \
                 and sits at the band's edge on {:.0} and {:.0} % of the windows: the loop is \
                 answering an error it cannot see",
-                lo.shift_um(), hi.shift_um(), lo.end_true_um - nominal.end_true_um,
+                lo.shift_um(),
+                hi.shift_um(),
+                lo.end_true_um - nominal.end_true_um,
                 hi.end_true_um - nominal.end_true_um,
-                100.0 * lo.band_edge_frac(band), 100.0 * hi.band_edge_frac(band))
+                100.0 * lo.band_edge_frac(band),
+                100.0 * hi.band_edge_frac(band)
+            )
         }
         "depth-bin quantisation" => {
             let fine = level(levels, "4 um");
@@ -1366,12 +1632,17 @@ fn reading(axis: &Axis, levels: &[Run], nominal: &Run, plan: &Plan) -> String {
         _ => {
             let plausible = level(levels, "plausible");
             let worst = level(levels, "worst");
-            format!("the plausible stack is its bias ({:+.1} um of the {:+.1} um shift, {} of {} \
+            format!(
+                "the plausible stack is its bias ({:+.1} um of the {:+.1} um shift, {} of {} \
                 actions changed) with the other three errors lost inside it; the worst stack's \
                 clamp ({:.0} % of the A-scans) hands the controller a depth it trusts, so the \
                 errors do not add — they hide",
-                plausible.sensor.calibration_bias_um, plausible.shift_um(), actions(plausible),
-                WINDOWS, 100.0 * worst.clamped_frac())
+                plausible.sensor.calibration_bias_um,
+                plausible.shift_um(),
+                actions(plausible),
+                WINDOWS,
+                100.0 * worst.clamped_frac()
+            )
         }
     }
 }
@@ -1428,8 +1699,10 @@ const KPIS: [(&str, KpiFn); 10] = [
 fn print_ranking(runs: &[(&Axis, Vec<Run>)], nominal: &Run, plan: &Plan) {
     println!("3. Which error moves which KPI most — the largest change from the nominal run");
     println!();
-    println!("     {:<26} {:>12} {:<28} {:>26}", "KPI", "largest", "axis / level",
-        "nominal -> level");
+    println!(
+        "     {:<26} {:>12} {:<28} {:>26}",
+        "KPI", "largest", "axis / level", "nominal -> level"
+    );
     for (name, kpi) in KPIS {
         let nominal_value = kpi(nominal, nominal, plan);
         let mut best: Option<(f64, &str, &str, f64)> = None;
@@ -1452,10 +1725,18 @@ fn print_ranking(runs: &[(&Axis, Vec<Run>)], nominal: &Run, plan: &Plan) {
             }
         }
         let (delta, axis, level, value) = best.expect("the sweep has non-nominal levels");
-        let tie = if tied > 0 { format!(" (tied with {tied} more)") } else { String::new() };
-        println!("     {:<26} {:>+12.3} {:<28} {:>26}", name, delta,
+        let tie = if tied > 0 {
+            format!(" (tied with {tied} more)")
+        } else {
+            String::new()
+        };
+        println!(
+            "     {:<26} {:>+12.3} {:<28} {:>26}",
+            name,
+            delta,
             format!("{axis} / {level}{tie}"),
-            format!("{} -> {}", fmt_kpi(nominal_value), fmt_kpi(value)));
+            format!("{} -> {}", fmt_kpi(nominal_value), fmt_kpi(value))
+        );
     }
     println!();
 }
@@ -1487,54 +1768,87 @@ fn print_checks(runs: &[(&Axis, Vec<Run>)], nominal: &Run, replay: &Run) {
 
     println!("4. The checks this run asserts on its own output");
     println!();
-    check("the chain reads the depth it was written",
+    check(
+        "the chain reads the depth it was written",
         nominal.worst_um() <= 2.0 * dz,
-        format!("worst {:.1} um = {:.2} bins over {} A-scans", nominal.worst_um(),
-            nominal.worst_um() / dz, nominal.scans.len()));
-    check("the nominal sensor neither darkens nor misplaces a depth",
+        format!(
+            "worst {:.1} um = {:.2} bins over {} A-scans",
+            nominal.worst_um(),
+            nominal.worst_um() / dz,
+            nominal.scans.len()
+        ),
+    );
+    check(
+        "the nominal sensor neither darkens nor misplaces a depth",
         nominal.dark() == 0 && nominal.wrong() == 0,
-        format!("{} dark, {} wrong of {}", nominal.dark(), nominal.wrong(), nominal.scans.len()));
+        format!(
+            "{} dark, {} wrong of {}",
+            nominal.dark(),
+            nominal.wrong(),
+            nominal.scans.len()
+        ),
+    );
 
     let k_levels = levels_of("k-grid misalignment");
-    check("a k-step scale error is a depth scale error",
+    check(
+        "a k-step scale error is a depth scale error",
         k_levels.iter().all(|r| {
             let expected = r.sensor.dk_scale_frac * mean(r.scans.iter().map(|s| s.shown_um));
             ((r.shift_um() - expected).abs() <= 1.5 * dz)
                 && (r.shift_um() * r.sensor.dk_scale_frac > 0.0)
         }),
-        format!("the shift follows z*eps within 1.5 bins and takes eps's sign, over {} levels",
-            k_levels.len()));
+        format!(
+            "the shift follows z*eps within 1.5 bins and takes eps's sign, over {} levels",
+            k_levels.len()
+        ),
+    );
 
     let skew_levels = levels_of("k-grid nonlinearity");
-    check("a k-grid nonlinearity spends the return and barely moves the depth",
+    check(
+        "a k-grid nonlinearity spends the return and barely moves the depth",
         skew_levels.iter().all(|r| {
             r.mean_peak_frac() < nominal.mean_peak_frac()
                 && (r.sensor.k_skew_frac > 0.05 || r.shift_um().abs() <= 1.5 * dz)
         }),
-        format!("the peak fraction falls below the nominal {:.3} at every level, and the shift \
-            stays inside 1.5 bins up to 5 %", nominal.mean_peak_frac()));
+        format!(
+            "the peak fraction falls below the nominal {:.3} at every level, and the shift \
+            stays inside 1.5 bins up to 5 %",
+            nominal.mean_peak_frac()
+        ),
+    );
 
     let noise_levels = levels_of("noise");
-    check("noise widens the depth and does not bias it",
+    check(
+        "noise widens the depth and does not bias it",
         noise_levels.iter().all(|r| {
             (r.sensor.noise_rel > 0.5 || r.shift_um().abs() <= 1.0 * dz)
                 && r.scatter_um() + 1e-9 >= nominal.scatter_um()
         }),
-        format!("the scatter never falls below the nominal {:.1} um, and the shift stays inside \
-            1 bin up to 50 % noise", nominal.scatter_um()));
+        format!(
+            "the scatter never falls below the nominal {:.1} um, and the shift stays inside \
+            1 bin up to 50 % noise",
+            nominal.scatter_um()
+        ),
+    );
 
     let bias_levels = levels_of("calibration bias");
-    check("a calibration bias moves the report exactly and the chain's own measurement not at all",
+    check(
+        "a calibration bias moves the report exactly and the chain's own measurement not at all",
         bias_levels.iter().all(|r| {
             ((r.shift_um() - r.sensor.calibration_bias_um).abs() <= 1.5 * dz)
                 && ((r.mean_measured_um() - mean(r.scans.iter().map(|s| s.shown_um))).abs()
                     <= 1.5 * dz)
         }),
-        format!("the reported shift follows the bias within 1.5 bins while measured - shown stays \
-            inside 1.5 bins, over {} levels", bias_levels.len()));
+        format!(
+            "the reported shift follows the bias within 1.5 bins while measured - shown stays \
+            inside 1.5 bins, over {} levels",
+            bias_levels.len()
+        ),
+    );
 
     let bin_levels = levels_of("depth-bin quantisation");
-    check("the depth bin quantises the report and trades range for resolution",
+    check(
+        "the depth bin quantises the report and trades range for resolution",
         bin_levels.iter().all(|r| {
             let bin_um = r.sensor.depth_bin_um;
             let whole = r.scans.iter().filter(|s| s.reported_um.is_some()).all(|s| {
@@ -1543,12 +1857,18 @@ fn print_checks(runs: &[(&Axis, Vec<Run>)], nominal: &Run, replay: &Run) {
             });
             whole && (bin_um >= f64::from(LOOP_DEPTH_BIN_UM) || r.clamped_frac() >= 0.9)
         }),
-        format!("every reported depth is a whole multiple of its bin, and the 4 um bin clamps at \
+        format!(
+            "every reported depth is a whole multiple of its bin, and the 4 um bin clamps at \
             least 90 % of the seam (range {:.0} um against a {:.1} um keyhole)",
-            Sensor::nominal().with_depth_bin_um(4.0).range_um(LOOP_MESH_N),
-            nominal.mean_reported_um()));
+            Sensor::nominal()
+                .with_depth_bin_um(4.0)
+                .range_um(LOOP_MESH_N),
+            nominal.mean_reported_um()
+        ),
+    );
 
-    check("the chain answered every A-scan of every run, and the queue kept up",
+    check(
+        "the chain answered every A-scan of every run, and the queue kept up",
         runs.iter().all(|(_, levels)| {
             levels.iter().all(|r| {
                 r.scans.len() == WINDOWS * WINDOW
@@ -1556,41 +1876,50 @@ fn print_checks(runs: &[(&Axis, Vec<Run>)], nominal: &Run, replay: &Run) {
                     && r.windows.iter().map(|w| w.drops).sum::<usize>() == 0
             })
         }),
-        format!("{} A-scans and {WINDOWS} windows per run, 0 drops", WINDOWS * WINDOW));
+        format!(
+            "{} A-scans and {WINDOWS} windows per run, 0 drops",
+            WINDOWS * WINDOW
+        ),
+    );
 
-    check("no axis here silences the station",
-        runs.iter().all(|(_, levels)| levels.iter().all(|r| r.dark() == 0)),
+    check(
+        "no axis here silences the station",
+        runs.iter()
+            .all(|(_, levels)| levels.iter().all(|r| r.dark() == 0)),
         "0 dark A-scans on every row: these errors move a depth, they do not remove the return"
-            .to_string());
+            .to_string(),
+    );
 
-    check("the station reproduces itself",
+    check(
+        "the station reproduces itself",
         replay.scans.len() == nominal.scans.len()
-            && replay
-                .scans
-                .iter()
-                .zip(&nominal.scans)
-                .all(|(a, b)| {
-                    a.reported_um == b.reported_um
-                        && a.class == b.class
-                        && a.peak_amp == b.peak_amp
-                })
+            && replay.scans.iter().zip(&nominal.scans).all(|(a, b)| {
+                a.reported_um == b.reported_um && a.class == b.class && a.peak_amp == b.peak_amp
+            })
             && replay
                 .windows
                 .iter()
                 .zip(&nominal.windows)
                 .all(|(a, b)| a.action.laser_power_w == b.action.laser_power_w),
-        "the nominal seam run twice: identical depths, peaks, classes and actions".to_string());
+        "the nominal seam run twice: identical depths, peaks, classes and actions".to_string(),
+    );
 
     let worst_wrong = runs
         .iter()
         .flat_map(|(_, levels)| levels.iter().map(|r| r.wrong()))
         .max()
         .unwrap_or(0);
-    check("the sweep exercises something", worst_wrong > 0,
-        format!("{worst_wrong} wrong-depth A-scans on the worst row"));
+    check(
+        "the sweep exercises something",
+        worst_wrong > 0,
+        format!("{worst_wrong} wrong-depth A-scans on the worst row"),
+    );
 
     if !failures.is_empty() {
-        panic!("the error-propagation checks failed:\n  - {}", failures.join("\n  - "));
+        panic!(
+            "the error-propagation checks failed:\n  - {}",
+            failures.join("\n  - ")
+        );
     }
     println!();
 }
@@ -1601,11 +1930,17 @@ fn print_cost(started: Instant, runs_s: f64, runs: &[(&Axis, Vec<Run>)]) {
     let ascans = (levels + 2) * WINDOWS * WINDOW;
     println!("5. Cost, measured on this machine and not a benchmark");
     println!();
-    println!("     {} runs ({} swept levels + the nominal run and its replay), {WINDOWS} x \
-        {WINDOW} = {} A-scans each, {ascans} A-scans in all", levels + 2, levels,
-        WINDOWS * WINDOW);
-    println!("     {runs_s:.1} s for the runs, {:.1} s for the whole example",
-        started.elapsed().as_secs_f64());
+    println!(
+        "     {} runs ({} swept levels + the nominal run and its replay), {WINDOWS} x \
+        {WINDOW} = {} A-scans each, {ascans} A-scans in all",
+        levels + 2,
+        levels,
+        WINDOWS * WINDOW
+    );
+    println!(
+        "     {runs_s:.1} s for the runs, {:.1} s for the whole example",
+        started.elapsed().as_secs_f64()
+    );
     println!();
 }
 // ---------------------------------------------------------------------------
@@ -1651,7 +1986,10 @@ mod tests {
                 ((PI / (GROUP_INDEX * dk * n as f64)) - dz).abs() < 1e-12,
                 "dz {dz}: the k-grid does not close on the depth bin"
             );
-            assert!(sensor.band_nm(n).1 > sensor.band_nm(n).0, "dz {dz}: an empty band");
+            assert!(
+                sensor.band_nm(n).1 > sensor.band_nm(n).0,
+                "dz {dz}: an empty band"
+            );
         }
     }
 
@@ -1662,7 +2000,10 @@ mod tests {
         let nominal = Sensor::nominal();
         let dz = nominal.depth_bin_um;
         let (bin, _, _) = measure(nominal, 640.0, 1);
-        assert_eq!(bin, 80, "an aligned grid returns the depth it was written at");
+        assert_eq!(
+            bin, 80,
+            "an aligned grid returns the depth it was written at"
+        );
         for eps in [0.02, -0.02] {
             let (shifted, _, _) = measure(nominal.with_dk_scale_frac(eps), 640.0, 1);
             // The FFT reports the *nearest bin* to `z·(1+eps)`, so the peak sits
@@ -1675,13 +2016,17 @@ mod tests {
             let moved = (shifted as f64 - bin as f64) * dz;
             assert!(
                 ((moved - 640.0 * eps).abs() <= 1.5 * dz) && moved * eps > 0.0,
-                "eps {eps}: moved {moved} um, expected {} um", 640.0 * eps
+                "eps {eps}: moved {moved} um, expected {} um",
+                640.0 * eps
             );
         }
         // ... and it grows with the depth: the same error is worth half as much
         // at half the depth.
         let (shallow, _, _) = measure(nominal.with_dk_scale_frac(0.02), 320.0, 1);
-        assert_eq!(shallow, 41, "eps +2 %: 320 um moves by one bin, 640 um by two");
+        assert_eq!(
+            shallow, 41,
+            "eps +2 %: 320 um moves by one bin, 640 um by two"
+        );
     }
 
     /// A k-grid nonlinearity does not move the depth much — it spends the
@@ -1694,7 +2039,10 @@ mod tests {
         for nu in [0.01, 0.02, 0.05] {
             let (shifted, amp, _) = measure(nominal.with_k_skew_frac(nu), 640.0, 1);
             assert_eq!(shifted, bin, "nu {nu}: a nonlinearity moved the depth");
-            assert!(amp < last, "nu {nu}: the peak {amp} did not fall below {last}");
+            assert!(
+                amp < last,
+                "nu {nu}: the peak {amp} did not fall below {last}"
+            );
             last = amp;
         }
         // Past a few per cent the keyhole's peak falls under the surface return
@@ -1702,7 +2050,10 @@ mod tests {
         // frequency to chirp — and then the chain reports a *wrong* depth, not a
         // dark A-scan.
         let (collapsed, amp, _) = measure(nominal.with_k_skew_frac(0.10), 640.0, 1);
-        assert_eq!(collapsed, 0, "a strong nonlinearity hands the peak to bin 0");
+        assert_eq!(
+            collapsed, 0,
+            "a strong nonlinearity hands the peak to bin 0"
+        );
         assert!(amp > 0.0, "the surface return is a peak, not silence");
     }
 
@@ -1718,9 +2069,7 @@ mod tests {
         // level below the peak's own amplitude moves it.
         let depths = |noise: f64| -> Vec<f64> {
             (0..16)
-                .map(|seed| {
-                    measure(nominal.with_noise_rel(noise), 636.0, seed).0 as f64 * dz
-                })
+                .map(|seed| measure(nominal.with_noise_rel(noise), 636.0, seed).0 as f64 * dz)
                 .collect()
         };
         let quiet = depths(0.01);
@@ -1737,7 +2086,9 @@ mod tests {
         };
         assert!(
             var(&loud) > var(&quiet),
-            "the scatter did not grow: {} against {}", var(&loud), var(&quiet)
+            "the scatter did not grow: {} against {}",
+            var(&loud),
+            var(&quiet)
         );
     }
 
@@ -1758,7 +2109,10 @@ mod tests {
         for i in 0..256 {
             let a = quiet[i] - clean[i];
             let b = loud[i] - clean[i];
-            assert!((b - 2.0 * a).abs() < 1e-12, "k-sample {i}: not the same deviates");
+            assert!(
+                (b - 2.0 * a).abs() < 1e-12,
+                "k-sample {i}: not the same deviates"
+            );
         }
     }
 
@@ -1802,7 +2156,11 @@ mod tests {
         assert_eq!(fine.range_um(256), 460.8, "a finer bin is a narrower range");
         let (bin, _, clamped) = measure(fine, 640.0, 1);
         assert!(clamped, "4 um cannot image 640 um and must say so");
-        assert_eq!(bin as f64 * 4.0, 460.0, "the clamp lands on the last imageable bin");
+        assert_eq!(
+            bin as f64 * 4.0,
+            460.0,
+            "the clamp lands on the last imageable bin"
+        );
     }
 
     /// The station reports no depth below the dark floor and a whole depth above
@@ -1822,7 +2180,10 @@ mod tests {
         let silence = vec![0.0; mesh.n];
         let step = &run_pipeline(&mesh, &[silence], 80, 250_000.0, 0.0, 1).steps[0];
         assert!(step.peak_amp < floor, "silence cleared the dark floor");
-        assert!(full / floor >= 100.0, "the rule keeps a full return by 100x");
+        assert!(
+            full / floor >= 100.0,
+            "the rule keeps a full return by 100x"
+        );
     }
 
     /// The law acts on the *reported* depth, so a calibration bias becomes a
@@ -1839,11 +2200,15 @@ mod tests {
             peak_amp: 1.0,
         };
         let base = control::step(&profile(640.0), target, 650.0, 175.0);
-        assert!(base.is_base(650.0, 175.0), "on target the law holds the operating point");
+        assert!(
+            base.is_base(650.0, 175.0),
+            "on target the law holds the operating point"
+        );
         let biased = control::step(&profile(800.0), target, 650.0, 175.0);
         assert!(
             biased.laser_power_w < base.laser_power_w,
-            "a deeper report must ask for less power, got {}", biased.laser_power_w
+            "a deeper report must ask for less power, got {}",
+            biased.laser_power_w
         );
         assert_eq!(biased.defect.as_deref(), Some(control::DEFECT_DEEP));
         // 160 um is 20 bins, and the law's gain is per bin.

@@ -83,7 +83,12 @@ fn physical2d_runs_thickness_step_and_reports_finite_kpis() {
             assert!(v.is_finite(), "{field} is not finite: {v}");
         }
     }
-    for field in ["in_tolerance_frac", "saturation_frac", "dark_frac", "mean_confidence"] {
+    for field in [
+        "in_tolerance_frac",
+        "saturation_frac",
+        "dark_frac",
+        "mean_confidence",
+    ] {
         let v = kpis[field]
             .as_f64()
             .unwrap_or_else(|| panic!("{field} is not a number"));
@@ -124,7 +129,11 @@ fn physical2d_runs_thickness_step_and_reports_finite_kpis() {
 
     // It keeps the disclaimers every report owes, and adds the 2-D ones.
     let disclaimer = report["disclaimer"].as_str().expect("a disclaimer");
-    for owed in ["not a weld recipe", "RELATIVE", "NO PREDICTED WELD PENETRATION"] {
+    for owed in [
+        "not a weld recipe",
+        "RELATIVE",
+        "NO PREDICTED WELD PENETRATION",
+    ] {
         assert!(
             disclaimer.contains(owed),
             "the disclaimer must carry '{owed}'"
@@ -132,12 +141,10 @@ fn physical2d_runs_thickness_step_and_reports_finite_kpis() {
     }
     // The criterion it cannot see is not evaluated, and the report says which.
     assert_eq!(report["kpis"]["temp_exceeded"], false);
-    assert!(
-        report["temp_criterion"]
-            .as_str()
-            .unwrap()
-            .contains("NOT evaluated")
-    );
+    assert!(report["temp_criterion"]
+        .as_str()
+        .unwrap()
+        .contains("NOT evaluated"));
     // Every DOI it cites is the ledger's own.
     let sources = sim::Sources::load();
     for doi in report["sources"].as_array().expect("a sources list") {
@@ -199,7 +206,13 @@ fn physical2d_is_refused_where_its_kpis_would_be_misread() {
     }
     // And the default run is untouched by the flag's existence: the map, and not
     // a physical model.
-    let map = report_json(&["--scenario", "thickness-step", "--controller", "p", "--report"]);
+    let map = report_json(&[
+        "--scenario",
+        "thickness-step",
+        "--controller",
+        "p",
+        "--report",
+    ]);
     assert_eq!(map["model"], pipeline::LOOP_MODEL);
     assert_eq!(map["physical"], false);
     assert_eq!(map["plant"], "empirical map");

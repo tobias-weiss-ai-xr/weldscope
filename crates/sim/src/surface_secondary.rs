@@ -59,7 +59,11 @@ pub struct Reflectors {
 impl Reflectors {
     /// The reflectors of a keyhole at `keyhole_bin`.
     pub fn new(keyhole_bin: f32, surface_amp: f32, secondary_amp: f32) -> Self {
-        Self { keyhole_bin, surface_amp, secondary_amp }
+        Self {
+            keyhole_bin,
+            surface_amp,
+            secondary_amp,
+        }
     }
 
     /// The depth-domain amplitude at bin `b`, in units of the keyhole's peak:
@@ -81,7 +85,7 @@ impl Reflectors {
             (0.0, self.surface_amp),
             (2.0 * self.keyhole_bin, self.secondary_amp),
         ] {
-            if amp <= 0.0 || !(pos < half) || !pos.is_finite() {
+            if amp <= 0.0 || !pos.is_finite() || pos >= half {
                 continue;
             }
             let d1 = (bf - pos) / w;
@@ -109,13 +113,22 @@ mod tests {
     fn the_keyhole_is_always_the_dominant_reflector() {
         let r = Reflectors::new(80.0, DEFAULT_SURFACE_AMP, DEFAULT_SECONDARY_AMP);
         let keyhole = r.at(80, 512, 5.333);
-        assert!((keyhole - 1.0).abs() < 1e-3, "normalised to the keyhole: {keyhole}");
+        assert!(
+            (keyhole - 1.0).abs() < 1e-3,
+            "normalised to the keyhole: {keyhole}"
+        );
         // The surface is a quarter of it, the secondary a sixth, and both are
         // real peaks in their own right rather than shoulders of the keyhole.
         let surface = r.at(0, 512, 5.333);
         let secondary = r.at(160, 512, 5.333);
-        assert!((surface / keyhole - DEFAULT_SURFACE_AMP).abs() < 1e-3, "{surface}");
-        assert!((secondary / keyhole - DEFAULT_SECONDARY_AMP).abs() < 1e-3, "{secondary}");
+        assert!(
+            (surface / keyhole - DEFAULT_SURFACE_AMP).abs() < 1e-3,
+            "{surface}"
+        );
+        assert!(
+            (secondary / keyhole - DEFAULT_SECONDARY_AMP).abs() < 1e-3,
+            "{secondary}"
+        );
         assert!(keyhole > surface && surface > secondary);
         assert!(surface > r.at(1, 512, 5.333) && surface > r.at(20, 512, 5.333));
         assert!(secondary > r.at(159, 512, 5.333) && secondary > r.at(161, 512, 5.333));

@@ -826,8 +826,8 @@ impl StationModel2D {
         for i in 0..nz {
             for j in 0..nr {
                 let t_c = self.field.temperature_c(i, j).unwrap_or(self.cfg.ambient_c);
-                let factor = (1.0 + self.cfg.absorptivity_temp_coeff_1_k
-                    * (t_c - COEFFICIENT_REFERENCE_C))
+                let factor = (1.0
+                    + self.cfg.absorptivity_temp_coeff_1_k * (t_c - COEFFICIENT_REFERENCE_C))
                     .max(0.0);
                 abs_t[i * nr + j] = abs0[i * nr + j] * factor;
             }
@@ -844,9 +844,7 @@ impl StationModel2D {
         );
         // The lateral refresh of the moving source: v / L_adv.
         let refresh = (speed_mm_s * 1.0e-3) / advection_length_m;
-        let diag = self
-            .field
-            .step_implicit(dt_s, &source, refresh, marangoni);
+        let diag = self.field.step_implicit(dt_s, &source, refresh, marangoni);
         self.vapour_w = diag.vapour_energy_j / dt_s;
         self.peak_c = self.field.max_temperature_c();
         self.melt_m = self.field.melt_front_m();

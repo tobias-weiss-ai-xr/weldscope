@@ -17,9 +17,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 pub fn detect_result_json(points_json: &str) -> String {
     match parse_points(points_json) {
-        Some(points) if !points.is_empty() => {
-            to_json(&analyse(&points, &DetectConfig::default()))
-        }
+        Some(points) if !points.is_empty() => to_json(&analyse(&points, &DetectConfig::default())),
         _ => to_json(&DetectResult::missing()),
     }
 }

@@ -175,8 +175,8 @@ impl Bench {
         let depth_bin_um = PI / (GROUP_INDEX * dk_per_um * N as f64);
         // Coherence-gate FWHM of the synthetic source inside the synthetic
         // sample: 2 ln2 · λ0² / (π · n · Δλ). A labelled derived figure.
-        let axial_res_um = 2.0 * LN_2 * (lambda0_nm / 1000.0).powi(2)
-            / (PI * GROUP_INDEX * (fwhm_nm / 1000.0));
+        let axial_res_um =
+            2.0 * LN_2 * (lambda0_nm / 1000.0).powi(2) / (PI * GROUP_INDEX * (fwhm_nm / 1000.0));
 
         Bench {
             lambda_nm,
@@ -265,7 +265,9 @@ impl Lcg {
 /// Gate window `[gmin, gmax)` around an expected depth, in bins.
 fn gate(depth_bin_um: f64, depth_um: f64, depth_bins: usize) -> (usize, usize) {
     let expected = depth_um / depth_bin_um;
-    let gmin = (expected as usize).saturating_sub(GATE_HALF_WIDTH).max(DC_GUARD);
+    let gmin = (expected as usize)
+        .saturating_sub(GATE_HALF_WIDTH)
+        .max(DC_GUARD);
     let gmax = ((expected as usize) + GATE_HALF_WIDTH).min(depth_bins);
     (gmin, gmax)
 }
@@ -317,7 +319,11 @@ fn measure(bench: &Bench, depth_um: f64, seed: u64) -> Measurement {
         .peak_depth(&profile, DC_GUARD, oct.depth_bins)
         .map(f64::from);
 
-    Measurement { gated_bin, blind_bin, prominence_db: prominence_db(&profile, gmin, gmax) }
+    Measurement {
+        gated_bin,
+        blind_bin,
+        prominence_db: prominence_db(&profile, gmin, gmax),
+    }
 }
 
 /// Noise-free residual of one depth, with and without k-resampling.
@@ -335,17 +341,20 @@ fn control_residuals(bench: &Bench, depth_um: f64) -> (f64, f64) {
     let mut with_grid = SdOct::with_grid(N, PAD_LEN, reference.clone(), bench.grid.clone());
     let mut profile = vec![0.0; with_grid.depth_bins];
     with_grid.process(&sample, &mut profile);
-    let res_grid = (with_grid.peak_depth(&profile, gmin, gmax).expect("peak with k-grid") as f64
+    let res_grid = (with_grid
+        .peak_depth(&profile, gmin, gmax)
+        .expect("peak with k-grid") as f64
         - expected)
         * bench.depth_bin_um;
 
     let mut identity = SdOct::new(N, PAD_LEN, reference);
     let mut profile = vec![0.0; identity.depth_bins];
     identity.process(&sample, &mut profile);
-    let res_identity =
-        (identity.peak_depth(&profile, gmin, gmax).expect("peak with identity grid") as f64
-            - expected)
-            * bench.depth_bin_um;
+    let res_identity = (identity
+        .peak_depth(&profile, gmin, gmax)
+        .expect("peak with identity grid") as f64
+        - expected)
+        * bench.depth_bin_um;
 
     (res_grid, res_identity)
 }
@@ -387,7 +396,9 @@ fn main() {
         100.0 * READ_NOISE_REL,
         100.0 * SHOT_NOISE_REL
     );
-    println!("  noise        : added independently to the sample A-scan and to its reference A-scan");
+    println!(
+        "  noise        : added independently to the sample A-scan and to its reference A-scan"
+    );
     println!(
         "  depth bin    : {:.4} um/bin, derived as pi / (n * dk * N) from the k-grid \
          and the refractive index",
@@ -409,8 +420,16 @@ fn main() {
     println!();
     println!(
         "  {:>9} {:>10} {:>12} {:>10} {:>10} {:>9} {:>7} {:>4} {:>7} {:>7}",
-        "known um", "known bin", "measured um", "residual", "scatter", "u_total",
-        "|r|/u", "band", "blind", "promin."
+        "known um",
+        "known bin",
+        "measured um",
+        "residual",
+        "scatter",
+        "u_total",
+        "|r|/u",
+        "band",
+        "blind",
+        "promin."
     );
     println!(
         "  {:>9} {:>10} {:>12} {:>10} {:>10} {:>9} {:>7} {:>4} {:>7} {:>7}",
@@ -441,7 +460,8 @@ fn main() {
         prominence /= NOISE_SEEDS as f64;
 
         let mean_bin = bins.iter().sum::<f64>() / bins.len() as f64;
-        let var = bins.iter().map(|b| (b - mean_bin).powi(2)).sum::<f64>() / (bins.len() - 1) as f64;
+        let var =
+            bins.iter().map(|b| (b - mean_bin).powi(2)).sum::<f64>() / (bins.len() - 1) as f64;
         let scatter_um = var.sqrt() * bench.depth_bin_um;
         let measured_um = mean_bin * bench.depth_bin_um;
         let residual_um = measured_um - depth_um;
@@ -492,26 +512,26 @@ fn main() {
     let mut control_rows: Vec<String> = Vec::new();
     for (label, b) in [
         (format!("{LAMBDA_MAX_NM}-{LAMBDA_MIN_NM} nm"), &bench),
-        (format!("{CONTROL_LAMBDA_MAX_NM}-{CONTROL_LAMBDA_MIN_NM} nm"), &control),
+        (
+            format!("{CONTROL_LAMBDA_MAX_NM}-{CONTROL_LAMBDA_MIN_NM} nm"),
+            &control,
+        ),
     ] {
         for &frac in CONTROL_DEPTH_FRACTIONS.iter() {
             let depth_um = frac * b.depth_range_um;
             let (res_grid, res_identity) = control_residuals(b, depth_um);
             control_rows.push(format!(
                 "  {:>12} {:>9.1} {:>10.0} {:>12.3} {:>+13.3} {:>+12.3}",
-                label,
-                b.grid_skew_px,
-                depth_um,
-                b.depth_bin_um,
-                res_grid,
-                res_identity
+                label, b.grid_skew_px, depth_um, b.depth_bin_um, res_grid, res_identity
             ));
         }
     }
     for r in &control_rows {
         println!("{r}");
     }
-    println!("  (residuals in um, noise-free with an exact reference: the identity grid turns the k");
+    println!(
+        "  (residuals in um, noise-free with an exact reference: the identity grid turns the k"
+    );
     println!("   nonlinearity into a depth *scale* error, which stays under the peak picker's");
     println!("   quantisation at shallow depth on the narrow span and reaches whole depth bins");
     println!("   on the wider span; the explicit k-grid stays orders of magnitude below it)");
@@ -543,7 +563,9 @@ fn main() {
     println!(
         "  group refractive index : the generator and the extractor share {GROUP_INDEX}, so a wrong"
     );
-    println!("                          index cancels here. In a real bench a 1% index error would");
+    println!(
+        "                          index cancels here. In a real bench a 1% index error would"
+    );
     println!(
         "                          move the 2000 um target by {:.1} um, i.e. {:.1}x the band.",
         0.01 * 2000.0,
@@ -551,7 +573,9 @@ fn main() {
     );
     println!("  k-grid / pixel wavelengths: assumed exact; a real spectrometer calibration");
     println!("                          carries its own curve, fit and drift.");
-    println!("  source bandwidth / dispersion: assumed exact and non-dispersive; a real source has");
+    println!(
+        "  source bandwidth / dispersion: assumed exact and non-dispersive; a real source has"
+    );
     println!("                          a shape, and a real sample arm disperses.");
     println!();
     println!("NOT CALIBRATED. No measured k-grid, no measured A-scan, no cross-section and no");
@@ -571,7 +595,9 @@ fn main() {
     );
     println!();
     println!("SELF-CHECK PASS: every synthetic depth recovered inside its stated band.");
-    println!("Synthetic / not calibrated / no hardware validation / no predicted weld penetration.");
+    println!(
+        "Synthetic / not calibrated / no hardware validation / no predicted weld penetration."
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -585,12 +611,25 @@ mod tests {
     fn k_grid_is_monotonic_and_spans_the_pixel_grid() {
         let b = Bench::build();
         assert_eq!(b.grid.len(), N);
-        assert!((b.grid[0] - 0.0).abs() < 1e-3, "first uniform-k sample is pixel 0");
-        assert!((b.grid[N - 1] - (N - 1) as f32).abs() < 1e-3, "last sample is the last pixel");
+        assert!(
+            (b.grid[0] - 0.0).abs() < 1e-3,
+            "first uniform-k sample is pixel 0"
+        );
+        assert!(
+            (b.grid[N - 1] - (N - 1) as f32).abs() < 1e-3,
+            "last sample is the last pixel"
+        );
         for j in 1..N {
-            assert!(b.grid[j] >= b.grid[j - 1], "k-grid must not fold back at {j}");
+            assert!(
+                b.grid[j] >= b.grid[j - 1],
+                "k-grid must not fold back at {j}"
+            );
         }
-        assert!(b.grid_skew_px > 1.0, "the grid should be nonlinear, skew {}", b.grid_skew_px);
+        assert!(
+            b.grid_skew_px > 1.0,
+            "the grid should be nonlinear, skew {}",
+            b.grid_skew_px
+        );
         assert!(b.grid.iter().all(|g| *g >= 0.0 && *g <= (N - 1) as f32));
     }
 
@@ -631,7 +670,10 @@ mod tests {
         assert_ne!(a1, a3, "a new seed must give a new noise realisation");
         // The noise must be a perturbation, not the signal.
         let clean = b.sample_arm(500.0);
-        let dev: f64 = (0..N).map(|i| (a1[i] - clean[i]) as f64).map(|d| d * d).sum();
+        let dev: f64 = (0..N)
+            .map(|i| (a1[i] - clean[i]) as f64)
+            .map(|d| d * d)
+            .sum();
         let power: f64 = clean.iter().map(|v| *v as f64).map(|v| v * v).sum();
         assert!(dev / power < 0.05, "noise power ratio {}", dev / power);
     }

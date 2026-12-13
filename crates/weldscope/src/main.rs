@@ -1,13 +1,13 @@
-use core::{SdOct, SPEC_BINS, PAD_LEN};
+use core::{SdOct, PAD_LEN, SPEC_BINS};
 use features::FeatureExtractor;
 use sim::{Defect, KeyholeModel, SimConfig};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Child, Command};
 
-const WIN: usize = 80;          // feature window (1 ms @ 80 kHz)
+const WIN: usize = 80; // feature window (1 ms @ 80 kHz)
 const RATE: f64 = 80_000.0;
-const N_FRAMES: usize = 8000;   // 100 ms weld
+const N_FRAMES: usize = 8000; // 100 ms weld
 
 fn pids_dir() -> PathBuf {
     let d = PathBuf::from("data/pids");
@@ -64,11 +64,23 @@ fn cmd_run(cfg: &serde_json::Value) {
     );
     let dir = bin_dir();
     let mut kids = Vec::new();
-    kids.push(spawn("core", &format!("{dir}/core"), &[a.to_string(), c.to_string()]));
+    kids.push(spawn(
+        "core",
+        &format!("{dir}/core"),
+        &[a.to_string(), c.to_string()],
+    ));
     std::thread::sleep(std::time::Duration::from_millis(300));
-    kids.push(spawn("features", &format!("{dir}/features"), &[c.to_string(), f.to_string()]));
+    kids.push(spawn(
+        "features",
+        &format!("{dir}/features"),
+        &[c.to_string(), f.to_string()],
+    ));
     std::thread::sleep(std::time::Duration::from_millis(300));
-    kids.push(spawn("ai", &format!("{dir}/ai"), &[f.to_string(), s.to_string(), "ai/weights.json".into()]));
+    kids.push(spawn(
+        "ai",
+        &format!("{dir}/ai"),
+        &[f.to_string(), s.to_string(), "ai/weights.json".into()],
+    ));
     std::thread::sleep(std::time::Duration::from_millis(300));
     kids.push(spawn("acq", &format!("{dir}/acq"), &[format!("--out={a}")]));
     println!("weldscope: 4 modules running on ports {a}->{c}->{f}->{s}. Ctrl-C to stop.");
@@ -139,8 +151,12 @@ fn offline() {
             let t = (i as f64 - WIN as f64 / 2.0) * dt;
             let expected = label_at(&cfg.defects, t);
             let (pred, conf) = clf.predict(&features::to_vec(&f));
-            report.push_str(&format!("[{i:>4}] t={t:.4}s pred={pred:<12} conf={conf:.2} expected={expected}\n"));
-            if pred == expected { correct += 1; }
+            report.push_str(&format!(
+                "[{i:>4}] t={t:.4}s pred={pred:<12} conf={conf:.2} expected={expected}\n"
+            ));
+            if pred == expected {
+                correct += 1;
+            }
             total += 1;
         }
     }

@@ -61,7 +61,9 @@ fn accuracy(clf: &Classifier, steps: &[ChainStep], truths: &[String], temperatur
     for (step, truth) in steps.iter().zip(truths) {
         if let Some(f) = &step.features {
             let (class, _) = clf.predict_probs(&to_vec(f), temperature);
-            if class == *truth { correct += 1; }
+            if class == *truth {
+                correct += 1;
+            }
             n += 1;
         }
     }
@@ -104,9 +106,17 @@ fn main() {
     println!("WeldScope synthetic classifier reliability audit");
     println!("  recipe : battery-tab (250 kHz, 2048 frames)");
     println!("  labels : from the recipe defect windows, synthetic, not measured");
-    println!("  steps  : {} with a closed feature window", steps.iter().filter(|s| s.features.is_some()).count());
+    println!(
+        "  steps  : {} with a closed feature window",
+        steps.iter().filter(|s| s.features.is_some()).count()
+    );
     println!("  Brier  : T=1.00 -> {base_brier:.4}; T*={best_t:.2} -> {best_brier:.4}");
-    println!("  accuracy: T=1.00 -> {:.3}; T*={:.2} -> {:.3}", accuracy(&clf, &steps, &truths, 1.0), best_t, accuracy(&clf, &steps, &truths, best_t));
+    println!(
+        "  accuracy: T=1.00 -> {:.3}; T*={:.2} -> {:.3}",
+        accuracy(&clf, &steps, &truths, 1.0),
+        best_t,
+        accuracy(&clf, &steps, &truths, best_t)
+    );
     println!();
     println!("  reliability table at T*={best_t:.2}:");
     println!("  bin     n   mean confidence   accuracy");
@@ -121,19 +131,30 @@ fn main() {
             let b = (c * 10.0).floor().min(9.0) as usize;
             counts[b] += 1;
             conf_sum[b] += c;
-            if class == *truth { correct[b] += 1; }
+            if class == *truth {
+                correct[b] += 1;
+            }
         }
     }
     for b in 0..10 {
-        if counts[b] == 0 { continue; }
-        println!("  {:.1}-{:.1}  {:>3}  {:>13.3}   {:>8.3}",
-            b as f64 / 10.0, (b + 1) as f64 / 10.0, counts[b],
-            conf_sum[b] / counts[b] as f64, correct[b] as f64 / counts[b] as f64);
+        if counts[b] == 0 {
+            continue;
+        }
+        println!(
+            "  {:.1}-{:.1}  {:>3}  {:>13.3}   {:>8.3}",
+            b as f64 / 10.0,
+            (b + 1) as f64 / 10.0,
+            counts[b],
+            conf_sum[b] / counts[b] as f64,
+            correct[b] as f64 / counts[b] as f64
+        );
     }
     println!();
     println!("  This is a synthetic reliability audit, not a measured confidence calibration.");
     println!("  Labels are recipe windows, not cross-sections or sensor traces.");
     println!("  NOT CALIBRATED against real data. No predicted weld penetration.");
     println!();
-    println!("  Reduced-order, model-level and synthetic: not a weld recipe, not real sensor data.");
+    println!(
+        "  Reduced-order, model-level and synthetic: not a weld recipe, not real sensor data."
+    );
 }

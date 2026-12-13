@@ -191,7 +191,14 @@ pub fn nearest_rank(sorted: &[f32], p: f64) -> f32 {
 /// Percentile statistics of a depth trace (order-independent, NaN-safe).
 pub fn depth_stats(trace: &[f32]) -> DepthStats {
     if trace.is_empty() {
-        return DepthStats { min: 0.0, p05: 0.0, median: 0.0, mean: 0.0, p95: 0.0, max: 0.0 };
+        return DepthStats {
+            min: 0.0,
+            p05: 0.0,
+            median: 0.0,
+            mean: 0.0,
+            p95: 0.0,
+            max: 0.0,
+        };
     }
     let sorted = sorted_trace(trace);
     let mean = (sorted.iter().map(|&v| f64::from(v)).sum::<f64>() / sorted.len() as f64) as f32;
@@ -207,7 +214,10 @@ pub fn depth_stats(trace: &[f32]) -> DepthStats {
 
 /// The trace sorted ascending, non-finite samples read as 0.
 fn sorted_trace(trace: &[f32]) -> Vec<f32> {
-    let mut sorted: Vec<f32> = trace.iter().map(|&v| if v.is_finite() { v } else { 0.0 }).collect();
+    let mut sorted: Vec<f32> = trace
+        .iter()
+        .map(|&v| if v.is_finite() { v } else { 0.0 })
+        .collect();
     sorted.sort_by(|a, b| a.total_cmp(b));
     sorted
 }
@@ -253,7 +263,10 @@ fn detected_event(first: usize, last: usize, ms_of: &dyn Fn(usize) -> f64) -> De
 /// the reason names the kinds found, or states that the seam is defect free.
 fn verdict_from(defects: &[DefectEvent]) -> Verdict {
     if defects.is_empty() {
-        return Verdict { value: VerdictValue::Ok, reason: "seam is defect free".to_string() };
+        return Verdict {
+            value: VerdictValue::Ok,
+            reason: "seam is defect free".to_string(),
+        };
     }
     let mut kinds: Vec<&str> = Vec::new();
     for d in defects {
@@ -476,7 +489,11 @@ mod tests {
         let r = build("seam-5", &input(&trace, &expected));
         assert_eq!(r.verdict.value, VerdictValue::Nok);
         assert!(r.verdict.reason.contains("spatter"), "{}", r.verdict.reason);
-        assert!(r.verdict.reason.contains("incomplete"), "{}", r.verdict.reason);
+        assert!(
+            r.verdict.reason.contains("incomplete"),
+            "{}",
+            r.verdict.reason
+        );
         // defect free -> ok with an explicit statement
         let clean = build("seam-6", &input(&flat(64, 100.0), &[]));
         assert_eq!(clean.verdict.value, VerdictValue::Ok);
@@ -502,7 +519,9 @@ mod tests {
         // 16 lowercase hex digits
         assert_eq!(a.record_hash.len(), 16);
         assert!(
-            a.record_hash.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()),
+            a.record_hash
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()),
             "hash {} must be 16 lowercase hex digits",
             a.record_hash
         );
@@ -515,10 +534,7 @@ mod tests {
         let d = build("seam-9", &input(&changed, &[]));
         assert_ne!(c.record_hash, d.record_hash);
         // ... and so does a changed verdict (expected window added)
-        let e = build(
-            "seam-8",
-            &input(&trace, &[(0.0, 0.01, "pore".to_string())]),
-        );
+        let e = build("seam-8", &input(&trace, &[(0.0, 0.01, "pore".to_string())]));
         assert_ne!(a.record_hash, e.record_hash);
     }
 
@@ -536,10 +552,15 @@ mod tests {
         assert!(!canonical.contains('\n'));
         assert!(!canonical.contains(": ") && !canonical.contains(", "));
         assert!(canonical.starts_with("{\"ascan_rate_hz\":"));
-        assert!(canonical.contains("\"verdict\":{\"reason\":\"seam is defect free\",\"value\":\"ok\"}"));
+        assert!(
+            canonical.contains("\"verdict\":{\"reason\":\"seam is defect free\",\"value\":\"ok\"}")
+        );
         assert!(!canonical.contains("record_hash"));
         // the hash is exactly FNV-1a over that text
-        assert_eq!(r.record_hash, format!("{:016x}", fnv1a64(canonical.as_bytes())));
+        assert_eq!(
+            r.record_hash,
+            format!("{:016x}", fnv1a64(canonical.as_bytes()))
+        );
     }
 
     #[test]
@@ -573,9 +594,15 @@ mod tests {
         let trace = [0.1f32, 616.1245f32];
         let r = build("seam-15", &input(&trace, &[]));
         let canonical = r.canonical_json();
-        assert!(canonical.contains("\"min\":0.10000000149011612"), "{canonical}");
+        assert!(
+            canonical.contains("\"min\":0.10000000149011612"),
+            "{canonical}"
+        );
         assert!(canonical.contains("\"max\":616.12451171875"), "{canonical}");
-        assert!(canonical.contains("\"ascan_rate_hz\":1000.0"), "{canonical}");
+        assert!(
+            canonical.contains("\"ascan_rate_hz\":1000.0"),
+            "{canonical}"
+        );
         // the pretty document keeps the 32-bit spelling; both round-trip
         let json = r.to_json();
         assert!(json.contains("\"max\": 616.1245"), "{json}");
@@ -602,8 +629,14 @@ mod tests {
         assert_eq!(back.n_ascans, 80);
         // the expected window and the detected one are both present
         assert_eq!(back.defects.len(), 2);
-        assert!(back.defects.iter().any(|d| d.expected && d.kind == "incomplete"));
-        assert!(back.defects.iter().any(|d| !d.expected && d.start_ms == 20.0 && d.end_ms == 26.0));
+        assert!(back
+            .defects
+            .iter()
+            .any(|d| d.expected && d.kind == "incomplete"));
+        assert!(back
+            .defects
+            .iter()
+            .any(|d| !d.expected && d.start_ms == 20.0 && d.end_ms == 26.0));
         // snake_case field names, as the schema promises
         for name in [
             "\"schema_version\"",
@@ -638,7 +671,17 @@ mod tests {
         let r = build("seam-12", &input(&[], &[]));
         assert_eq!(r.n_ascans, 0);
         assert_eq!(r.duration_ms, 0.0);
-        assert_eq!(r.depth_um, DepthStats { min: 0.0, p05: 0.0, median: 0.0, mean: 0.0, p95: 0.0, max: 0.0 });
+        assert_eq!(
+            r.depth_um,
+            DepthStats {
+                min: 0.0,
+                p05: 0.0,
+                median: 0.0,
+                mean: 0.0,
+                p95: 0.0,
+                max: 0.0
+            }
+        );
         assert_eq!(r.verdict.value, VerdictValue::Ok);
         assert!(r.record_hash.len() == 16);
         // a single scan has no predecessor: never a detected event
@@ -657,6 +700,8 @@ mod tests {
         assert_eq!(rw.depth_um.max, 100.0);
         assert_eq!(rw.depth_um.min, 0.0);
         assert!(serde_json::to_string(&rw).is_ok());
-        assert!(serde_json::to_string(&rw).unwrap().contains("\"record_hash\""));
+        assert!(serde_json::to_string(&rw)
+            .unwrap()
+            .contains("\"record_hash\""));
     }
 }

@@ -9,7 +9,9 @@ fn main() {
     for v in 0..config.schedule_variants {
         let r = run_mesh(&config, std::slice::from_ref(&s), v);
         let mut per_tile = vec![0usize; geom.tiles];
-        for id in 0..r.tasks.len() { per_tile[r.exec_tile[id]] += 1; }
+        for id in 0..r.tasks.len() {
+            per_tile[r.exec_tile[id]] += 1;
+        }
         let mut first = vec![u64::MAX; geom.stages];
         let mut last = vec![0u64; geom.stages];
         for (id, t) in r.tasks.iter().enumerate() {
@@ -31,20 +33,54 @@ fn main() {
     let mut per_clock: std::collections::BTreeMap<u64, (usize, u64)> = Default::default();
     for (id, t) in r.tasks.iter().enumerate() {
         let e = per_clock.entry(r.finish[id]).or_insert((0, 0));
-        e.0 += 1; e.1 |= 1 << t.stage;
+        e.0 += 1;
+        e.1 |= 1 << t.stage;
     }
     let clocks = *per_clock.keys().next_back().unwrap() + 1;
-    for (_c, (_n, m)) in &per_clock { hist[m.count_ones() as usize] += 1; }
-    println!("baseline: {} clocks, stage-spread histogram {:?}", clocks, &hist[..]);
-    println!("idle tile-clocks {} = {:.1} clocks of {} tiles", r.idle, r.idle as f64 / geom.tiles as f64, geom.tiles);
-    println!("cross-tile reads {} of {} butterfly inputs", r.remote_reads, 2 * geom.butterflies);
+    for (_c, (_n, m)) in &per_clock {
+        hist[m.count_ones() as usize] += 1;
+    }
+    println!(
+        "baseline: {} clocks, stage-spread histogram {:?}",
+        clocks,
+        &hist[..]
+    );
+    println!(
+        "idle tile-clocks {} = {:.1} clocks of {} tiles",
+        r.idle,
+        r.idle as f64 / geom.tiles as f64,
+        geom.tiles
+    );
+    println!(
+        "cross-tile reads {} of {} butterfly inputs",
+        r.remote_reads,
+        2 * geom.butterflies
+    );
     // batch
     let batch: Vec<Vec<f64>> = (0..8).map(|_| s.clone()).collect();
     let b = run_mesh(&config, &batch, BASELINE_VARIANT);
-    println!("batch 8: total {} per-frame {:.2} stolen {}", b.clocks, b.clocks as f64 / 8.0, b.stolen);
+    println!(
+        "batch 8: total {} per-frame {:.2} stolen {}",
+        b.clocks,
+        b.clocks as f64 / 8.0,
+        b.stolen
+    );
     // the same experiment on a different mesh, without touching the model
-    let small = SimConfig { n: 1024, tiles: 8, ..Default::default() };
-    let rs = run_mesh(&small, std::slice::from_ref(&small.samples()), BASELINE_VARIANT);
-    println!("1024/8: {} butterflies, {} clocks, {} stolen, util {:.2}%",
-        small.geometry().butterflies, rs.clocks, rs.stolen, rs.utilization() * 100.0);
+    let small = SimConfig {
+        n: 1024,
+        tiles: 8,
+        ..Default::default()
+    };
+    let rs = run_mesh(
+        &small,
+        std::slice::from_ref(&small.samples()),
+        BASELINE_VARIANT,
+    );
+    println!(
+        "1024/8: {} butterflies, {} clocks, {} stolen, util {:.2}%",
+        small.geometry().butterflies,
+        rs.clocks,
+        rs.stolen,
+        rs.utilization() * 100.0
+    );
 }

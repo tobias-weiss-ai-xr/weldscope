@@ -101,17 +101,18 @@ mod plant;
 mod scenario;
 
 pub use closed_loop::{
-    run_closed_loop, run_http_trials, run_natural_trials, run_spatter_trials, ClosedLoopReport,
-    Controller, DISCLAIMER, FrameRecord, HttpApiModel, HttpTrialSummary, NaturalTrialSummary,
-    LoopConfig, SpatterTrialSummary, Verdict, FPGA_LOOP_LATENCY_US, KI_PER_BIN,
-    LOOP_API_LATENCY_US, LOOP_DEPTH_BIN_UM, LOOP_MESH_N, LOOP_MESH_TILES, LOOP_MODEL,
-    LOOP_QUEUE_CAP, LOOP_UNITS, NATURAL_DETECTOR_FACTOR_BAND, NATURAL_SECONDARY_BAND,
-    NATURAL_SURFACE_BAND, SPATTER_FACTOR_BAND, natural_band_position, natural_band_values,
-    spatter_band_factors, spatter_band_position, spatter_disturbances, spatter_scaled_scenario,
+    natural_band_position, natural_band_values, run_closed_loop, run_http_trials,
+    run_natural_trials, run_spatter_trials, spatter_band_factors, spatter_band_position,
+    spatter_disturbances, spatter_scaled_scenario, ClosedLoopReport, Controller, FrameRecord,
+    HttpApiModel, HttpTrialSummary, LoopConfig, NaturalTrialSummary, SpatterTrialSummary, Verdict,
+    DISCLAIMER, FPGA_LOOP_LATENCY_US, KI_PER_BIN, LOOP_API_LATENCY_US, LOOP_DEPTH_BIN_UM,
+    LOOP_MESH_N, LOOP_MESH_TILES, LOOP_MODEL, LOOP_QUEUE_CAP, LOOP_UNITS,
+    NATURAL_DETECTOR_FACTOR_BAND, NATURAL_SECONDARY_BAND, NATURAL_SURFACE_BAND,
+    SPATTER_FACTOR_BAND,
 };
 pub use plant::{
-    Plant, PlantKind, PhysicalPlant, ReducedOrderStation, PHYSICAL2D_DISCLAIMER,
-    PHYSICAL_DISCLAIMER, IMAGED_FRACTION, PREHEAT_S, PREHEAT_STEP_S,
+    PhysicalPlant, Plant, PlantKind, ReducedOrderStation, IMAGED_FRACTION, PHYSICAL2D_DISCLAIMER,
+    PHYSICAL_DISCLAIMER, PREHEAT_S, PREHEAT_STEP_S,
 };
 pub use scenario::{Disturbance, Scenario, SCENARIOS_DIR};
 
@@ -335,11 +336,12 @@ pub fn run_pipeline(
     let api_stage_us = api_latency_us + downstream_latency_us;
     let service_time_us = fpga_service_us.max(api_stage_us);
 
-    let arrivals: Vec<f64> = (0..frames.len()).map(|i| i as f64 * frame_period_us).collect();
+    let arrivals: Vec<f64> = (0..frames.len())
+        .map(|i| i as f64 * frame_period_us)
+        .collect();
     let (mesh_queue_max, mesh_drops, mesh_departures) =
         simulate_queue(&arrivals, fpga_service_us, queue_cap);
-    let (api_queue_max, api_drops, _) =
-        simulate_queue(&mesh_departures, api_stage_us, queue_cap);
+    let (api_queue_max, api_drops, _) = simulate_queue(&mesh_departures, api_stage_us, queue_cap);
     let queue_max = mesh_queue_max.max(api_queue_max);
     let drops = mesh_drops + api_drops;
 
@@ -484,7 +486,10 @@ mod tests {
             r.service_time_us,
             r.frame_period_us
         );
-        assert!(r.meets_rate, "312 kHz is inside the 350 kHz the mesh sustains");
+        assert!(
+            r.meets_rate,
+            "312 kHz is inside the 350 kHz the mesh sustains"
+        );
         assert_eq!((r.queue_max, r.drops), (0, 0));
         // Above that, the backlog grows until the four-frame queue is full.
         let r = default_run(400_000.0, 4);
@@ -581,7 +586,10 @@ mod tests {
         // Two stages in tandem: the demand is the slower one, the latency the sum.
         let api_stage = 0.75 + DOWNSTREAM_LATENCY_US;
         assert!((r.service_time_us - r.fpga_service_us.max(api_stage)).abs() < 1e-12);
-        assert!(r.fpga_service_us > api_stage, "the mesh is this shape's bottleneck");
+        assert!(
+            r.fpga_service_us > api_stage,
+            "the mesh is this shape's bottleneck"
+        );
         assert!(
             (r.end_to_end_us() - (r.sensor_latency_us + r.fpga_latency_us + api_stage)).abs()
                 < 1e-12
@@ -769,5 +777,4 @@ mod tests {
         assert_eq!(r.queue_max, 0);
         assert_eq!(r.frames, r.steps.len());
     }
-
 }
